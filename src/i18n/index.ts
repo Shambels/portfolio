@@ -33,7 +33,7 @@ const en = {
 
   homeWorkHeading: 'Selected work',
   workTitle: 'Work',
-  workIntro: 'Five projects. And for each, what it does, what I chose, what I rejected and what it cost.',
+  workIntro: "What I've built. For most, what I chose, what I rejected and what it cost; where the code isn't public, what the thing does.",
   workDescription: 'Five projects: a VS Code extension that reads data schemas without running your code, a website for an artist, a Scrabble analysis board, an on-device photo app, and an OCR sudoku solver.',
 
   readCaseStudy: 'Read the case study',
@@ -128,7 +128,7 @@ const fr: Strings = {
 
   homeWorkHeading: 'Projets choisis',
   workTitle: 'Projets',
-  workIntro: "Cinq projets. Et pour chacun, ce qu'il fait, ce que j'ai choisi, ce que j'ai écarté et ce que ça a coûté.",
+  workIntro: "Ce que j'ai construit. Pour la plupart, ce que j'ai choisi, ce que j'ai écarté et ce que ça a coûté ; quand le code n'est pas public, ce que ça fait.",
   workDescription: "Cinq projets : une extension VS Code qui lit les schémas de données sans exécuter votre code, un site pour une artiste, un analyseur de parties de Scrabble, une application photo qui tourne sur l'appareil, et un solveur de sudoku par OCR.",
 
   readCaseStudy: "Lire l'étude de cas",
@@ -186,7 +186,7 @@ const nl: Strings = {
 
   homeWorkHeading: 'Geselecteerd werk',
   workTitle: 'Werk',
-  workIntro: 'Vijf projecten. En voor elk: wat het doet, wat ik koos, wat ik verwierp en wat het kostte.',
+  workIntro: 'Wat ik gebouwd heb. Voor de meeste: wat ik koos, wat ik verwierp en wat het kostte; waar de code niet openbaar is, wat het doet.',
   workDescription: 'Vijf projecten: een VS Code-extensie die dataschema’s leest zonder je code uit te voeren, een website voor een kunstenares, een Scrabble-analysebord, een fotoapp die op het toestel draait, en een sudoku-oplosser met OCR.',
 
   readCaseStudy: 'Lees de casestudy',

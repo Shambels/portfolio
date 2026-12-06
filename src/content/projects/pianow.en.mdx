@@ -1,0 +1,106 @@
+---
+title: Pianow
+slug: pianow
+year: 2026
+stack: [Flutter, Dart, SQLite, MIDI, MusicXML, on-device OMR]
+summary: Learn piano songs with falling notes. The song waits until you play the right note — on the screen, on a MIDI keyboard, or on your own piano through the microphone. Bring your own music, even as a photo of the sheet.
+landmark: keys
+order: 7
+pos: [45, -70]
+size: [12.7, 1.05, 5.5]
+radius: 8.5
+mapScale: 0.45
+waypoint: [41.21, -64.11]
+---
+
+Pianow is a piano app for iPhone, iPad and Android phones and tablets. Notes
+fall towards a keyboard in time with the music, and when a note reaches its
+key, you play it. You do not need to read sheet music to start, and you do not
+need to stop at the songs somebody else chose for you.
+
+It is free, it has no account, no ads and no in-app purchases, and it works
+with the radio off. Your songs and your progress stay on the device.
+
+## The song waits for you
+
+There are two ways to play a song. In **Listen** mode the app plays it and you
+watch the notes come down — slow it to a quarter of its speed, loop the four
+bars you keep missing, mute one hand and play that hand yourself.
+
+In **Learn** mode the song waits. It stops at every note or chord of the hand
+you are learning and moves on only when you play it, while the app plays the
+other hand for you. Right notes light up on the keys, wrong ones flash red, and
+at the end you get a score, your timing — early, on time, late — and the bars
+that went wrong, with a button to practise just those. Every bar you play right
+first time is marked in your library, so a song's card shows how much of it
+you actually know rather than how often you opened it.
+
+## On your own piano
+
+The keys on the screen work, and they are drawn like a real keyboard: seen at a
+slight angle, with the falling notes in the same perspective so every lane
+still lands on its key. But the point is a real instrument.
+
+- **A digital piano or a MIDI keyboard**, by USB or Bluetooth, picked from a
+  list and reconnected on its own.
+- **An acoustic piano, through the microphone.** This is the hard one. A piano
+  string is not a clean tone — its overtones sit slightly sharp of where
+  harmonics should be — and the phone is playing the other hand into the same
+  room at the same time. So in Learn mode the app does not try to transcribe
+  everything it hears. It knows which notes it is waiting for, and it checks
+  those keys against the keys either side of them, allowing for the piano's
+  own stretch, just after each key's onset. Everything else goes through a
+  general pitch and chord detector that keeps the app's own sound out of it. A
+  calibration screen sets the level, the sensitivity and the delay, and a live
+  view shows what the microphone heard. The sound is analysed on the device
+  and never recorded.
+
+## Bring your own music
+
+Import a MIDI file or a MusicXML score from MuseScore, Finale, Sibelius,
+Dorico or any of the free score sites. Hands are worked out from the tracks or
+the staves; repeats, first and second endings, D.C. and D.S. al Fine and al
+Coda are followed as written.
+
+Or photograph a page of printed sheet music, or open a PDF. Pianow finds the
+page in the photo and straightens it, then reads the notes on the device — no
+server, no machine learning, no third-party engine: staff lines, note heads,
+stems, beams, rests, accidentals, ties, triplets, grace notes and repeat signs,
+found by image processing written for this app. It shows you the page with
+every note it found circled, so you can fix a pitch, a length or a hand before
+the song goes into your library. On engraved test scores it gets 96 to 100% of
+the notes right; how it does on the crumpled page on your music stand is the
+part that needs more real photographs.
+
+## Starting from nothing
+
+A beginner course of fourteen short lessons — the C position, rhythm, first
+chords, the C, G and F major scales — each with printed fingering and a line
+of instruction before it. Eleven starter songs, from *Frère Jacques* to
+*Für Elise* and Pachelbel's Canon, all public domain and all written out for
+the app.
+
+## Practising
+
+Tempo from 25 to 150%, and a loop that speeds up by itself after clean passes.
+Left hand, right hand or both. A simpler version of any song — the tune and
+its bass, or the melody alone — while you learn it. Transpose, a metronome and
+a count-in. Finger numbers, note names in letters or in solfège, and a strip
+of sheet music scrolling over the falling notes. The last five takes of every
+song, replayed in green over the notes you were meant to play. Stars, best
+scores, practice time and a daily goal with a streak.
+
+## What is here and what is not
+
+It is finished and not yet in the stores. Both platforms build; publishing is
+the step that is left.
+
+Some of it has been tested less than the rest, and it is better said here than
+found out. The microphone mode has been tried on one real piano so far; it is
+covered by tests that play real piano recordings through a simulated room, but
+every piano and every room is different, and the sound check in the settings
+records what is needed to tune it. MIDI keyboards were tested through the code
+paths, not yet with one plugged in.
+
+And, as with Memojo, a note about this page. The source is private, so this is
+about the app rather than the build: what it does and what it refuses to do.

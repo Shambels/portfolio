@@ -8,6 +8,7 @@ import { Atelier } from '../Atelier'
 import { Backtrack } from '../Backtrack'
 import { Darkroom } from '../Darkroom'
 import { Rack } from '../Rack'
+import { Score } from '../Score'
 import { Sounding } from '../Sounding'
 import { Survey } from '../Survey'
 
@@ -24,6 +25,7 @@ const STAGE: Record<string, ComponentType<{ plate: Plate; locale: Locale }>> = {
   easel: Atelier,
   board: Rack,
   tablo: Survey,
+  keys: Score,
 }
 
 /**

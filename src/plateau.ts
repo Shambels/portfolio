@@ -15,6 +15,8 @@
  * that lands on its edge — is a decision to make once somebody misses it.
  */
 
+import { keyDeck } from './pianow.ts'
+
 /**
  * Height of every island plateau above the water, and the Y every landmark's
  * own space is measured from. Defined here rather than in `world.ts` — which
@@ -49,6 +51,9 @@ export const PROFILE: [number, number][] = [
  *  revolves it and `plateau()` rides it. */
 export const PROFILES: Record<string, [number, number][] | undefined> = {
   tablo: [[0, 0], [0.72, 0], [0.8, -0.12], [0.86, -0.3], [0.9, -0.55], [0.97, -1.6], [1, -3.2]],
+  // Pianow's keys are twelve metres across and want level ground past both
+  // ends of them, with room to ride on and off the keyboard's ends.
+  keys: [[0, 0], [0.68, 0], [0.77, -0.12], [0.84, -0.3], [0.9, -0.55], [0.97, -1.6], [1, -3.2]],
 }
 export const profileOf = (shape: string) => PROFILES[shape] ?? PROFILE
 
@@ -168,8 +173,10 @@ function along(r: Ramp, lx: number, lz: number): number {
 }
 
 /** The deck's lift at a landmark-local XZ, or zero off it — the Scrabble
- *  board's plinth, or the ramp's run. */
+ *  board's plinth, the ramp's run, or Pianow's keys. */
 export function deckAt(shape: string, lx: number, lz: number): number {
+  // Pianow's keys, each at the height it is pressed to (`src/pianow.ts`).
+  if (shape === 'keys') return keyDeck(lx, lz)
   const d = DECKS[shape]
   if (d) return Math.abs(lx) <= d.half && Math.abs(lz) <= d.half ? d.h : 0
   const r = RAMPS[shape]
@@ -430,7 +437,13 @@ export type Board = {
  *  appliance switching on as the grind passes it. `rail` is the board
  *  landing on the rail. The machinery is identical — a one-shot the sound plays once at
  *  a level — and a second list beside this one would be the same list. */
-export type Hit = { kind: 'tile' | 'wood' | 'metal' | 'ice' | 'shutter' | 'zap' | 'trip' | 'rail'; force: number }
+export type Hit = {
+  kind: 'tile' | 'wood' | 'metal' | 'ice' | 'shutter' | 'zap' | 'trip' | 'rail' | 'key'
+  force: number
+  /** For a `key`: which one of Pianow's (`KEYS` in `pianow.ts`), so the
+   *  sound can ring its string as well as the hammer. */
+  note?: number
+}
 
 /**
  * Is a world point in a landmark's lens? False for every landmark that has no
@@ -609,6 +622,8 @@ export const WALLED: Record<string, { band: [number, number]; part?: string; kno
   // names them — the same `<material>_<part>` convention `matFor` already
   // reads, used for a second purpose rather than a second convention.
   ramp: { band: [0.02, 2.2], part: 'frame_tripod' },
+  // Pianow's fallboard, behind the keys: the case is a floor everywhere else.
+  keys: { band: [0.5, 1.05], part: 'panel_fallboard', knock: 'wood' },
 }
 
 /** The XZ of every vertex in a height band, appended to `into`. `pos` is a

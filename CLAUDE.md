@@ -36,7 +36,7 @@ and `plateau` — and all of them pass. **As of the fourth project there is no
 `node_modules` in this folder at all**, so neither command runs here: both
 went to the throwaway copy in the container on a real `npm install`, and
 `npm run build` with them. The check script runs ten since the hologram:
-`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth and `tablo` the fourteenth. `react-router typegen` and `oxlint` are *not* safe:
+`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth and `pianow` the fifteenth. `react-router typegen` and `oxlint` are *not* safe:
 both ship native bindings built for macOS arm64, so they fail outright from
 Claude's Linux VM and `tsc` runs against whatever types typegen last wrote.
 Anything that needs a real install, a real build, typegen or the linter, Claude
@@ -67,6 +67,7 @@ one major behind. Noted here rather than done quietly.
 | `memojo` | A ramp at the island's near edge, and a giant camera standing past its lip that flashes and prints — a blurred sighting, when it is the saucer | [Play](https://play.google.com/store/apps/details?id=eu.memojo.memojo) · [App Store](https://apps.apple.com/us/app/memojo/id6742910168) |
 | `sudoku` | A hologram — digit rain that settles into the repository's own puzzle as you arrive, and a crop circle where the saucer went through | https://github.com/Shambels/sudoku |
 | `tablo` | The single-line diagram closed into a loop and stood up as a rail: land on it and grind, steer at the three forks, round and round through the board until you jump — every appliance on the way switching on as you pass | https://tablo-app.be — the repo is private, the store listings pending |
+| `pianow` | Two octaves of giant piano keys in a sunflower case: the key under the board goes down in the app's 50 ms and rings, coral while it sounds — across the front a C major scale, across the back every semitone | — the repo (`Shambels/pianow`) is private, not yet in the stores |
 
 Where each one sits in the world — `pos`, `size`, `radius`, `waypoint`, `order`
 — is English frontmatter, not a table anywhere in code.
@@ -224,6 +225,17 @@ Breaking one is allowed. Doing it without saying so is not.
   `litAt`. Its island is the first with its own profile (`PROFILES`), a
   wider flat top, because the circuit wants ten metres of level ground.
   `tablo.check.ts` holds the graph, the grind, the island and the file.
+- And no engine for Pianow's keys (`src/pianow.ts`). They are a floor —
+  `deckAt` reads `keyDeck`, each key's top less how far it is pressed, so a
+  key going down lets the board down with it — and the key under the board
+  is the one `stepKeys` holds down, at the app's own 50 ms down and 110 ms
+  back up. Arriving on a key is what strikes it (`HITS`, kind `key`, with
+  the key's index in `note`), harder off a jump; one strike per arrival
+  however long he stays. The saucer presses what it hovers over. The shader
+  moves twenty-five keys with two materials: which key a vertex is is where
+  it is across the keyboard, read off `positionLocal.x` into a `uniformArray`.
+  The sound is `piano()` in `Sound.tsx`, one string per key built with the
+  rest and damped when the key comes up. `pianow.check.ts` holds it.
 - No i18n library. Typed string objects per locale in `src/i18n/`.
 - Canvas and models load via dynamic `import()`, never in the first-route chunk.
 - TypeScript strict, no `any`. A narrow cast at a library boundary is fine — see
@@ -291,7 +303,7 @@ Breaking one is allowed. Doing it without saying so is not.
 | The rider, `surfer.glb` | ~38k triangles, ~600 kB compressed — **a guideline, not a limit.** Its own row since the second pass, and loosened by Seb for the same reason it was raised: it is the one model that is looked at rather than walked past, so it is judged by how it reads at the size it is drawn and not by the number. Going over is a decision to write down, not a gate to fail. Meshopt is the lever if it has to come down. **Over since the third pass, on purpose:** 91k triangles and 964 kB (809 kB gz), all of the generator's mesh kept at Seb's choice of fidelity over size, and meshopt already pulled — `docs/STATUS.md`, "The rider, third pass". **1.09 MB (914 kB gz) since the fourth**, with seven motion-capture clips in it — "The rider, fourth pass". **1.10 MB since the anime repaint**: the generator's JPEG swapped for a 14-colour PNG (`tools/flatten.py`) |
 | The board, `surfboard.glb` | 10k triangles, ~100 kB since the anime repaint — decimated from the generator's 95k; nobody looks at it for long |
 | The ship, `pirate_ship.glb` | 117k triangles, 1.05 MB since the anime repaint (1.15 MB before). **Over what a landmark may have, on purpose**, and the largest single thing in the world. Every triangle the generator sent, kept at Seb's choice; the 20 MB that left were two texture maps nothing here samples. `docs/STATUS.md`, "The boat is a ship" |
-| Whole world, compressed | ≤ 3 MB, loaded progressively — 2.55 MB of it spent (Tablo's rail +105 kB gz) |
+| Whole world, compressed | ≤ 3 MB, loaded progressively — 2.56 MB of it spent (Tablo's rail +105 kB gz, Pianow's keys +13 kB gz) |
 | LCP (4G) | < 2.0s |
 | Lighthouse, flat site | 100 / 100 / 100 / 100 |
 | Frame rate | 60fps on a 2022 mid-tier laptop, or cut the effect |
@@ -335,6 +347,11 @@ src/Studio.tsx          Arts by Sandra's plate, live: a palette that loads the
 src/Instant.tsx         Memojo's plate, live: the instant camera that fires
                         when its lens is pointed at, and prints that develop,
                         drop and sort themselves into albums — a 2D canvas
+src/Keys.tsx            Pianow's plate, live: an octave from the player's seat
+                        and the Ode to Joy coming down the roll behind it, each
+                        note waiting at its key until the visitor plays it —
+                        click, tap or type. A 2D canvas over two Cycles renders
+                        (keys up, keys down); the one plate that makes a sound
 src/Switchboard.tsx     Tablo's plate, live: hover a device on the board and the
                         sheet under it lights what it feeds — the single-line
                         diagram over the position plan — click and it switches.
@@ -372,9 +389,16 @@ src/Rack.tsx            Sqrubs' stage: the review — TRAINS, the anchors and th
                         two passes to 1,755, the rack's permutations, a position
                         entered tap by tap in French values, RETAINS. Draws with
                         `Tiles.tsx`'s own `drawTile` and `drawReadout`
+src/pianow.ts           Pianow: the keys, the floor they make, the press and
+                        what it strikes, and `layout()` for the model — pure,
+                        with `pianow.check.ts` beside it
 src/Survey.tsx          Tablo's stage: the plan, the board read, the single-line
                         diagram drawn off the same points, the checker's ring
                         on the bathroom going green, the title block. CSS only
+src/Score.tsx           Pianow's stage: a printed page of the same song,
+                        photographed, found, straightened, read head by head
+                        and dropped into the roll's lanes — ending on the plate.
+                        CSS only
 src/Backtrack.tsx       the Sudoku Solver's stage: the scroll is the search —
                         `trace()` scrubbed, the 2019 search that never stopped
                         (`enumerate()`), a photo read, a photo refused. The one
@@ -465,6 +489,12 @@ tools/sudoku.py         the same, for the sudoku's projector: the plinth, a
 tools/tablo.py          the same, for Tablo's rail: the conductor on its posts,
                         the board on its gantry and the ten appliances — built
                         from `layout()` in `src/tablo.ts`, which it runs in node
+tools/pianow.py         the same, for Pianow's keys and their case — built
+                        from `layout()` in `src/pianow.ts`, run in node
+tools/pianow_plate.py   not a landmark — Pianow's /work plate in Cycles, keys
+                        up and keys down, from `plateLayout()` in
+                        `src/pianow.ts`, with its camera asserted against
+                        `project()`
 tools/tablo_plate.py    not a landmark — Tablo's /work plate, rendered in Cycles
                         rather than generated: the board on a wall and a blank
                         sheet, twice (levers up, levers down), and `PLATE`'s
@@ -858,6 +888,20 @@ page is a description, French first, as Memojo's is, because the repository
 is private. `docs/STATUS.md`, "A sixth project" and "Tablo's island is a
 rail".
 
+The world has a seventh project, and it is the last on the route, past
+Tablo. Pianow teaches piano with falling notes, and its island is two octaves
+of keys, giant, in the app's sunflower case: ride onto one and it goes down
+and rings, coral while it sounds — across the front of the keyboard a C major
+scale, across the back between the black keys every semitone, along one key
+one note held. The fallboard behind is the one wall. The page is a
+description, as Memojo's and Tablo's are, because the repository is private,
+and the app is not in the stores yet. Its `/work` plate is a keyboard
+from the player's seat with the Ode to Joy coming down the roll, each note
+waiting until the visitor plays it (`Keys.tsx`), and its stage is a printed
+page of the same song taken through the app's import by the reading scroll
+until it is on the roll (`Score.tsx`). `docs/STATUS.md`, "A seventh project"
+and "Pianow's plate and stage".
+
 The archipelago is spread out to the chart. Every project `pos` is 2.5× what
 it was, about the origin, waypoints keeping their offsets, so the world is the
 `/work` chart's shape and a crossing takes 5–12 s at cruise; the chart itself
@@ -874,7 +918,9 @@ control hints, the three craft labels, the reading view's `closeStudy` and
 strings, PolarSense's new FR and NL summaries, the whole of Memojo's FR and NL prose and now the whole of the Sudoku
 Solver's, which is the longest translation on the site, Sqrubs' four
 new paragraphs on the board reader, and the whole of Tablo's page in all
-three languages — written French first — with its stage's cards, and the
+three languages — written French first — with its stage's cards, the whole of
+Pianow's page in all three (written English first, by Claude, from the app's
+README and docs), and the
 front page's `tagline` and `exploreWorld`, drafted by Claude in all three), and judging
 the lighting, the post-processing chain, the sound mix, the stick's feel and now
 the isle's frame rate, its turquoise on the older islands and the saucer over

@@ -8752,3 +8752,171 @@ who came to hire or read, so it moved one door in and kept everything it had.
       and NL, with `exploreWorld`, join the unreviewed strings. Whether the
       front page should be dark like every other page (as built) or light like
       the mockup it was chosen from: a palette swap, not a layout change.
+
+## A seventh project — Pianow, keys that ring
+
+Pianow is Seb's piano app (Flutter, iOS and Android, `Shambels/pianow`,
+private): songs as falling notes over a keyboard, a Learn mode where the song
+waits for the right note, input from the screen, a MIDI keyboard or an
+acoustic piano through the microphone, and import from MIDI, MusicXML or a
+photo of sheet music read on the device. It is built and not yet in the
+stores, so the frontmatter has no links.
+
+- [x] **The page** (`pianow.{en,fr,nl}.mdx`). A description, as Memojo's and
+      Tablo's are — the source is private — written English first by Claude
+      from the app's README, `docs/STORE_LISTING.md`, `docs/OMR.md` and
+      `docs/AUDIO.md`, and says what is untested as plainly as what works: the
+      microphone on one real piano, MIDI keyboards through fakes, the sheet
+      reader on engraved scores and not on real photographs. `order: 7`, the
+      last on the route, past Tablo; `pos: [45, -70]`, about 26 m of water at the nearest
+      from every other coast.
+- [x] **The signature** (`pianow.svg`): an octave, and on hover C, E, G and
+      the C above falling down their lanes, each key lighting coral as its
+      note lands.
+- [x] **The island** (`src/pianow.ts`, `tools/pianow.py`). Fifteen white
+      keys from middle C to C6, 0.82 m centre to centre and 4.6 m long, and
+      ten black ones standing 0.3 m proud of them at the back, in a sunflower
+      case with a 1 m fallboard behind. The keys are the floor: `deckAt('keys')`
+      is `keyDeck`, each key's top less how far it is down, pivoting under the
+      fallboard so the front goes furthest (0.1 m). `radius: 8.5` and its own
+      profile, `PROFILES.keys`, flat to 0.68, so the case and a board's length
+      round it are on level ground.
+- [x] **The press.** `Ship` hands `stepKeys` the key under the board each
+      frame — on it means riding, not grinding, within `KEY_ON` (0.2 m) of the
+      floor, which is deeper than a key goes so a key going down never comes
+      back up under a board that is catching it up; for the saucer, within
+      1.1 m, so Space lifts it off. That key goes down in 50 ms, every other
+      comes up in 110 ms — the app's own numbers — and reduced motion makes it
+      instant. Arriving on a key strikes it once: `HITS` gets `{ kind: 'key',
+      note, force }`, force from his speed and, off a jump, the landing.
+- [x] **What it looks like.** Two materials for twenty-five keys: each vertex
+      finds its key by `positionLocal.x` (a white's slot is which white, a
+      black's which gap) and reads its press and glow out of a `uniformArray`.
+      Cream and ink keys, a sunflower case with a little of its own yellow
+      back out against the sun, coral on a key while it is held and for 0.9 s
+      after. A light proximity tint (0.12), because at Tablo's 0.3 the ink
+      keys went slate blue.
+- [x] **What it sounds like** (`Sound.tsx`). The key's knock is the felt and
+      the key bed, a soft low thump; the note is `piano()`, one string per key
+      — an oscillator with a piano's partials through a lowpass that closes
+      from eight harmonics to two — built with the rest of the rig and silent
+      until struck. Held, it dies over a couple of seconds; let go, the damper
+      takes it in a third of one, so a scale ridden at speed is a scale and not
+      a cluster. The island's voice is a metronome at 100 with the first of
+      four higher, not a tune, because the keys are the visitor's to play.
+- [x] **The wall.** The fallboard, `WALLED.keys`, knocks as wood. Everything
+      else on the island is floor.
+
+### Verified, on a throwaway install in Claude's container
+
+- [x] `tsc -b`, all fifteen checks, `oxlint` (nothing new), `npm run build`
+      (every `/…/work/pianow` prerendered)
+- [x] `pianow.check.ts`: fifteen whites C4–C6 and ten blacks in the right
+      gaps, no two overlapping; every key found at its own front, middle and
+      back; ridden across 2 cm at a time the front is C major and the back
+      all twenty-five semitones in order; every key's top its floor, the lip
+      and nothing past the case; a pressed key down 0.1 at the front and
+      pivoting; 50 ms down, 110 ms up, one strike per arrival and another
+      after a jump; instant under reduced motion; the glow's fade; the whole
+      case and a metre round it on the flat top for the real seed and
+      radius, inside the box; the deep link in front of the keys on the flat;
+      every vertex in the .glb inside the box of the key the shader's slot
+      arithmetic gives it, and the fallboard as tall as its wall
+- [x] Rendered headless (swiftshader, WebGL2) from the deep link, with a
+      probe on the keys: rode onto C5, up the black keys and whites to B5,
+      off, turned and came back across — strikes in that order, the keys
+      going coral and fading behind him. Twice, in four long runs, the canvas
+      went black after a minute out at sea, with no error or context loss
+      logged; it did not happen at Tablo's island in the same run, nor in two
+      repeats here. Worth a look on hardware.
+- [x] Cost: `pianow.glb` 1,188 triangles, 13 kB gz; the world 2.56 MB of 3;
+      the canvas chunk +1.5 kB gz; the content chunk +8 kB gz (three pages
+      and the signature); the home route unchanged
+
+### Open, and Seb's
+
+- **The prose**, in all three languages — drafted, not his. Whether to say
+  the app is not in the stores yet; whether to say it was built in three
+  days (4–6 December, 61 commits), which the page does not.
+- **The feel, on hardware**: the step up onto a black key (0.3 m), whether
+  the press depth reads from behind the rider, the piano's level against the
+  sea and the knocks, and the metronome's.
+- **The links**, once the store listings are live: `play` and `appStore`.
+
+## Pianow's plate and stage — the song waits, and the sheet becomes notes
+
+Seb picked two of the three directions offered: the waiting keyboard for the
+`/work` plate, and the sheet that becomes notes for the case study's stage.
+They share one camera, one keyboard and one song — `project`, `PLATE_KEYS`
+and `SONG` at the end of `src/pianow.ts` — so the stage ends on the plate.
+
+- [x] **The plate** (`tools/pianow_plate.py`, `pianow.{base,down}.avif`). An
+      octave of a real keyboard, C4 to C5, from the player's seat, with a red
+      felt strip and behind it the roll: a dark plane going away at the keys'
+      height, the app's falling notes in the keyboard's own perspective.
+      Rendered in Cycles twice, every key up and every key down; its edges
+      fade into the page's ink. Nothing is placed in the script — it reads
+      `plateLayout()` from node — and it asserts that Blender's camera puts
+      every key's corners where `project()` does (0.000 px).
+- [x] **The waiting keyboard** (`Keys.tsx`). The right hand of the Ode to
+      Joy — one of the app's starter songs, two phrases, eight bars, all
+      inside C position — comes down the roll at 100 bpm, and each note stops
+      at the felt: the key it wants pulses until it is played. Click or tap a
+      key, or type it (A–K the whites from C, W E T Y U the blacks): the right
+      one goes down — its patch of the down render — and lights coral, the
+      note goes pale and into the key, and the song moves on; a wrong one goes
+      down and flashes red, and the song waits on. Measure lines cross the
+      roll; the white keys carry their names, letters or solfège in French, as
+      the app does. At the end it goes round again. Typing only works while
+      the slide is on stage, never in a field, never with a modifier.
+- [x] **Each key sounds** — a short piano note, made at the press. That is a
+      decision: the world's sound is off until asked for, and a key pressed
+      on purpose is the visitor asking. The AudioContext is not made before
+      the first press. One line to take out if Seb disagrees (`sound(i)` in
+      `press`).
+- [x] Reduced motion: no falling and no pulse — the next note is simply at
+      its key, steadily lit, and a key is coral only while held. With JS off,
+      `Still` stands the song at its first note in SVG.
+- [x] **The sheet that becomes notes** (`Score.tsx`, CSS only). The plate
+      pinned beside the prose and, over its roll, a printed page of the same
+      eight bars — engraved here from `SONG`: two treble staves, a drawn clef,
+      heads, stems, a dot, a flag, a ledger line for the Cs. Played by the
+      reading scroll, one act a heading: a tilted, sepia photograph of it
+      before the first; its four corners found (*The song waits*); straightened
+      (*On your own piano*); the staff lines traced and every head ringed in
+      turn (*Bring your own music*); the page gone and each note dropping from
+      its head into its lane (*Starting from nothing*); the E key lit, the song
+      waiting (*Practising*); and the mastery strip under the keys filling bar
+      by bar (*What is here*). A card over the plate for each, in three
+      languages. The last act is what stands without animation. The cards'
+      CSS is now shared with Tablo's (`:is(.survey, .score)`).
+
+### Verified, on a throwaway install in Claude's container
+
+- [x] `tsc -b`, all fifteen checks, `npm run build`
+- [x] `pianow.check.ts` gained the plate: the keyboard and the roll on the
+      plate with room round them; every key found under the pointer at the
+      middle of its top and its front, the blacks before the whites; the song
+      eight bars of four inside C position, ending on C; the first note
+      waiting exactly at the felt and nothing past it
+- [x] Screenshotted in Chrome: the song waiting on E with E pulsing; C
+      clicked (red), E clicked (coral, the note going pale into it, the song
+      on to the next E); typed keys; French under reduced motion (solfège,
+      the song standing at its key); a phone, tapped. The stage at every act
+      in English and French, the notes caught mid-drop from their heads; and
+      with JS off, where the scroll timelines still play it.
+- [x] Cost: the two plates 22 kB each; the `/work` route chunk 13.2 kB gz
+      with the canvas in it, the case study's 18.3 kB gz with the stage
+
+### Open, and Seb's
+
+- The sound on a key press, and its level.
+- Whether the plate's keyboard should be the app's own drawn keyboard (its
+  painter, at its angle) rather than a rendered one.
+- The cards' FR and NL, with the rest of the page's.
+- `workIntro` reworded in all three languages, drafted by Claude: no count,
+  so it does not go stale at the eighth project, and it says that the pages
+  where the code is not public describe the thing instead of arguing it —
+  "What I've built. For most, what I chose, what I rejected and what it cost;
+  where the code isn't public, what the thing does." Joins the unreviewed
+  strings.

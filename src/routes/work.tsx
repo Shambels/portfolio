@@ -4,6 +4,7 @@ import { LABEL, PROJECTS, linksOf, type Plate, type Project } from '../content'
 import { Hologram } from '../Hologram'
 import { Iceberg } from '../Iceberg'
 import { Instant } from '../Instant'
+import { Keys } from '../Keys'
 import { Mark } from '../Mark'
 import { Tiles } from '../Tiles'
 import { Studio } from '../Studio'
@@ -75,7 +76,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
  * iceberg in water the cursor can stir; Arts by Sandra's gives the cursor a
  * brush and a palette; Memojo's is a camera that takes the picture; Sqrubs'
  * rack plays the best move on the board, then the ones a person might have;
- * Tablo's board switches, and the sheet under it says what each device feeds.
+ * Tablo's board switches, and the sheet under it says what each device feeds;
+ * Pianow's song comes down the roll and waits for the visitor to play it.
  */
 const OVERLAY: Record<string, ComponentType<{ on: boolean; plate: Plate; locale: Locale }>> = {
   sudoku: Hologram,
@@ -84,6 +86,7 @@ const OVERLAY: Record<string, ComponentType<{ on: boolean; plate: Plate; locale:
   ramp: Instant,
   board: Tiles,
   tablo: Switchboard,
+  keys: Keys,
 }
 
 /**
