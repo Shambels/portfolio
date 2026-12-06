@@ -8920,3 +8920,31 @@ and `SONG` at the end of `src/pianow.ts` — so the stage ends on the plate.
   "What I've built. For most, what I chose, what I rejected and what it cost;
   where the code isn't public, what the thing does." Joins the unreviewed
   strings.
+
+## Pianow's privacy policy
+
+- [x] `public/pianow/privacy/index.html`, served at `/pianow/privacy` — the
+      URL both stores ask for (Pianow's `docs/PUBLISHING.md`, step 4). Plain
+      HTML like Sqrubs' beside it: not a route, not per locale, English then
+      French, light and dark. Written from the app's own `docs/PRIVACY.md`,
+      with its two blanks filled the way Sqrubs' page fills them: no
+      publisher name, and `pinchetti.dev@gmail.com` as the contact; plus a
+      paragraph on the App Store and Google Play, which the app's draft did
+      not have. The French names the app's settings in English, because the
+      app is in English.
+- [x] `deploy.sh` probes it for a 200, as it does Sqrubs'.
+- [x] `public/pianow/support/index.html`, at `/pianow/support` — the
+      support URL App Store Connect requires beside the privacy URL (Play
+      asks only for an email). Same plain page: what the app is, the
+      contact address, and the four things a player is most likely to get
+      stuck on — the microphone not hearing the piano (calibration, then a
+      diagnostic clip to send), connecting a MIDI keyboard, importing music
+      and what the reader cannot read yet, moving to a new phone by backup.
+      Every menu name was checked against the app's source; the French
+      quotes them in English, because the app is in English. Probed by
+      `deploy.sh`.
+- [ ] Seb: put the privacy URL in App Store Connect and the Play Console and
+      the support URL in App Store Connect, check both pages against the
+      build that ships, and point the app's own settings at the support
+      page (Google also wants the privacy policy linked or shown in the
+      app — its Privacy row may already do that).
