@@ -1332,8 +1332,9 @@ main:has(.atlas) {
 }
 
 /* Tablo: the survey (`Survey.tsx`). The same box over the plate as the
-   atelier's, one card at a time; under it, the sheet filling in. */
-.survey .slot {
+   atelier's, one card at a time; under it, the sheet filling in. Pianow's
+   score (`Score.tsx`) shares the cards. */
+:is(.survey, .score) .slot {
   flex: none;
   display: grid;
   height: 5.8rem;
@@ -1341,7 +1342,7 @@ main:has(.atlas) {
   margin-inline: auto;
 }
 
-.survey .card {
+:is(.survey, .score) .card {
   grid-area: 1 / 1;
   align-self: start;
   padding: 0.6rem 0.8rem;
@@ -1353,15 +1354,15 @@ main:has(.atlas) {
   opacity: 0;
 }
 
-.survey .card.end {
+:is(.survey, .score) .card.end {
   opacity: 1;
 }
 
-.survey .card p {
+:is(.survey, .score) .card p {
   margin: 0;
 }
 
-.survey .card .sub {
+:is(.survey, .score) .card .sub {
   font: 400 0.72rem/1.5 var(--mono);
   color: var(--paper-dim);
 }
@@ -1517,6 +1518,214 @@ main:has(.atlas) {
     .survey .card.end {
       animation: sv-in linear both;
       animation-timeline: --s7;
+      animation-range: cover 30% cover 36%;
+    }
+  }
+}
+
+/*
+  Pianow: the score (`Score.tsx`) — a page of music taken through the app's
+  import over the index's keyboard, and dropped onto the roll as the song.
+  Everything is drawn in its last act: the page hidden, the notes in their
+  lanes, the key lit, the strip full. The animations below are what puts the
+  page there first.
+*/
+.score .sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.score .bar {
+  fill: #ff5a3c;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.score .want polygon {
+  fill: #ff5a3c;
+  opacity: 0.6;
+}
+
+.score .want .edge {
+  fill: none;
+  stroke: #ff5a3c;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 6px #ff5a3c);
+}
+
+.score .strip rect {
+  fill: #ffc53d;
+}
+
+.score .page {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 450px 330px;
+}
+
+.score .paper {
+  fill: #efe9dc;
+  filter: drop-shadow(0 14px 22px #0009);
+}
+
+.score .ink {
+  stroke: #26231d;
+  stroke-width: 1.2;
+  fill: none;
+}
+
+.score .head {
+  fill: #26231d;
+}
+
+.score .head.open {
+  fill: none;
+  stroke: #26231d;
+  stroke-width: 1.8;
+}
+
+.score .dot,
+.score .time text,
+.score .title,
+.score .by {
+  fill: #26231d;
+}
+
+.score .clef {
+  fill: none;
+  stroke: #26231d;
+  stroke-width: 0.17;
+  stroke-linecap: round;
+}
+
+.score .time text {
+  font: 700 17px Georgia, "Times New Roman", serif;
+}
+
+.score .title {
+  font: 600 22px Georgia, "Times New Roman", serif;
+}
+
+.score .by {
+  font: italic 400 13px Georgia, "Times New Roman", serif;
+}
+
+.score .found {
+  stroke: #5ad2ff;
+  stroke-width: 2.4;
+  stroke-dasharray: 1;
+  opacity: 0;
+}
+
+.score .ring {
+  fill: none;
+  stroke: #ff5a3c;
+  stroke-width: 2.2;
+  opacity: 0;
+}
+
+.score .corner {
+  fill: #ff5a3c;
+  stroke: #fff;
+  stroke-width: 2.5;
+  opacity: 0;
+}
+
+.score .outline {
+  fill: none;
+  stroke: #ff5a3c;
+  stroke-width: 2;
+  stroke-dasharray: 8 6;
+  opacity: 0;
+}
+
+@keyframes pn-tilt {
+  from { transform: translate(-18px, 46px) rotate(-7deg) skewX(7deg) scale(0.8, 0.74); filter: brightness(0.82) sepia(0.25); }
+}
+
+@keyframes pn-gone {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes pn-drop {
+  0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+  12% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+}
+
+@keyframes pn-draw {
+  from { stroke-dashoffset: 1; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The page: there from the top, as a photo until it is straightened;
+       gone as the notes drop. */
+    .score .page {
+      animation: pn-gone linear both, pn-tilt ease-in-out both;
+      animation-timeline: --s4, --s2;
+      animation-range: cover 40% cover 52%, cover 36% cover 60%;
+    }
+
+    .score .corner,
+    .score .outline {
+      animation: dr-up linear both, dr-down linear both;
+      animation-timeline: --s1, --s2;
+      animation-range: cover 38% cover 46%, cover 58% cover 64%;
+      animation-composition: add;
+    }
+
+    .score .found {
+      animation: dr-up linear both, dr-down linear both, pn-draw ease-in-out both;
+      animation-timeline: --s3, --s3, --s3;
+      animation-range: cover 30% cover 33%, cover 48% cover 54%, cover 30% cover 42%;
+      animation-composition: add, add, replace;
+    }
+
+    .score .ring {
+      animation: dr-up linear both, dr-down linear both;
+      animation-timeline: --s3, --s4;
+      animation-range: cover calc(42% + var(--n) * 0.55%) cover calc(44% + var(--n) * 0.55%), cover 40% cover 52%;
+      animation-composition: add;
+    }
+
+    .score .bar {
+      animation: pn-drop cubic-bezier(0.5, 0, 0.3, 1) both;
+      animation-timeline: --s4;
+      animation-range: cover calc(34% + var(--n) * 1.1%) cover calc(50% + var(--n) * 1.1%);
+    }
+
+    .score .want {
+      animation: sv-in ease-out both;
+      animation-timeline: --s5;
+      animation-range: cover 40% cover 50%;
+    }
+
+    .score .strip rect {
+      animation: sv-in ease-out both;
+      animation-timeline: --s6;
+      animation-range: cover calc(34% + var(--n) * 2.5%) cover calc(37% + var(--n) * 2.5%);
+    }
+
+    .score .card.photo {
+      animation: dr-up linear both, dr-down linear both;
+      animation-timeline: scroll(root), --s1;
+      animation-range: 0.3rem 5rem, cover 30% cover 36%;
+      animation-composition: add;
+    }
+    .score .card.found { animation: dr-up linear both, dr-down linear both; animation-timeline: --s1, --s2; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .score .card.straight { animation: dr-up linear both, dr-down linear both; animation-timeline: --s2, --s3; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .score .card.read { animation: dr-up linear both, dr-down linear both; animation-timeline: --s3, --s4; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .score .card.lanes { animation: dr-up linear both, dr-down linear both; animation-timeline: --s4, --s5; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .score .card.waits { animation: dr-up linear both, dr-down linear both; animation-timeline: --s5, --s6; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .score .card.end {
+      animation: sv-in linear both;
+      animation-timeline: --s6;
       animation-range: cover 30% cover 36%;
     }
   }
@@ -3930,6 +4139,15 @@ main {
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* Pianow's plate: the keyboard and the song waiting on it (`Keys.tsx`). */
+.keys {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
 }
 
 /* Tablo's plate: the board and the sheet under it (`Switchboard.tsx`). */

@@ -14,6 +14,7 @@ import {
   landmarkYaw, moorRadius, offshore, overBerg, plateau, spawn,
 } from './world'
 import { GRIND, LIT, RIDING, catchRail, startGrind, stepGrind, type Grind } from './tablo'
+import { HELD, keyAt, stepKeys } from './pianow'
 import { glide, kick, shove, stepBerg } from './berg'
 import {
   BOARD, PROP_SETS, RIDER_MASS, inFront, inShot, stepProps, type Beam, type Board, type Terrain, type Zap,
@@ -258,6 +259,21 @@ const TABLO_RAIL = TABLO_L
   ? { cx: TABLO_L.pos[0], cz: TABLO_L.pos[2], c: Math.cos(landmarkYaw(TABLO_L)), s: Math.sin(landmarkYaw(TABLO_L)) }
   : null
 const RAIL_SIT = 0.03
+
+/**
+ * Pianow's island, as its keys see it: the same centre and turn as Tablo's
+ * rail above, worked out once. `KEY_ON` is how far over a key's top a board
+ * may be and still be on it — deeper than a key goes down, or a key would
+ * come back up under a board that has not caught up with it yet, and play
+ * again; `KEY_HOVER` is the same for the saucer, which presses what it hovers
+ * over unless Space has it up and away.
+ */
+const PIANOW_L = LANDMARKS.find((l) => l.landmark === 'keys')
+const PIANOW_KEYS = PIANOW_L
+  ? { cx: PIANOW_L.pos[0], cz: PIANOW_L.pos[2], c: Math.cos(landmarkYaw(PIANOW_L)), s: Math.sin(landmarkYaw(PIANOW_L)) }
+  : null
+const KEY_ON = SIT + 0.15
+const KEY_HOVER = 1.1
 /**
  * Seconds between one frame of the giant camera's and the next. A shutter is
  * an event and an event that can happen every frame is a level, so this is
@@ -1694,6 +1710,27 @@ const RISE = 10
     // position is one from each. Published here, after both have settled.
     SHIP.pos.set(g.position.x, body.current.position.y, g.position.z)
     SHIP.vel.copy(vel.current)
+    // Pianow's keys. The one under the board goes down and stays down while
+    // he is on it; arriving on one strikes it — riding onto it as hard as he
+    // is going, and landing on it from a jump harder. In the air, on the
+    // rail, on foot or in the boat, nothing is under him.
+    if (PIANOW_KEYS) {
+      const { cx, cz, c, s: sn } = PIANOW_KEYS
+      const dx = g.position.x - cx
+      const dz = g.position.z - cz
+      const floor = plateau(g.position.x, g.position.z)
+      const on = floats
+        ? walks && afoot < 0.5 && !grind.current && hull.current - floor <= KEY_ON
+        : SHIP.pos.y - floor <= KEY_HOVER
+      const under = on ? keyAt(dx * c - dz * sn, dx * sn + dz * c) : -1
+      const wasHeld = HELD.key
+      const struck = stepKeys(dt, under, state.clock.elapsedTime, REDUCED)
+      if (struck >= 0) {
+        const speed = Math.hypot(vel.current.x, vel.current.z) / SPEED
+        HITS.push({ kind: 'key', note: struck,
+          force: Math.min(0.35 + 0.45 * speed + (wasHeld < 0 ? 0.4 * RIDE.slam : 0), 1) })
+      }
+    }
     // What is under the saucer, and how far: the beam reaches it and the
     // glow lies on it. The sea there is level (the lane), so it is the higher
     // of that and the ground.

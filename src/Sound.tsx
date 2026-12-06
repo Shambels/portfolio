@@ -5,6 +5,7 @@ import { seaRoll } from './Scenery'
 import { HITS, LANDMARKS, overWater, type Landmark } from './world'
 import type { Hit } from './plateau'
 import { RIDING } from './tablo'
+import { HELD, KEYS, hz } from './pianow'
 
 /**
  * Phase 4's ambient sound — the last item on the list, and the one BUILD-PLAN
@@ -234,6 +235,35 @@ const VOICES: Record<string, (ctx: AudioContext, noise: AudioNode, out: AudioNod
     env.connect(out)
     return { pulse: (t) => strike(env.gain, t, 0.6, 1.9, 0.55), period: 2.4 }
   },
+
+  // Pianow's metronome, ticking at a hundred to the minute with the first of
+  // every four higher, the way the app counts a bar in. Not a tune: the keys
+  // are the visitor's to play, and anything melodic here would be playing
+  // over him. A woodblock is a short, hollow knock — a bandpassed click over
+  // a sine that drops a little as it dies.
+  keys(ctx, noise, out) {
+    const bp = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1900, Q: 5 })
+    const click = new GainNode(ctx, { gain: 0 })
+    noise.connect(bp)
+    bp.connect(click)
+    click.connect(out)
+    const wood = osc(ctx, 'sine', 880)
+    const body = new GainNode(ctx, { gain: 0 })
+    wood.connect(body)
+    body.connect(out)
+    let beat = 0
+    return {
+      pulse: (t) => {
+        const hi = beat++ % 4 === 0
+        wood.frequency.cancelScheduledValues(t)
+        wood.frequency.setValueAtTime(hi ? 1320 : 880, t)
+        wood.frequency.exponentialRampToValueAtTime(hi ? 1180 : 790, t + 0.06)
+        strike(click.gain, t, 0.001, 0.02, hi ? 0.6 : 0.35)
+        strike(body.gain, t, 0.001, 0.07, hi ? 0.4 : 0.22)
+      },
+      period: 0.6,
+    }
+  },
 }
 
 /**
@@ -382,6 +412,15 @@ const KNOCKS: Record<Hit['kind'], (ctx: AudioContext, noise: AudioNode, out: Aud
       strike(thud.gain, t, 0.003, 0.12, 0.6 + 0.4 * force)
     }
   },
+  // A key going down on Pianow's island: the hammer's felt and the key
+  // bottoming on its bed, a soft low thump — the string it sets ringing is
+  // `piano()` below, which knows which key.
+  key(ctx, noise, out) {
+    const thump = new GainNode(ctx, { gain: 0 })
+    noise.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 420 })).connect(thump)
+    thump.connect(out)
+    return (t, force) => strike(thump.gain, t, 0.002, 0.06, 0.25 + 0.35 * force)
+  },
   metal(ctx, noise, out) {
     const hp = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 160 })
     const ring = new GainNode(ctx, { gain: 0 })
@@ -408,6 +447,49 @@ const GRIND_LEVEL = 0.22
  *  restarted on top of itself. */
 const KNOCK_GAP = 0.012
 
+/**
+ * Pianow's strings: one per key, built with the rest and silent until it is
+ * struck, like every knock here. A piano note is bright for the first moment
+ * and dull long before it is quiet, so each string is one oscillator with a
+ * piano's partials in it — strong low ones, a weak seventh — through a
+ * lowpass that closes from eight harmonics to two as the note decays. Held,
+ * it dies over a couple of seconds; let go, the damper takes it in a third of
+ * one, which is what lets a scale ridden at speed sound like a scale and not
+ * like a chord.
+ */
+const PIANO = 0.42
+const PARTIALS = [0, 1, 0.55, 0.32, 0.22, 0.12, 0.08, 0.03, 0.05]
+type Str = { strike: (t: number, force: number) => void; damp: (t: number) => void }
+
+function piano(ctx: AudioContext, out: AudioNode): Str[] {
+  const wave = new PeriodicWave(ctx, { real: new Float32Array(PARTIALS.length), imag: new Float32Array(PARTIALS) })
+  return KEYS.map((k) => {
+    const f = hz(k.note)
+    const o = new OscillatorNode(ctx, { frequency: f, periodicWave: wave })
+    o.start()
+    const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: f * 2, Q: 0.5 })
+    const g = new GainNode(ctx, { gain: 0 })
+    o.connect(lp)
+    lp.connect(g)
+    g.connect(out)
+    return {
+      strike: (t, force) => {
+        lp.frequency.cancelScheduledValues(t)
+        lp.frequency.setValueAtTime(f * (4 + 4 * force), t)
+        lp.frequency.setTargetAtTime(f * 2, t + 0.01, 0.35)
+        g.gain.cancelScheduledValues(t)
+        g.gain.setValueAtTime(ZERO, t)
+        g.gain.exponentialRampToValueAtTime(PIANO * (0.4 + 0.6 * force), t + 0.004)
+        g.gain.setTargetAtTime(0, t + 0.004, 0.9)
+      },
+      damp: (t) => {
+        g.gain.cancelScheduledValues(t)
+        g.gain.setTargetAtTime(0, t, 0.12)
+      },
+    }
+  })
+}
+
 type Rig = {
   ctx: AudioContext
   master: GainNode
@@ -419,6 +501,9 @@ type Rig = {
   knocks: Record<Hit['kind'], Knock>
   /** The grind on Tablo's rail, held for as long as he is on it. */
   grind: GainNode
+  /** Pianow's strings, and which key was held last frame. */
+  strings: Str[]
+  held: number
 }
 
 function build(): Rig {
@@ -465,7 +550,7 @@ function build(): Rig {
   buzz.connect(grind)
   grind.connect(bus)
 
-  return { ctx, master, sea, wind, hum, tone, voices, knocks, grind }
+  return { ctx, master, sea, wind, hum, tone, voices, knocks, grind, strings: piano(ctx, bus), held: -1 }
 }
 
 /**
@@ -527,9 +612,14 @@ export function Sound({ on }: { on: boolean }) {
     // and empties it before it runs again.
     set(r.grind.gain, RIDING.on ? GRIND_LEVEL : 0, t, 0.04)
 
+    // Pianow's key that has come up is damped; one going down rings below.
+    if (r.held >= 0 && r.held !== HELD.key) r.strings[r.held]?.damp(t)
+    r.held = HELD.key
+
     for (let i = 0; i < HITS.length; i++) {
       const h = HITS[i]!
       r.knocks[h.kind](t + i * KNOCK_GAP, h.force)
+      if (h.kind === 'key' && h.note !== undefined) r.strings[h.note]?.strike(t + i * KNOCK_GAP, h.force)
     }
 
     for (const v of r.voices) {

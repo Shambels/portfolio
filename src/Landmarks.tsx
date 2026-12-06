@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu'
 import {
   abs, atan, clamp, color, cos, exp, float, floor, fract, frontFacing, hash, length, max, min, mix, mod,
   modelWorldMatrix, normalWorld, oneMinus, positionLocal, positionWorld, round, select,
-  sin, smoothstep, step, texture, time, uniform, vec2, vec3, vec4,
+  sin, smoothstep, step, texture, time, uniform, uniformArray, vec2, vec3, vec4,
 } from 'three/tsl'
 import { fractal } from './noise'
 import { GROUND, LANDMARKS, landmarkYaw, type Landmark } from './world'
@@ -19,12 +19,14 @@ import { Afloat } from './Islands'
 import { SHIP, SHIP_XZ } from './Ship'
 import { PANEL, PIERCE, SLOTS, crop, holes, pierce, table, throughPanel } from './sudoku'
 import { APPLIANCES, EDGES, FIXTURES, GANTRY, LIT, PARTS, RIDING, litAt } from './tablo'
+import { CASE, KEYS, PRESS, PRESSED, WHITE, glowAt } from './pianow'
 import mineUrl from './models/mine.glb?url'
 import easelUrl from './models/easel.glb?url'
 import boardUrl from './models/board.glb?url'
 import memojoUrl from './models/memojo.glb?url'
 import sudokuUrl from './models/sudoku.glb?url'
 import tabloUrl from './models/tablo.glb?url'
+import pianowUrl from './models/pianow.glb?url'
 
 /**
  * The five landmarks: a mine, an easel, a Scrabble board, a ramp with a camera
@@ -778,6 +780,50 @@ function makeTablo(hi: boolean): Record<string, THREE.Material> {
   return out
 }
 
+// ---------------------------------------------------------------- Pianow
+// The keys (`src/pianow.ts`, `tools/pianow.py`). Two materials for twenty-five
+// keys, not twenty-five materials: which key a vertex belongs to is where it
+// is across the keyboard, so each material reads its key's press and glow out
+// of one array by `positionLocal.x`. A white key's slot is the white it is;
+// a black key's is the gap between two whites it stands in, and the arrays
+// are as long as there are of each.
+
+const keyPress = { white: uniformArray(new Array<number>(WHITE.n).fill(0), 'float' as const),
+  black: uniformArray(new Array<number>(WHITE.n - 1).fill(0), 'float' as const) }
+const keyGlow = { white: uniformArray(new Array<number>(WHITE.n).fill(0), 'float' as const),
+  black: uniformArray(new Array<number>(WHITE.n - 1).fill(0), 'float' as const) }
+/** The app's colours: cream and ink keys in a sunflower case, and coral on a
+ *  key while it sounds. */
+const PIANOW = { cream: '#f6f3ec', ink: '#1c2236', sun: '#ffc53d', coral: '#ff5a3c' }
+
+function makePianow(hi: boolean): Record<string, THREE.Material> {
+  // A light tint, as Memojo's: at Tablo's 0.3 the ink keys are slate blue by
+  // the time anyone is close enough to play them.
+  const k = 0.12
+  const x0 = -(WHITE.n * WHITE.pitch) / 2
+  const along = positionLocal.x.sub(x0).div(WHITE.pitch)
+  const slot = {
+    white: clamp(floor(along), 0, WHITE.n - 1).toInt(),
+    black: clamp(round(along).sub(1), 0, WHITE.n - 2).toInt(),
+  }
+  // Down at the front, pivoting under the fallboard — `dropAt`, on the GPU.
+  const lever = clamp(positionLocal.z.sub(PRESS.pivot).div(WHITE.z1 - PRESS.pivot), 0, 1)
+  const key = (which: 'white' | 'black', base: string) => {
+    const mat = new THREE.MeshStandardNodeMaterial({ color: shade(base, hi, k), roughness: which === 'white' ? 0.5 : 0.35 })
+    const p = keyPress[which].element(slot[which])
+    const g = keyGlow[which].element(slot[which])
+    mat.positionNode = vec3(positionLocal.x, positionLocal.y.sub(p.mul(lever).mul(PRESS.depth)), positionLocal.z)
+    mat.colorNode = mix(color(shade(base, hi, k)), color(PIANOW.coral), g.mul(0.75))
+    mat.emissiveNode = color(PIANOW.coral).mul(g.mul(1.4))
+    return mat
+  }
+  const body = new THREE.MeshStandardNodeMaterial({ color: shade(PIANOW.sun, hi, k), roughness: 0.55 })
+  // The sun is behind every landmark: a little of the case's own yellow back
+  // out, so it reads as Pianow's from the water and not as a brown slab.
+  body.emissiveNode = color(PIANOW.sun).mul(0.18)
+  return { panel_white: key('white', PIANOW.cream), panel_black: key('black', PIANOW.ink), panel_bed: body, panel_fallboard: body }
+}
+
 function makeMats(hi: boolean) {
   const c = Object.fromEntries(
     Object.entries(PALETTE).map(([k, v]) => [k, shade(v, hi)]),
@@ -960,6 +1006,8 @@ function makeMats(hi: boolean) {
       // Tablo's: the rail, and what lights, turns, fills and rolls up on
       // every appliance it feeds.
       ...makeTablo(hi),
+      // Pianow's keys and their case.
+      ...makePianow(hi),
       panel_canvases: canvas,
       panel_found: found,
       board_palette: palette,
@@ -1216,6 +1264,26 @@ function Rail(m: Mats) {
   )
 }
 
+// --------------------------------------------------------------- the keys
+// Pianow. Every key a box at rest, and the case — what stands there while the
+// model is on the wire.
+
+function Keyboard(m: Mats) {
+  return (
+    <>
+      <mesh geometry={BOX} material={m.panel} position={[0, CASE.top / 2, (CASE.z0 + CASE.z1) / 2]}
+        scale={[CASE.half * 2, CASE.top, CASE.z1 - CASE.z0]} />
+      <mesh geometry={BOX} material={m.frame} position={[0, CASE.fall.top / 2, (CASE.fall.z0 + CASE.z0) / 2]}
+        scale={[CASE.half * 2, CASE.fall.top, CASE.z0 - CASE.fall.z0]} />
+      {KEYS.map((key) => (
+        <mesh key={key.id} geometry={BOX} material={key.black ? m.dark : m.panel}
+          position={[(key.x0 + key.x1) / 2, (key.y0 + key.top) / 2, (key.z0 + key.z1) / 2]}
+          scale={[key.x1 - key.x0, key.top - key.y0, key.z1 - key.z0]} />
+      ))}
+    </>
+  )
+}
+
 // ----------------------------------------------------------------- the set
 
 /** Keyed by the `landmark` frontmatter field, not by slug: two projects may
@@ -1227,6 +1295,7 @@ const BUILD: Record<string, (m: Mats) => ReactNode> = {
   ramp: Kicker,
   sudoku: Sudoku,
   tablo: Rail,
+  keys: Keyboard,
 }
 
 /**
@@ -1247,6 +1316,7 @@ const MODEL: Record<string, string> = {
   ramp: memojoUrl,
   sudoku: sudokuUrl,
   tablo: tabloUrl,
+  keys: pianowUrl,
 }
 
 type Part = { geometry: THREE.BufferGeometry; name: string }
@@ -1502,6 +1572,14 @@ export function Landmarks({ near }: { near: string | null }) {
       tabloCharge[i]!.value = lit > 0 ? (tabloCharge[i]!.value + dt * 0.28) % 1.2 : 0
     }
     tabloGrinding.value = RIDING.on ? 1 : 0
+    // Pianow's keys: how far down each one is, and how coral — written by
+    // `Ship` through `stepKeys`, read here into the two materials' arrays.
+    // Before the reduced-motion return: a key he is on is down either way.
+    for (const key of KEYS) {
+      const which = key.black ? 'black' : 'white'
+      keyPress[which].array[key.slot] = PRESSED[key.id]!
+      keyGlow[which].array[key.slot] = glowAt(key.id, now)
+    }
     if (REDUCED) return
     const here = LANDMARKS.some((l) => l.slug === near && l.landmark === 'sudoku')
     holoReveal.value = THREE.MathUtils.clamp(
