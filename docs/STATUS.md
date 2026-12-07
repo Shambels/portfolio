@@ -8982,3 +8982,18 @@ app ever sees the path). Dutch is new — drafted by Claude, unreviewed.
 - `vite preview` wants a trailing slash for these (`/fr/pianow/privacy/`);
   nginx's `try_files $uri/index.html` does not, which is the one that
   matters. `react-router dev` does not serve them at all.
+
+## The mark on Pianow's store pages, and the language switch on a case study
+
+- [x] The six store pages carry the site's mark top right, a link to the
+      home page in their own locale (`/fr` from the French ones). Inline SVG
+      — `src/assets/logo/logo-vector.svg` with its comments taken out — so
+      the pages stay one file each and need no asset the build fingerprints.
+      The language switch moved into the same row, top left.
+- [x] **Fixed: switching language on a case study flew to the world.** The
+      menu's language links kept the path and dropped the query, and `?read`
+      is what makes `/{lang}/work/{slug}` the page rather than the island
+      (`isWorldPath`). They keep `search` and `state` now, so
+      `/fr/work/tablo?read` → NL is `/nl/work/tablo?read`, still the page, and
+      a case study the world opened keeps its way back to it. Checked in
+      Chrome on a build: FR → NL → EN on Tablo's page stays the page.

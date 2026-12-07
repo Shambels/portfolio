@@ -20,13 +20,20 @@
   .contact { border:1px solid var(--line); border-radius:8px; padding:12px 16px; }
   hr { border:0; border-top:1px solid var(--line); margin:48px 0; }
   a { color:inherit; }
-  nav.langs { color:var(--muted); margin:0 0 32px; font-size:.95rem; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 32px; }
+  nav.langs { color:var(--muted); font-size:.95rem; }
   nav.langs [aria-current] { color:var(--fg); font-weight:600; text-decoration:none; }
+  .brand { display:block; flex:none; border-radius:8px; transition:opacity 140ms ease; }
+  .brand:hover { opacity:.8; }
+  .brand svg { display:block; height:2.4rem; width:auto; }
 </style>
 </head>
 <body>
 <main>
-  <nav class="langs" aria-label="Langue"><a href="/en/pianow/privacy" hreflang="en" lang="en">English</a> · <a aria-current="page">Français</a> · <a href="/nl/pianow/privacy" hreflang="nl" lang="nl">Nederlands</a></nav>
+  <header>
+    <nav class="langs" aria-label="Langue"><a href="/en/pianow/privacy" hreflang="en" lang="en">English</a> · <a aria-current="page">Français</a> · <a href="/nl/pianow/privacy" hreflang="nl" lang="nl">Nederlands</a></nav>
+    <a class="brand" href="/fr" aria-label="Sebastien Pinchetti — Accueil"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 686" aria-hidden="true" focusable="false"> <defs> <linearGradient id="mark-g" gradientUnits="userSpaceOnUse" x1="120" y1="12" x2="330" y2="672"> <stop offset="0" stop-color="#36eedc"/> <stop offset=".55" stop-color="#1cc4e0"/> <stop offset="1" stop-color="#087ee0"/> </linearGradient> </defs> <path class="top" fill="url(#mark-g)" d="M14,12 L356,12 L496,152 L496,349.99 L351.49,494.5 A70,70 0 0 1 252.5,395.5 L356,292 L356,152 L14,152 Z"/> <path class="stem" fill="url(#mark-g)" d="M14,672 L154,672 L154,442.99 L289.49,307.5 A70,70 0 0 0 190.5,208.5 L14,385 Z"/> <polygon class="fold" fill="#b4fff4" fill-opacity=".34" points="356,12 496,152 356,152"/> <polygon class="over" fill="#9dfaf0" fill-opacity=".2" points="14,385 154,245 154,442.99 14,582.99"/> <polygon class="back" fill="#00496e" fill-opacity=".38" points="356,152 496,152 356,292"/> </svg></a>
+  </header>
   <h1>Pianow — Politique de confidentialité</h1>
   <p class="meta">En vigueur depuis le 7 décembre 2026 · <a href="/fr/pianow/support">Assistance</a></p>
 

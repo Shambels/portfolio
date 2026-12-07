@@ -21,7 +21,8 @@ import { type Sea, type ShipModel, useWorld } from './WorldGate'
  */
 export function Menu() {
   const { active: world, sound, toggleSound, model, setModel, sea, setSea } = useWorld()
-  const pathname = canonicalPath(useLocation().pathname)
+  const location = useLocation()
+  const pathname = canonicalPath(location.pathname)
   const lang = localeOf(pathname) ?? SOURCE_LOCALE
   const t = STRINGS[lang]
   const ref = useRef<HTMLDetailsElement>(null)
@@ -76,7 +77,12 @@ export function Menu() {
                 {l.toUpperCase()}
               </span>
             ) : (
-              <Link key={l} to={withLocale(pathname, l)} hrefLang={l}>
+              // The query and the state go with it: `?read` is what makes a
+              // case study the page rather than the world (`isWorldPath`), so
+              // without it, switching language on one flew the visitor to its
+              // island; and a case study the world opened keeps its way back.
+              <Link key={l} to={{ pathname: withLocale(pathname, l), search: location.search }} state={location.state}
+                hrefLang={l}>
                 {l.toUpperCase()}
               </Link>
             ),
