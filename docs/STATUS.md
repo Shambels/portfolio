@@ -8948,3 +8948,37 @@ and `SONG` at the end of `src/pianow.ts` — so the stage ends on the plate.
       build that ships, and point the app's own settings at the support
       page (Google also wants the privacy policy linked or shown in the
       app — its Privacy row may already do that).
+
+## Pianow's store pages, one per locale
+
+The two pages were English and French on one page each. Now each is one
+page per locale, under the locale like the rest of the site:
+`/{en,fr,nl}/pianow/privacy` and `/{en,fr,nl}/pianow/support`
+(`public/{lang}/pianow/…`, plain HTML still, nginx serves them before the
+app ever sees the path). Dutch is new — drafted by Claude, unreviewed.
+
+- [x] **Without a locale it is English.** `/pianow/privacy` and
+      `/pianow/support` are what the store listings point at, so they must
+      not move: the build copies `build/client/en/pianow` to
+      `build/client/pianow` (`package.json`, beside the 404 copy). One source
+      per language, no second English file to drift.
+- [x] **From the site, the reader's own language.** The case study's links
+      gained the two pages, from two new frontmatter keys, `privacy` and
+      `support` — a path without its locale — and `pagesOf` in `content.ts`
+      puts the reader's locale in front: a French reader on
+      `/fr/work/pianow` gets `/fr/pianow/privacy`. Plain `<a>`s, same tab:
+      the router would match `:lang` and answer `pianow` with its 404. Only
+      the case study shows them; the index's cards keep to the project. A
+      project with these two and nothing else no longer says "Not deployed".
+- [x] Each page names its language in `<html lang>`, carries `hreflang`
+      alternates (x-default the locale-less English), a language switch to
+      the same page in the other two, and links to its sibling in its own
+      language.
+- [x] Verified on a build in Claude's container: all six and the two
+      locale-less URLs served with the right `lang`; from
+      `/{en,fr,nl}/work/pianow` the links lead to that locale's policy and on
+      to that locale's support page. `deploy.sh` probes the locale-less pair
+      and two of the localised ones.
+- `vite preview` wants a trailing slash for these (`/fr/pianow/privacy/`);
+  nginx's `try_files $uri/index.html` does not, which is the one that
+  matters. `react-router dev` does not serve them at all.

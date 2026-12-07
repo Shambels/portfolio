@@ -35,6 +35,12 @@ export type Project = {
   /** The VS Code Marketplace, for a project that ships as an extension —
    *  a store like the two above, so a key like theirs. */
   marketplace?: string
+  /** An app's privacy policy and support page, which the stores ask for: a
+   *  path on this domain without its locale — `/pianow/privacy` — because the
+   *  page exists once per locale under it (`public/{lang}/pianow/privacy/`),
+   *  and the link is the reader's own locale's. */
+  privacy?: string
+  support?: string
   /** Which shape builds it — see `BUILD` in `src/Landmarks.tsx`. */
   landmark: string
   /** Island centre, XZ. The plateau height is one constant, `GROUND`. */
@@ -159,6 +165,8 @@ function build(slug: string, locale: Locale): Project {
     play: typeof fm.play === 'string' ? fm.play : undefined,
     appStore: typeof fm.appStore === 'string' ? fm.appStore : undefined,
     marketplace: typeof fm.marketplace === 'string' ? fm.marketplace : undefined,
+    privacy: typeof fm.privacy === 'string' ? fm.privacy : undefined,
+    support: typeof fm.support === 'string' ? fm.support : undefined,
     landmark: str(fm.landmark, file, 'landmark'),
     pos: [px, pz],
     size: [sx, sy, sz],
@@ -236,6 +244,24 @@ export function linksOf(p: Project) {
     { key: 'linkPlay', href: p.play, rel: 'noreferrer' },
     { key: 'linkAppStore', href: p.appStore, rel: 'noreferrer' },
     { key: 'linkMarketplace', href: p.marketplace, rel: 'noreferrer' },
+  ] as const
+  return all.filter((l): l is (typeof all)[number] & { href: string } => !!l.href)
+}
+
+/**
+ * And an app's two pages for the stores — its privacy policy and its support
+ * page — in the reader's locale, so a French reader lands on the French
+ * policy. Only the case study offers them, under the ways out; the index's
+ * cards keep to the project itself.
+ *
+ * Plain static files nginx serves (`public/{lang}/{slug}/…`), so, like the
+ * demo, an `<a>` and never a `<Link>`: the router would match `:lang` and
+ * answer `pianow` with its 404. Same tab — it is this site.
+ */
+export function pagesOf(p: Project) {
+  const all = [
+    { key: 'linkPrivacy', href: p.privacy && `/${p.locale}${p.privacy}` },
+    { key: 'linkSupport', href: p.support && `/${p.locale}${p.support}` },
   ] as const
   return all.filter((l): l is (typeof all)[number] & { href: string } => !!l.href)
 }

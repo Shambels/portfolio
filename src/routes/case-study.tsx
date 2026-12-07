@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router'
-import { getProject, linksOf, type Plate } from '../content'
+import { getProject, linksOf, pagesOf, type Plate } from '../content'
 import { STRINGS, type Locale } from '../i18n'
 import { useWorld } from '../WorldGate'
 import NotFound from './not-found'
@@ -100,6 +100,12 @@ export default function CaseStudy() {
     )
   }
 
+  const pages = pagesOf(project).map((l) => (
+    <a key={l.key} href={l.href}>
+      {t[l.key]}
+    </a>
+  ))
+
   const Stage = project.plate && STAGE[project.landmark]
   const article = (
     <article className="prose">
@@ -110,7 +116,8 @@ export default function CaseStudy() {
         <h1>{project.title}</h1>
         <p className="lede">{project.summary}</p>
         <p className="links">
-          {links.length ? links : <span className="fine">{t.noLink}</span>}
+          {links.length || pages.length ? links : <span className="fine">{t.noLink}</span>}
+          {pages}
         </p>
       </header>
 

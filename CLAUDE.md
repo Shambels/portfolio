@@ -564,14 +564,13 @@ public/sqrubs/privacy/index.html
                         Store listing at /sqrubs/privacy — plain HTML, not a
                         route, so it is not translated per locale (EN + FR in
                         one page)
-public/pianow/privacy/index.html
-                        the same for Pianow, at /pianow/privacy, for its App
-                        Store and Play listings — from the app's own
-                        docs/PRIVACY.md, EN + FR
-public/pianow/support/index.html
-                        and its support page, at /pianow/support — the support
-                        URL App Store Connect requires: what the app is, the
-                        contact address, and four common problems, EN + FR
+public/{en,fr,nl}/pianow/{privacy,support}/index.html
+                        Pianow's privacy policy and support page, the two URLs
+                        the stores ask for — plain HTML, one per locale, linked
+                        from the case study in the reader's own locale
+                        (`pagesOf` in `content.ts`, from the frontmatter's
+                        `privacy` and `support`). The build copies the English
+                        pair to /pianow/…, the locale-less URLs the listings use
 deploy.sh               build + rsync to the server, then a routing smoke test
 deploy/nginx.conf       the server block — root redirect, 404, caching
 ```

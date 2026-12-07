@@ -54,6 +54,8 @@ const en = {
   linkPlay: 'Get it on Google Play',
   linkAppStore: 'Get it on the App Store',
   linkMarketplace: 'Get it on the VS Code Marketplace',
+  linkPrivacy: 'Privacy policy',
+  linkSupport: 'Support',
   noLink: 'Not deployed — the write-up is the artefact.',
 
   // The world's only string. `useInput` reads physical key codes, so the keys
@@ -143,6 +145,8 @@ const fr: Strings = {
   linkPlay: 'Sur Google Play',
   linkAppStore: "Sur l'App Store",
   linkMarketplace: 'Sur le VS Code Marketplace',
+  linkPrivacy: 'Confidentialité',
+  linkSupport: 'Assistance',
   noLink: "Pas déployé — c'est le texte qui fait foi.",
 
   worldControls: 'ZQSD ou flèches pour voler · espace pour monter · maj pour accélérer',
@@ -201,6 +205,8 @@ const nl: Strings = {
   linkPlay: 'Op Google Play',
   linkAppStore: 'In de App Store',
   linkMarketplace: 'In de VS Code Marketplace',
+  linkPrivacy: 'Privacybeleid',
+  linkSupport: 'Ondersteuning',
   noLink: 'Niet uitgebracht — de tekst is het werkstuk.',
 
   worldControls: 'WASD of pijltjes om te vliegen · spatie om te stijgen · shift voor snelheid',

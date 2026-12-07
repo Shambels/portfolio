@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pianow — Support</title>
+<link rel="alternate" hreflang="en" href="/en/pianow/support">
+<link rel="alternate" hreflang="fr" href="/fr/pianow/support">
+<link rel="alternate" hreflang="nl" href="/nl/pianow/support">
+<link rel="alternate" hreflang="x-default" href="/pianow/support">
+<style>
+  :root { --bg:#fff; --fg:#1b2a41; --muted:#5b6678; --line:#e3e7ee; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111826; --fg:#e8edf5; --muted:#9aa6b8; --line:#273247; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:40px 16px 64px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  h2 { font-size:1.15rem; margin:32px 0 8px; }
+  p, li { color:var(--fg); }
+  .meta { color:var(--muted); margin:0 0 24px; }
+  .contact { border:1px solid var(--line); border-radius:8px; padding:12px 16px; }
+  hr { border:0; border-top:1px solid var(--line); margin:48px 0; }
+  a { color:inherit; }
+  nav.langs { color:var(--muted); margin:0 0 32px; font-size:.95rem; }
+  nav.langs [aria-current] { color:var(--fg); font-weight:600; text-decoration:none; }
+</style>
+</head>
+<body>
+<main>
+  <nav class="langs" aria-label="Language"><a aria-current="page">English</a> · <a href="/fr/pianow/support" hreflang="fr" lang="fr">Français</a> · <a href="/nl/pianow/support" hreflang="nl" lang="nl">Nederlands</a></nav>
+  <h1>Pianow — Support</h1>
+  <p class="meta"><a href="/en/pianow/privacy">Privacy policy</a></p>
+
+  <p>Pianow teaches you songs on the piano with falling notes. In Learn mode the song waits until you play the right note — on the screen, on a MIDI keyboard, or on your own piano through the microphone. It is free, needs no account and works offline, on iPhone, iPad and Android.</p>
+
+  <p class="contact">Something not working, or an idea? Write to <a href="mailto:pinchetti.dev@gmail.com?subject=Pianow">pinchetti.dev@gmail.com</a>. Please say which phone or tablet you use and, if it is about a song, which one.</p>
+
+  <h2>The app does not hear my piano</h2>
+  <ul>
+    <li>The microphone is used in Learn mode only. In a song, open the settings from the top bar and turn on <em>Listen through the microphone</em>, then allow microphone access when your phone asks.</li>
+    <li>Run <em>Calibrate the microphone</em> from the same place. It sets the level, the sensitivity and the delay for your piano and your room.</li>
+    <li>Put the phone on the music stand, close to the strings, and keep the room as quiet as you can.</li>
+    <li>If notes are still missed, go to Settings (the gear in the library) › <em>Sound and microphone check</em> › <em>Note detection</em>, pick the note, play it and tap <em>Record diagnostic clip</em>. The clip stays on your phone (on iPhone, in the Files app › On My iPhone › Pianow). Send it with your message, and it shows exactly what the app heard.</li>
+    <li>On iPhone, if you refused microphone access earlier: Settings › Pianow › Microphone.</li>
+  </ul>
+
+  <h2>Connecting a MIDI keyboard</h2>
+  <ul>
+    <li>Plug in a USB keyboard (on a phone you need a USB adapter) or switch on a Bluetooth MIDI keyboard.</li>
+    <li>In a song, open the settings from the top bar and tap <em>MIDI keyboard</em>, then <em>Connect</em> next to your keyboard. Pianow reconnects to it by itself next time.</li>
+    <li>To hear the app's piano instead of your keyboard's own sound, turn on <em>Play MIDI keyboard notes through the app</em>.</li>
+    <li>On Android 11 and older, Bluetooth needs the permission the system calls "location". Pianow does not use your location.</li>
+  </ul>
+
+  <h2>Adding your own music</h2>
+  <ul>
+    <li>In the library, tap <em>Import</em>: <em>Music file</em> for MIDI (.mid, .midi, .kar) or MusicXML (.musicxml, .xml, .mxl) — MuseScore can export both.</li>
+    <li><em>Sheet music PDF</em>, <em>Take a photo of sheet music</em> or <em>Choose a photo</em> read printed sheet music on your phone. You then see the page with every note found circled: tap a note to fix it, and check key, time and tempo before saving.</li>
+    <li>For photos: flat page, good even light, the whole page in the frame. Drag the corners if the page was not found exactly.</li>
+    <li>The reader does not read ornaments or dynamics yet, and it is made for printed music.</li>
+  </ul>
+
+  <h2>Moving to a new phone</h2>
+  <ul>
+    <li>Settings › Backup › <em>Export backup</em> saves one .zip with your songs, progress and takes, and lets you put it on iCloud Drive, Google Drive or anywhere else.</li>
+    <li>On the new phone: Settings › Backup › <em>Restore from backup</em>. Your progress is replaced by the backup's; your songs are added.</li>
+    <li>Settings such as the microphone calibration are not in the backup, because they belong to the device: calibrate again on the new one.</li>
+  </ul>
+
+  <h2>Privacy</h2>
+  <p>Pianow collects no data and does not connect to the internet. The details are in the <a href="/en/pianow/privacy">privacy policy</a>.</p>
+</main>
+</body>
+</html>

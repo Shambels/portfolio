@@ -29,11 +29,12 @@ rsync -a --delete build/client/ "$HOST:$DIR/"
 # `/sqrubs/privacy` is the Sqrubs app's privacy policy, the URL its Play
 # Store listing points at: a plain HTML file in `public/sqrubs/privacy/`,
 # outside the app and its locales. A deploy that loses it breaks the listing.
-# `/pianow/privacy` is the same for Pianow, for both stores' listings, and
-# `/pianow/support` is the support URL App Store Connect asks for beside it.
+# Pianow's are per locale — `public/{en,fr,nl}/pianow/{privacy,support}/` —
+# and the build copies the English pair to `/pianow/…`, the locale-less URLs
+# both stores' listings point at, which must stay English.
 for probe in "/ 302" "/en 200" "/en/shore 200" "/en/world 200" "/fr/work/sqrubs 200" "/nl/work 200" "/nope 404" \
              "/sudoku 301" "/sudoku/ 200" "/sqrubs/privacy 200" "/pianow/privacy 200" \
-             "/pianow/support 200"; do
+             "/pianow/support 200" "/fr/pianow/privacy 200" "/nl/pianow/support 200"; do
   set -- $probe
   code=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE$1")
   [ "$code" = "$2" ] || { echo "smoke: $1 -> $code, wanted $2"; exit 1; }
