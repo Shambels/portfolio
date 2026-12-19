@@ -1287,6 +1287,9 @@ the renderer no longer has, for a tree that is two meshes deep.
 
 ## The shore — the landing page grows a foreground, and flies through it
 
+*Replaced: the route and its CSS are gone, and the same things stand on the
+front page as characters. See "The beach moves onto the front page".*
+
 `/{lang}` was four things on an empty sea, and the open question at the end of
 the landing-page section above was whether that was enough. It was not: an empty
 sea says nothing about whether the thing behind the button is worth pressing.
@@ -8714,6 +8717,9 @@ materials that took `color:` (lip, slot, roller) take `colorNode` instead.
 
 ## The front page — `/{lang}` is a name, `/{lang}/shore` is the beach
 
+*`/{lang}/shore` is gone: the beach is on the front page. See "The beach moves
+onto the front page", at the end.*
+
 The landing page was the beach: palms, a lounger, a sunset and one button into
 the world. It is a good door into the world and a poor first page for someone
 who came to hire or read, so it moved one door in and kept everything it had.
@@ -9106,8 +9112,8 @@ it was is the dark one, unchanged.
       chosen gets their system's setting and follows it; a choice is kept
       (`pinchs.theme`). With no script the site is dark, as before.
 - [x] **The switch**: a sun or a moon in the top bar, left of the menu, on
-      every flat page. Not in the world or on the shore, which have their own
-      light and keep their dark glass.
+      every flat page. Not in the world, which has its own light and keeps its
+      dark glass.
 - [x] **The palette** is custom properties on `:root` (`index.css`): `--ink`
       and `--paper` change places, the day's from the shore's sky and deep
       water. The stages are the deep, below.
@@ -9152,3 +9158,48 @@ it was is the dark one, unchanged.
 - The frame rate of a turn on a phone: in software it drew 26 frames a second
   against 38 at rest.
 - The FR and NL of `lightMode`, and the day's colours on a real screen.
+
+## The beach moves onto the front page
+
+`/{lang}/shore` was a page between two others: the front page already had a sea
+and a sun. Seb asked for it to go and for what was on it to come forward, with
+its flight, remade where it clashed with a sea made of characters. All of it
+clashed, so all of it is characters.
+
+- [x] **The route is gone**, its stylesheet with it (about 500 lines), and the two
+      strings of its button. `deploy/nginx.conf` sends `/{lang}/shore` to
+      `/{lang}`, 301, and `deploy.sh` no longer probes it.
+- [x] **The grove** (`Grove.tsx`): two pairs of palms, cloud, the two birds, the
+      lounger, the man and his board. They are still shapes. Each frame they are
+      drawn one pixel to a cell and read back: how much of a cell is covered
+      picks its character. So they sway, and stay on the sea's own cells.
+      The fronds have fewer, wider leaves than the old ones, whose gaps were
+      narrower than a character; the man is redrawn, because the projection made
+      him a lump. He has the board's colour on his shorts.
+- [x] **One sheet** (`sheet.ts`), taken out of `Sea.tsx`: both draw from it, so
+      both go through night, dawn and day by the same weights.
+- [x] **The flight.** "3D world" holds the route back for 780 ms and flies
+      through the beach, as the old button did. `--fly` goes 0 to 1 in the
+      stylesheet and everything is read off it. The front page's horizon is low
+      and the world's is high, so the camera tilts as it goes (`--rise`), and
+      the world's own placeholder (`.passage`, the same gradients as `.stage`)
+      comes up behind to where the canvas will be. `--near` is as much nearer as
+      keeps sand under the bottom edge on the way. The trees are redrawn nearer
+      rather than scaled, so a character stays a character.
+- [x] **A flash at the cut**, older than this and made white by light mode: the
+      world's page painted for two frames before `.world` was on `<html>`.
+      `WorldGate` does both before the paint now.
+- [x] Verified in Claude's container, in Chrome: night, dawn and day; 390 x 844,
+      768 x 1024, 844 x 390, 1024 x 640, 1440 x 900, 1920 x 1080, 2560 x 1300;
+      the flight in both modes, cancelled halfway, and come back from; reduced
+      motion (one still frame, no flight); no script (the printed sea and a plain
+      link); the checks and a build. In software, 43 frames a second at
+      1440 x 900 against 51 with the grove hidden.
+
+### Open, and Seb's
+
+- Without a script there is the sea and no trees: they are read off a canvas,
+  which the build has not got.
+- `deploy/nginx.conf` has to be copied to the server for the redirect; until it
+  is, `/en/shore` is a 404.
+- The flight and the sway on a real phone, and Safari and Firefox.

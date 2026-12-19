@@ -15,7 +15,7 @@ const near = (a: number, b: number, what: string) =>
 const out = { x: 0, z: 0 }
 const HEADINGS = [0, 0.7, Math.PI / 2, 2.4, Math.PI, -1.1, -Math.PI / 2, 5.9]
 
-// The world before this change, and the frame the landing page cuts to: the
+// The world before this change, and the frame the front page cuts to: the
 // camera astern at +z, the ship pointed down -z. Every heading below is a
 // rotation of this one, so if it is wrong nothing else being right helps.
 steer(0, 1, Math.PI, out)

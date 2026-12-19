@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { cells, sheet, type Paint } from './sheet'
 import { onTheme } from './theme'
-import { CELL, GLYPHS, LEVELS, AIR, DISC, ROWS, STILL, TINTS, grid, paint } from './waves'
+import { CELL, GLYPHS, LEVELS, AIR, DISC, GROUND, ROWS, STILL, TINTS, grid, paint } from './waves'
 
 /**
  * The front page's sea, moving: `waves.ts` says which character is in each cell
@@ -14,9 +15,6 @@ import { CELL, GLYPHS, LEVELS, AIR, DISC, ROWS, STILL, TINTS, grid, paint } from
  * has drawn.
  */
 
-/** Darkest to brightest. */
-type Ramp = [string, string]
-type Paint = { ink: Ramp; fill?: Ramp }
 /** What the sea is drawn in at one hour: each substance, the sun's disc, and
  *  whatever is in the air. */
 type Hour = Record<(typeof TINTS)[number] | 'disc' | 'air', Paint>
@@ -55,16 +53,15 @@ const DAY: Hour = {
   disc: { ink: ['#e2861c', '#f09a22'], fill: ['#ffc04d', '#ffe48a'] },
   air: { ink: ['#a9d7dd', '#2b94a3'] },
 }
-const HOURS = [NIGHT, DAWN, DAY]
+/** The sheet's rows: each substance in the air, then on the sea or the sand,
+ *  then on the sun. At night a character is its own colour wherever it stands. */
+const HOURS = [NIGHT, DAWN, DAY].map((hour, h) =>
+  [AIR, GROUND, DISC].flatMap((on) => TINTS.map((tint) => hour[h && on === DISC ? 'disc' : h && on === AIR ? 'air' : tint])))
 /** How much higher the sun is by day than at night, when it is half out of the
  *  sea (`paint`). */
 const CLIMB = 0.5
 
 const FRAME = 1000 / 20
-const mix = (a: string, b: string, t: number) => {
-  const at = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16)
-  return `rgb(${[1, 3, 5].map((i) => Math.round(at(a, i) + (at(b, i) - at(a, i)) * t)).join(' ')})`
-}
 
 export function Sea({ still }: { still: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -75,23 +72,14 @@ export function Sea({ still }: { still: string }) {
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
-    const font = getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'monospace'
-    const sheet = document.createElement('canvas')
-    const pen = sheet.getContext('2d')!
+    const ink = sheet(GLYPHS, LEVELS, HOURS)
     let g = grid(1)
-    // A cell in device pixels, whole ones, so a character is never blurred by
-    // where it stands; the sea is centred on what that leaves over.
     let cw = 1, ch = 1, left = 0, top = 0
     let raf = 0
     let seen = true
     let last = 0
     /** Seconds of sea: it only runs while somebody is looking. */
     let t = STILL
-    /** The hour, 0 night to 1 day, and what the sheet is mixed for. The
-     *  stylesheet keeps the clock (`--day`), so the sky and the sea agree. */
-    const root = getComputedStyle(document.documentElement)
-    const hour = () => Number(root.getPropertyValue('--day')) || 0
-    let mixed = -1
     let up = calm.matches ? 1 : 0
 
     const size = () => {
@@ -102,67 +90,16 @@ export function Sea({ still }: { still: string }) {
       if (w === cv.width && h === cv.height && g.cols > 1) return
       cv.width = w
       cv.height = h
-      ch = Math.max(4, Math.round(h / ROWS))
-      cw = Math.max(2, Math.round((h / ROWS) * CELL))
-      // Odd, so there is a middle column for the sun to stand on.
-      const cols = Math.ceil(w / cw) + 1
-      g = grid(cols % 2 ? cols : cols + 1)
-      left = Math.round((w - g.cols * cw) / 2)
+      const c = cells(w, h, ROWS, CELL)
+      ;({ cw, ch, left } = c)
+      g = grid(c.cols)
       top = h - ROWS * ch
-      inks.length = 0
-      mixed = -1
-    }
-
-    /** A sheet for each hour: a row a colour, and three of each — in the air,
-     *  on the sea or the sand, on the sun. Made when first wanted. */
-    const inks: HTMLCanvasElement[] = []
-    const ink = (h: number) => {
-      const made = inks[h]
-      if (made) return made
-      const cv = (inks[h] = document.createElement('canvas'))
-      cv.width = GLYPHS.length * cw
-      cv.height = 3 * TINTS.length * LEVELS * ch
-      const pen = cv.getContext('2d')!
-      pen.font = `${h ? 600 : 500} ${ch}px ${font}`
-      pen.textAlign = 'center'
-      pen.textBaseline = 'middle'
-      for (let on = 0; on < 3; on++) {
-        TINTS.forEach((tint, i) => {
-          // At night a character is its own colour wherever it stands.
-          const p = HOURS[h]![h && on === DISC ? 'disc' : h && on === AIR ? 'air' : tint]
-          for (let l = 0; l < LEVELS; l++) {
-            const v = l / (LEVELS - 1)
-            const y = ((on * TINTS.length + i) * LEVELS + l) * ch
-            if (p.fill) {
-              pen.fillStyle = mix(...p.fill, v)
-              pen.fillRect(0, y, cv.width, ch)
-            }
-            pen.fillStyle = mix(...p.ink, v)
-            for (let k = 0; k < GLYPHS.length; k++) pen.fillText(GLYPHS[k]!, (k + 0.5) * cw, y + 0.5 * ch)
-          }
-        })
-      }
-      return cv
-    }
-    /** The sheet for this moment: night into dawn, then dawn into day, the same
-     *  weights as the sky's. They sum to one, so adding them is a true mix. */
-    const blend = (day: number) => {
-      if (day === mixed) return
-      mixed = day
-      sheet.width = GLYPHS.length * cw
-      sheet.height = 3 * TINTS.length * LEVELS * ch
-      pen.globalCompositeOperation = 'lighter'
-      const a = Math.min(1, day * 2), b = Math.max(0, day * 2 - 1)
-      ;[1 - a, a - b, b].forEach((w, h) => {
-        if (w <= 0) return
-        pen.globalAlpha = w
-        pen.drawImage(ink(h), 0, 0)
-      })
+      ink.size(cw, ch)
     }
 
     const draw = () => {
-      const day = hour()
-      blend(day)
+      const day = ink.hour()
+      ink.at(day)
       paint(g, t, up * (1 + CLIMB * day))
       ctx.clearRect(0, 0, cv.width, cv.height)
       const blank = GLYPHS.indexOf(' ')
@@ -171,7 +108,7 @@ export function Sea({ still }: { still: string }) {
           const k = g.glyph[i]!
           const on = g.on[i]!
           if (k === blank && (on === AIR || day === 0)) continue
-          ctx.drawImage(sheet, k * cw, ((on * TINTS.length + g.tint[i]!) * LEVELS + g.level[i]!) * ch, cw, ch, left + c * cw, top + r * ch, cw, ch)
+          ctx.drawImage(ink.canvas, k * cw, ((on * TINTS.length + g.tint[i]!) * LEVELS + g.level[i]!) * ch, cw, ch, left + c * cw, top + r * ch, cw, ch)
         }
       }
     }

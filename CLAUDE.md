@@ -336,14 +336,22 @@ src/Menu.tsx            the top chrome — a <details> in the top right of the
                         the world opened (its arrow is in the other corner)
 src/routes/home.tsx     /{lang} — the front page: the mark, the name, one line,
                         four links and the work by title (a build-time `loader`,
-                        so no MDX on the first route), over a sea of characters
+                        so no MDX on the first route), on a beach made of
+                        characters; and the flight "3D world" makes through it
+                        into the world (`--fly`, `--rise`, `.passage`)
 src/theme.ts            night and day: `data-theme` on <html>, written in the head
                         before the first paint — the system's until the visitor
-                        chooses, then theirs. Dark with no script. The world and
-                        the shore are in neither, and by day the stages are a
+                        chooses, then theirs. Dark with no script. The world is
+                        in neither, and by day the stages are a
                         panel of deep water ("the deep" in `index.css`)
                         Switching moves the hour: `--day` goes 0 to 1 in CSS, by
                         way of dawn, and the sky, the page and the sea read it
+src/sheet.ts            the characters the beach is drawn with: a sheet of them
+                        for night, dawn and day, mixed by the hour — shared by
+                        the sea and what stands round it
+src/Grove.tsx           what stands round it: palms, cloud, birds, the man in the
+                        lounger and his board. Shapes drawn one pixel to a cell
+                        and read back as characters, on the sea's own cells
 src/Sea.tsx             that sea, moving (by day, filled in behind its characters): a 2D canvas at twenty frames a second,
                         one frame under reduced motion, and the `<pre>` the
                         build printed where there is no script
@@ -352,10 +360,6 @@ src/waves.ts            and what it draws: a height field in perspective, as
                         up the sand. A frame is a function of its time, with
                         `waves.check.ts` beside it (not `sea.ts`: macOS cannot
                         tell it from `Sea.tsx`)
-src/routes/shore.tsx    /{lang}/shore — the old landing page: the ocean as CSS,
-                        the shore over it (palms, cloud, sand — one SVG path and
-                        gradients), one button, and the dolly that flies all of
-                        it past the camera on the way into the world
 src/routes/world.tsx    /{lang}/world — the world's address, and its flat fallback
 src/routes/work.tsx     /{lang}/work — the flat index, never has a world behind it:
                         a stage down the left third (a strip on a phone) that

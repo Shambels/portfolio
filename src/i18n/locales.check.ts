@@ -38,7 +38,7 @@ assert.equal(canonicalPath('/en/work'), '/en/work')
 assert.equal(isWorldPath('/en/world'), true)
 assert.equal(isWorldPath('/nl/world/'), true)
 assert.equal(isWorldPath('/fr/work/sqrubs'), true)
-assert.equal(isWorldPath('/en'), false) // the landing page — a gradient, not a canvas
+assert.equal(isWorldPath('/en'), false) // the front page — characters, not the canvas
 assert.equal(isWorldPath('/en/work'), false) // the flat index the skip link points at
 assert.equal(isWorldPath('/en/404'), false)
 assert.equal(isWorldPath('/en/work/a/b'), false)

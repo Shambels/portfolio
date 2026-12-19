@@ -495,7 +495,7 @@ if (import.meta.env.DEV) {
   console.assert(
     Math.abs(at - HORIZON) < 0.002,
     `the camera puts the horizon at ${(at * 100).toFixed(2)}% of the frame, not ${(HORIZON * 100).toFixed(2)}% — ` +
-      'update `--horizon` in index.css and `SKY_TOP` in Scenery.tsx to match, or the landing page steps at the cut',
+      'update `--horizon` in index.css and `SKY_TOP` in Scenery.tsx to match, or the flight in from the front page steps at the cut',
   )
 }
 
@@ -517,13 +517,13 @@ const CAM_CLEAR = 2.0
 /**
  * And what the floor does to the frame. Lifting the camera and still aiming at
  * the hull would tip the frame down, and on the beach that is the horizon at the
- * top edge and no sky — the cut from the landing page, whose gradient puts the
+ * top edge and no sky — the cut from the front page, whose gradient puts the
  * horizon at `--horizon`, would step by a quarter of the screen. So the aim goes
  * *ahead* instead, along the camera's bearing, by exactly the run that keeps the
  * slope from the camera to the aim point what `CAM_OFFSET` makes it: the pitch
- * does not move, the horizon stays where the landing page put it, and the hull
+ * does not move, the horizon stays where `.stage` put it, and the hull
  * sits lower in the frame — which is the over-the-shoulder beach shot the
- * landing page is drawn as. Capped: 3 of lift is his feet on the bottom edge,
+ * `.stage` is drawn as. Capped: 3 of lift is his feet on the bottom edge,
  * and the ridge's flanks can lift the camera more than that. Past it the frame
  * tips, which is what it would have done anyway, and the man stays in it. The
  * sand spawn lifts it 2.75.
@@ -745,7 +745,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   /**
    * Where the world begins, and it is read once: the isle's beach, facing the
    * sea and the three islands across it, with the camera astern — the shot the
-   * landing page is drawn as, and what its dolly flies into. The surfer stands
+   * `.stage` is drawn as, and what the front page flies into. The surfer stands
    * on the sand with the board under his arm and *runs*, on his own, into the
    * water, and is riding by the time the visitor touches a key (`dash` below).
    * A craft that cannot walk starts where that run ends, on the water, and so
@@ -1848,7 +1848,7 @@ const RISE = 10
     // and 1.5 over a saucer, which is 18.4deg of pitch against 11.8deg and put
     // the horizon a tenth of the way down the frame instead of a quarter. The
     // craft is remembered between visits, so that was a different world every
-    // time somebody who had once picked the boat came back to the landing page.
+    // time somebody who had once picked the boat came back to the front page.
     // `alt` is the hover and the climb, `camY` the lagged copy of whatever the
     // craft is riding — the sea for a hull, the ground for the saucer. A hull
     // holds `alt` at zero and the saucer held `camY` at zero until the isle

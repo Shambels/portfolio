@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react'
  * Their choice is remembered. With JavaScript off there is nobody to write it,
  * and the site is the dark one it always was.
  *
- * The world and the shore are not in it: they have their own light.
+ * The world is not in it: it has its own light.
  */
 export type Theme = 'dark' | 'light'
 

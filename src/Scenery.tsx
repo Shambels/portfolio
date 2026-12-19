@@ -45,7 +45,7 @@ import type { Sea } from './WorldGate'
 // left of golden hour, and the fill was cut to buy the contrast back.
 export const SUN = new THREE.Vector3(-0.66, 0.27, 0.7).normalize()
 
-// The palette, and it is the landing page's, top to bottom: the sky here is
+// The palette, and it is `.stage`'s in `index.css`, top to bottom: the sky here is
 // `--sky` in `index.css` and these are its stops, inverted back through the
 // tone mapping so that what comes out of the pipeline is the gradient the
 // visitor was just looking at. #1a68a8 overhead, #8fbfd0 in the band below it,
@@ -69,7 +69,7 @@ const SKY_BREAK = 0.22
 /**
  * The highest the frame ever looks: half the 45deg field of view, less the
  * 11.77deg the camera is pitched down by `CAM_OFFSET` — 10.73deg, and its sine
- * is what `dir.y` reads there. The whole vertical gradient of the landing page
+ * is what `dir.y` reads there. The whole vertical gradient of `.stage`
  * has to fit inside it. `pow(up, 0.4)` spent half its travel above the top edge
  * of the frame and left the world pale and flat; dividing by this spends all of
  * it inside the frame instead. Above 10.73deg the dome is flat zenith, which
@@ -131,7 +131,7 @@ function sky(dir: Vec3, { lit = true } = {}): Vec3 {
   const up = clamp(dir.y, 0, 1)
   const toSun = clamp(dot(dir, sunDir), 0, 1)
 
-  // The landing page's three stops, in the order it draws them. `lift` is how
+  // `.stage`'s three stops, in the order it draws them. `lift` is how
   // far up the frame we are looking, 0 on the waterline and 1 at the top edge;
   // the gold band lives under `SKY_BREAK` and the blue above it, and the pale
   // stop between them is where the two ramps meet rather than a colour anyone

@@ -13,14 +13,10 @@ export const links = () => [
 export function Layout({ children }: { children: ReactNode }) {
   const pathname = canonicalPath(useLocation().pathname)
   const locale = localeOf(pathname) ?? 'en'
-  // The shore borrows the world's layout — full viewport, pinned chrome,
-  // no scroll — and paints the ocean the world renders. The class is written
-  // here rather than toggled in an effect the way `.world` is, because it has
-  // to be in the prerendered document: `/{lang}/shore` is the ocean with
-  // JavaScript off (invariant 4), and a class that arrives after hydration would
-  // flash the flat page's background first. `.home` is the front page, for the
-  // same reason: it is one screen, and has to be one before anything hydrates.
-  const page = pathname === `/${locale}` ? 'home' : pathname === `/${locale}/shore` ? 'landing' : undefined
+  // Written here rather than toggled in an effect the way `.world` is, because
+  // it has to be in the prerendered document: the front page is one screen, and
+  // has to be one before anything hydrates.
+  const page = pathname === `/${locale}` ? 'home' : undefined
   return (
     // `data-theme` is written on this element by the script below, before React
     // has seen it, which is the one difference hydration is told to expect.

@@ -1,5 +1,5 @@
 import {
-  Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState,
+  Suspense, createContext, lazy, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type ReactNode,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
@@ -164,9 +164,12 @@ export function WorldGate({ children }: { children: ReactNode }) {
   // do not unmount it, so flying, altitude and camera survive a round trip
   // through the flat index.
   const [mounted, setMounted] = useState(false)
-  useEffect(() => { if (active) setMounted(true) }, [active])
+  // Both before the paint, and not after it: arriving from the front page's
+  // flight, a frame of the flat page and then one of nothing would be a flash
+  // in the middle of it.
+  useLayoutEffect(() => { if (active) setMounted(true) }, [active])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('world', active)
     // Roaming: the world is showing and no landmark is open, which is the one
     // state with no panel — the map is the index there. A class rather than a
@@ -188,7 +191,7 @@ export function WorldGate({ children }: { children: ReactNode }) {
       // of panels behind it. `idx` is React Router's own history cursor: if it
       // is missing, or this is the first entry, there is nothing of ours to pop
       // — a cold deep link is the usual case — and `/{lang}/world` replaces it
-      // instead. Not `/{lang}`: that is the landing page now, and flying away
+      // instead. Not `/{lang}`: that is the front page, and flying away
       // from a landmark is not a reason to leave the world.
       const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
       const back = pushed.current && idx > 0

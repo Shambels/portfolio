@@ -30,7 +30,7 @@ export function withLocale(pathname: string, locale: Locale): string {
 
 /**
  * Where the world is allowed to show through: `/{lang}/world`, and a case study
- * reached by flying to it or by deep link. Everything else — the landing page
+ * reached by flying to it or by deep link. Everything else — the front page
  * at `/{lang}`, the flat index the skip link points at, the 404 — is a still
  * surface with nothing moving behind it.
  *

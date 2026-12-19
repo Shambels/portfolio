@@ -32,7 +32,7 @@ rsync -a --delete build/client/ "$HOST:$DIR/"
 # Pianow's are per locale — `public/{en,fr,nl}/pianow/{privacy,support}/` —
 # and the build copies the English pair to `/pianow/…`, the locale-less URLs
 # both stores' listings point at, which must stay English.
-for probe in "/ 302" "/en 200" "/en/shore 200" "/en/world 200" "/fr/work/sqrubs 200" "/nl/work 200" "/nope 404" \
+for probe in "/ 302" "/en 200" "/en/world 200" "/fr/work/sqrubs 200" "/nl/work 200" "/nope 404" \
              "/sudoku 301" "/sudoku/ 200" "/sqrubs/privacy 200" "/pianow/privacy 200" \
              "/pianow/support 200" "/fr/pianow/privacy 200" "/nl/pianow/support 200"; do
   set -- $probe

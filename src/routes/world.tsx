@@ -4,7 +4,7 @@ import { STRINGS, type Locale } from '../i18n'
 
 /**
  * `/{lang}/world` — the world's own address, and what was `/{lang}` until the
- * landing page took it. The canvas shows behind this route and behind a case
+ * front page took it. The canvas shows behind this route and behind a case
  * study, and behind nothing else (`isWorldPath`).
  *
  * With no renderer, or no JavaScript, this is the flat page it has always been:
@@ -19,7 +19,7 @@ export default function World() {
 
   return (
     <>
-      {/* Not the landing page's title: `/{lang}` and this are two prerendered
+      {/* Not the front page's title: `/{lang}` and this are two prerendered
           documents, and two documents that claim the same title are one of them
           wasted. */}
       <title>{`${t.homeWorkHeading} — ${t.name}`}</title>

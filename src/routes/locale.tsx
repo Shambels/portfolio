@@ -54,7 +54,7 @@ export default function LocaleLayout() {
         </a>
       )}
 
-      {/* The mark, top left, and the way back to the landing page — on the
+      {/* The mark, top left, and the way back to the front page — on the
           flat index and over the world, the two places with no other way to
           the front door but the menu. Not on a case study: that corner is its
           arrow's. Hashed and fingerprinted by Vite, so it
@@ -166,8 +166,8 @@ export default function LocaleLayout() {
             setting that is worth pressing to see what it does. Both pictures
             are here and the stylesheet shows the one it would change to, so
             the prerendered page is never wrong; it hides where the page has
-            its own light (the world, the shore) and where there is no script
-            to press it. */}
+            its own light (the world) and where there is no script to press
+            it. */}
         <button type="button" className="leave sky" aria-label={t.lightMode} aria-pressed={theme === 'light'}
           onClick={() => void switchTheme()}>
           <svg className="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">

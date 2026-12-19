@@ -14,7 +14,7 @@ const en = {
   bio: 'Software developer. ',
   // The front page's one line under the name, and its description.
   tagline: 'Offline-first apps and on-device tools, built to keep working without a server.',
-  // The front page's link to the shore, the way into the world.
+  // The front page's link into the world.
   exploreWorld: '3D world',
 
   skipToContent: 'Skip to the case studies',
@@ -26,12 +26,6 @@ const en = {
   menu: 'Menu',
   // The sun and moon beside it. A toggle's label stays put, as the sound's does.
   lightMode: 'Light mode',
-
-  // The landing page's two links. The button is a link because it goes
-  // somewhere; `enterWorldAlt` is the way past the world for someone who came
-  // to read, and it says "or" rather than offering an apology for the world.
-  enterWorld: 'Enter the world',
-  enterWorldAlt: 'Or read the work',
 
   homeWorkHeading: 'Selected work',
   workTitle: 'Work',
@@ -128,8 +122,6 @@ const fr: Strings = {
   menu: 'Menu',
   lightMode: 'Mode clair',
 
-  enterWorld: 'Entrer dans le monde',
-  enterWorldAlt: 'Ou lire les projets',
 
   homeWorkHeading: 'Projets choisis',
   workTitle: 'Projets',
@@ -189,8 +181,6 @@ const nl: Strings = {
   menu: 'Menu',
   lightMode: 'Lichte modus',
 
-  enterWorld: 'Betreed de wereld',
-  enterWorldAlt: 'Of lees het werk',
 
   homeWorkHeading: 'Geselecteerd werk',
   workTitle: 'Werk',
