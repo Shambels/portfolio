@@ -34,6 +34,13 @@
   --glass-2: #0b0c0fe6;
 }
 
+/* The hour: 0 is night and 1 is day. See "daybreak". */
+@property --day {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 :root[data-theme='light']:not(.world, .landing) {
   color-scheme: light;
 
@@ -49,6 +56,38 @@
   --edge: #0b2f3840;
   --glass: #f6fbfbd9;
   --glass-2: #f8fcfcf2;
+  --day: 1;
+}
+
+/*
+  Daybreak, and nightfall (`theme.ts`). `--day` takes two seconds to get from
+  one to the other, and while it does every colour above is read off it, so the
+  hour changes rather than the page. The two ends are the two blocks above, and
+  have to stay them: a colour changed there is changed here.
+
+  What the page is made of goes by way of dawn. What is written on it does not —
+  grey on grey is nothing to read — but turns over quickly, as the page behind
+  it passes the middle.
+*/
+:root[data-turning]:not(.world, .landing) {
+  transition: --day 2s cubic-bezier(0.4, 0, 0.6, 1);
+
+  --am: calc(min(1, var(--day) * 2) * 100%);
+  --pm: calc(max(0, var(--day) * 2 - 1) * 100%);
+  --read: calc(clamp(0, (var(--day) - 0.4) * 14 + 0.5, 1) * 100%);
+
+  --ink: color-mix(in oklab, color-mix(in oklab, #0b0c0f, #8490ab var(--am)), #eaf4f5 var(--pm));
+  --ink-2: color-mix(in oklab, color-mix(in oklab, #101218, #8e9ab3 var(--am)), #dcedf0 var(--pm));
+  --glass: color-mix(in oklab, color-mix(in oklab, #0b0c0f8c, #9ba6bdb0 var(--am)), #f6fbfbd9 var(--pm));
+  --glass-2: color-mix(in oklab, color-mix(in oklab, #0b0c0fe6, #9ba6bdee var(--am)), #f8fcfcf2 var(--pm));
+  --paper: color-mix(in oklab, #e7e4dd, #0b2f38 var(--read));
+  --paper-bright: color-mix(in oklab, #f3f0e9, #04212a var(--read));
+  --paper-dim: color-mix(in oklab, #a5a29b, #35565f var(--read));
+  --paper-faint: color-mix(in oklab, #6f6d68, #4b6871 var(--read));
+  --gold: color-mix(in oklab, #e9a851, #9a4c06 var(--read));
+  --cyan: color-mix(in oklab, #5ee0ee, #066a78 var(--read));
+  --rule: color-mix(in oklab, #ffffff17, #0b2f3826 var(--read));
+  --edge: color-mix(in oklab, #ffffff2e, #0b2f3840 var(--read));
 }
 
 :root {
@@ -603,6 +642,14 @@ main:has(.atlas) {
   --land-lit: #fbe4b4;
 }
 
+[data-turning] .atlas {
+  --water: color-mix(in oklab, #0e1a20, #7cc9d2 calc(var(--day) * 100%));
+  --shoal: color-mix(in oklab, #16303a, #a9e3e2 calc(var(--day) * 100%));
+  --shoal-lit: color-mix(in oklab, #1f4b57, #d3f6f0 calc(var(--day) * 100%));
+  --land: color-mix(in oklab, #3a3226, #ecd09b calc(var(--day) * 100%));
+  --land-lit: color-mix(in oklab, #5a4a30, #fbe4b4 calc(var(--day) * 100%));
+}
+
 /* The stage, whatever its shape: slides stacked in one box, the one on it in
    place and the others off to the side they left by or will come in from. */
 .showcase {
@@ -614,8 +661,8 @@ main:has(.atlas) {
   mask-image: linear-gradient(90deg, #0000, #000 8% 92%, #0000);
 }
 
-/* By day, a dark room with an edge to it. */
-[data-theme='light'] .showcase {
+/* By day, and on the way there, a dark room with an edge to it. */
+:is([data-theme='light'], [data-turning]) .showcase {
   color: var(--paper);
   background: var(--ink);
   mask-image: none;
@@ -1403,7 +1450,7 @@ main:has(.atlas) {
   }
 
   /* By day, the same dark room as the index's stage. */
-  [data-theme='light'] .pinned {
+  :is([data-theme='light'], [data-turning]) .pinned {
     color: var(--paper);
     background: var(--ink);
     border-radius: 14px;
@@ -3727,53 +3774,6 @@ main {
   }
 }
 
-/* --- daybreak ------------------------------------------------------------- */
-
-/*
-  Night to day and back (`dawn.ts`). Both pages are there at once, one a
-  picture of itself, and it is always the day one that is on top and masked: it
-  comes out of the sun over the night, and goes back into it.
-
-  Two strips of frames, stepped down together. The first is the cells that are
-  over and are simply the day; the second is the cells that have begun, which
-  show it only through the characters tiled behind them. `main` gives its
-  transition name up for the length of it, so the whole page is one picture.
-*/
-[data-dawn] * {
-  view-transition-name: none !important;
-}
-
-[data-dawn]::view-transition-old(root),
-[data-dawn]::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-[data-dawn='day']::view-transition-new(root),
-[data-dawn='night']::view-transition-old(root) {
-  z-index: 1;
-  mask-image: var(--dawn-over), var(--dawn-edge), var(--dawn-marks);
-  mask-size: var(--dawn-size), var(--dawn-size), var(--dawn-tile);
-  mask-repeat: no-repeat, no-repeat, repeat;
-  mask-composite: add, intersect;
-  image-rendering: pixelated;
-  animation: daybreak 2.1s steps(48, jump-none) both;
-}
-
-[data-dawn='night']::view-transition-old(root) {
-  animation-direction: reverse;
-  animation-duration: 1.6s;
-}
-
-@keyframes daybreak {
-  from {
-    mask-position: 0 0;
-  }
-  to {
-    mask-position: 0 var(--dawn-end), 0 var(--dawn-end), 0 0;
-  }
-}
-
 /* --- the ocean ---------------------------------------------------------- */
 
 /*
@@ -4562,9 +4562,20 @@ main {
   background: linear-gradient(#a9d8ea, #cfe9ee 34%, #f1f1e4 62%, #fde3c0 80%) no-repeat #fde3c0;
 }
 
+[data-turning].home body {
+  --low: color-mix(in oklab, color-mix(in oklab, #0b0c0f, #eaa07c var(--am)), #fde3c0 var(--pm));
+  background:
+    linear-gradient(
+      color-mix(in oklab, color-mix(in oklab, #0b0c0f, #6f8ab4 var(--am)), #a9d8ea var(--pm)),
+      color-mix(in oklab, color-mix(in oklab, #0b0c0f, #9196bb var(--am)), #cfe9ee var(--pm)) 34%,
+      color-mix(in oklab, color-mix(in oklab, #0b0c0f, #c79aa9 var(--am)), #f1f1e4 var(--pm)) 62%,
+      var(--low) 80%
+    ) no-repeat var(--low);
+}
+
 /* The mark is drawn for the ink; on the sky it wants some of it back. */
-[data-theme='light'] .intro .mark {
-  filter: brightness(0.8) saturate(1.25);
+.intro .mark {
+  filter: brightness(calc(1 - 0.2 * var(--day))) saturate(calc(1 + 0.25 * var(--day)));
 }
 
 .home .foot {

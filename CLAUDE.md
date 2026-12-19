@@ -341,9 +341,8 @@ src/theme.ts            night and day: `data-theme` on <html>, written in the he
                         before the first paint — the system's until the visitor
                         chooses, then theirs. Dark with no script. The world and
                         the shore are in neither, and the stages stay dark
-src/dawn.ts             the switch: the day page masked over the night one in the
-                        sea's characters, out of the sun and back into it — a
-                        view transition, fetched on the first press
+                        Switching moves the hour: `--day` goes 0 to 1 in CSS, by
+                        way of dawn, and the sky, the page and the sea read it
 src/Sea.tsx             that sea, moving (by day, filled in behind its characters): a 2D canvas at twenty frames a second,
                         one frame under reduced motion, and the `<pre>` the
                         build printed where there is no script

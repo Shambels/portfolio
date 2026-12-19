@@ -9115,20 +9115,31 @@ it was is the dark one, unchanged.
 - [x] **The sea by day** (`Sea.tsx`, `waves.ts`): the same frame, with every
       cell that is water, sand or sun filled behind its character (`Grid.on`),
       a higher sun, and spray dark enough to see on the sky.
-- [x] **Daybreak** (`src/dawn.ts`): a view transition with the day page on top,
-      masked. A front leaves the sun, by rays, and each cell of the page shows
-      as a character before it shows whole; 2.1 s to day, 1.6 s back into the
-      sun at night. The mask is two strips of 48 frames a pixel to a cell, so CSS
-      plays it and no script runs meanwhile. 1.3 kB gz, fetched on the first
-      press. Under reduced motion, or without view transitions, it is instant.
+- [x] **Daybreak**, second pass. The first was a view transition: the day page
+      masked over the night one in ASCII cells, with the sea frozen under it.
+      Seb wanted the hour to change instead. So there is one number, `--day`,
+      a registered custom property the stylesheet takes from 0 to 1 over two
+      seconds (`[data-turning]` in `index.css`), and everything is read off it:
+      the page's colours, the sky, the chart, the sun's height, and the sea,
+      which never stops. Both ways pass through dawn. Text does not go by grey:
+      it turns over in about an eighth of a second near the middle. Pressed
+      again halfway, it turns round from where it is. `dawn.ts` is gone. Under
+      reduced motion it is still instant.
+- [x] **The sea's colours** (`Sea.tsx`): a character sheet for night, dawn and
+      day, mixed into one each frame by the same weights as the sky. The sun
+      stands half its height higher by day (`CLIMB`).
 - [x] Verified in Claude's container, in Chrome: both directions on the front
-      page, the index and a case study by day, 1440 x 900 and 390 x 844, the
-      system's setting, reduced motion, the shore and the world under a light
-      setting, a dev-server hydration with no warning; the checks and a build.
+      page, the index and a case study; the colours at each end of the turn
+      equal to the still ones, so nothing jumps; the sea moving in every sample
+      of a turn; a turn reversed halfway; 390 x 844; reduced motion; the checks
+      and a build.
 
 ### Open, and Seb's
 
 - Whether a first visit should follow the system, as built, or always be dark:
   `THEME_SCRIPT` in `theme.ts`.
-- Safari and Firefox, which nothing here has opened.
+- Safari and Firefox, which nothing here has opened. Where a custom property
+  cannot be animated the switch is instant.
+- The frame rate of a turn on a phone: in software it drew 26 frames a second
+  against 38 at rest.
 - The FR and NL of `lightMode`, and the day's colours on a real screen.
