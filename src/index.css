@@ -5,17 +5,53 @@
   earns its place, it lands in Phase 4 with the shaders.
 */
 
-:root {
+/*
+  Night, which is the site as it was drawn and what it is with no script, and
+  day (`theme.ts`). Names are for what a colour does at night — `--ink` is the
+  page and `--paper` what is written on it — and by day they change places.
+
+  The stages keep the night whatever the page is in: their plates were lit for
+  a dark room and their edges fade into it, so on a day page they are a theatre
+  with the lights down. The world and the shore are in neither — they have a sky
+  of their own, and their chrome is dark glass over it.
+*/
+:root,
+.showcase,
+.pinned {
   color-scheme: dark;
 
   --ink: #0b0c0f;
   --ink-2: #101218;
   --paper: #e7e4dd;
+  --paper-bright: #f3f0e9;
   --paper-dim: #a5a29b;
   --paper-faint: #6f6d68;
   --gold: #e9a851; /* the scene's low sun, borrowed */
+  --cyan: #5ee0ee; /* the mark's own */
   --rule: #ffffff17;
+  --edge: #ffffff2e;
+  --glass: #0b0c0f8c;
+  --glass-2: #0b0c0fe6;
+}
 
+:root[data-theme='light']:not(.world, .landing) {
+  color-scheme: light;
+
+  --ink: #eaf4f5; /* the shore's sky, thinned until it can be read on */
+  --ink-2: #dcedf0;
+  --paper: #0b2f38; /* its water, at the bottom */
+  --paper-bright: #04212a;
+  --paper-dim: #35565f;
+  --paper-faint: #4b6871;
+  --gold: #9a4c06; /* the low sun again, dark enough to be a letter */
+  --cyan: #066a78;
+  --rule: #0b2f3826;
+  --edge: #0b2f3840;
+  --glass: #f6fbfbd9;
+  --glass-2: #f8fcfcf2;
+}
+
+:root {
   --lh: 1.7rem; /* the rhythm unit — every vertical space is a multiple */
   --measure: 36rem;
   --sand: 13dvh; /* the beach on the landing page — see "the shore" */
@@ -197,9 +233,9 @@ a:hover {
   align-items: center;
   gap: 0.55rem;
   padding: 0.5rem 0.65rem;
-  border: 1px solid #ffffff2e;
+  border: 1px solid var(--edge);
   border-radius: 10px;
-  background: #0b0c0f8c;
+  background: var(--glass);
   backdrop-filter: blur(14px);
   font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.06em;
@@ -237,7 +273,7 @@ a:hover {
   padding: 0.85rem 1rem;
   border: 1px solid var(--rule);
   border-radius: 10px;
-  background: #0b0c0fe6;
+  background: var(--glass-2);
   backdrop-filter: blur(14px);
   font-size: 0.9375rem;
   text-align: left; /* the landing page centres its main; this is not in it */
@@ -283,7 +319,7 @@ a:hover {
   padding: 0.25rem 0.3rem;
   border: 1px solid var(--rule);
   border-radius: 6px;
-  background: #ffffff08;
+  background: color-mix(in srgb, var(--paper) 4%, transparent);
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -335,9 +371,9 @@ a:hover {
   place-items: center;
   width: 2rem;
   min-height: 2rem;
-  border: 1px solid #ffffff2e;
+  border: 1px solid var(--edge);
   border-radius: 10px;
-  background: #0b0c0f8c;
+  background: var(--glass);
   backdrop-filter: blur(14px);
   color: inherit;
   text-decoration: none;
@@ -348,6 +384,32 @@ a:hover {
 .leave:focus-visible {
   border-color: var(--gold);
   color: var(--gold);
+}
+
+/* The sun or the moon: the one it would change to. */
+button.leave {
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sky .moon,
+[data-theme='light'] .sky .sun {
+  display: none;
+}
+
+[data-theme='light'] .sky .moon {
+  display: block;
+}
+
+:is(.world, .landing) .sky {
+  display: none;
+}
+
+@media (scripting: none) {
+  .sky {
+    display: none;
+  }
 }
 
 /* The other end of the same edge. Fixed on its own: the only other thing at
@@ -526,8 +588,19 @@ main:has(.atlas) {
 }
 
 .atlas {
+  --water: #0e1a20;
   --shoal: #16303a;
+  --shoal-lit: #1f4b57;
   --land: #3a3226;
+  --land-lit: #5a4a30;
+}
+
+[data-theme='light'] .atlas {
+  --water: #7cc9d2;
+  --shoal: #a9e3e2;
+  --shoal-lit: #d3f6f0;
+  --land: #ecd09b;
+  --land-lit: #fbe4b4;
 }
 
 /* The stage, whatever its shape: slides stacked in one box, the one on it in
@@ -539,6 +612,13 @@ main:has(.atlas) {
   /* The side a slide leaves by fades rather than cuts, so the edge of the
      stage never reads as a box. */
   mask-image: linear-gradient(90deg, #0000, #000 8% 92%, #0000);
+}
+
+/* By day, a dark room with an edge to it. */
+[data-theme='light'] .showcase {
+  color: var(--paper);
+  background: var(--ink);
+  mask-image: none;
 }
 
 .slide {
@@ -764,7 +844,7 @@ main:has(.atlas) {
   width: 100%;
   height: auto;
   max-height: 18rem;
-  background: #0e1a20;
+  background: var(--water);
   border: 1px solid var(--rule);
   border-radius: 6px;
 }
@@ -886,7 +966,7 @@ main:has(.atlas) {
 
   .chart svg {
     max-height: none;
-    background: color-mix(in srgb, #0e1a20 88%, transparent);
+    background: color-mix(in srgb, var(--water) 88%, transparent);
     backdrop-filter: blur(6px);
   }
 
@@ -931,7 +1011,7 @@ main:has(.atlas) {
 }
 
 .chart .grid {
-  stroke: #ffffff0c;
+  stroke: color-mix(in srgb, var(--paper) 6%, transparent);
   stroke-width: 0.12;
 }
 
@@ -953,12 +1033,12 @@ main:has(.atlas) {
 }
 
 .isle .shoal {
-  fill: color-mix(in srgb, #1f4b57 calc(var(--lit) * 100%), var(--shoal));
+  fill: color-mix(in srgb, var(--shoal-lit) calc(var(--lit) * 100%), var(--shoal));
   opacity: calc(0.55 + var(--lit) * 0.35);
 }
 
 .isle .land {
-  fill: color-mix(in srgb, #5a4a30 calc(var(--lit) * 100%), var(--land));
+  fill: color-mix(in srgb, var(--land-lit) calc(var(--lit) * 100%), var(--land));
   stroke: color-mix(in srgb, var(--gold) calc(var(--lit) * 100%), #ffffff22);
   stroke-width: 0.15;
 }
@@ -1207,7 +1287,7 @@ main:has(.atlas) {
 
 .prose strong {
   font-weight: 620;
-  color: #f3f0e9;
+  color: var(--paper-bright);
 }
 
 .prose code {
@@ -1320,6 +1400,13 @@ main:has(.atlas) {
     display: flex;
     flex-direction: column;
     gap: calc(var(--lh) * 0.5);
+  }
+
+  /* By day, the same dark room as the index's stage. */
+  [data-theme='light'] .pinned {
+    color: var(--paper);
+    background: var(--ink);
+    border-radius: 14px;
   }
 
   .depth {
@@ -3640,6 +3727,53 @@ main {
   }
 }
 
+/* --- daybreak ------------------------------------------------------------- */
+
+/*
+  Night to day and back (`dawn.ts`). Both pages are there at once, one a
+  picture of itself, and it is always the day one that is on top and masked: it
+  comes out of the sun over the night, and goes back into it.
+
+  Two strips of frames, stepped down together. The first is the cells that are
+  over and are simply the day; the second is the cells that have begun, which
+  show it only through the characters tiled behind them. `main` gives its
+  transition name up for the length of it, so the whole page is one picture.
+*/
+[data-dawn] * {
+  view-transition-name: none !important;
+}
+
+[data-dawn]::view-transition-old(root),
+[data-dawn]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+[data-dawn='day']::view-transition-new(root),
+[data-dawn='night']::view-transition-old(root) {
+  z-index: 1;
+  mask-image: var(--dawn-over), var(--dawn-edge), var(--dawn-marks);
+  mask-size: var(--dawn-size), var(--dawn-size), var(--dawn-tile);
+  mask-repeat: no-repeat, no-repeat, repeat;
+  mask-composite: add, intersect;
+  image-rendering: pixelated;
+  animation: daybreak 2.1s steps(48, jump-none) both;
+}
+
+[data-dawn='night']::view-transition-old(root) {
+  animation-direction: reverse;
+  animation-duration: 1.6s;
+}
+
+@keyframes daybreak {
+  from {
+    mask-position: 0 0;
+  }
+  to {
+    mask-position: 0 var(--dawn-end), 0 var(--dawn-end), 0 0;
+  }
+}
+
 /* --- the ocean ---------------------------------------------------------- */
 
 /*
@@ -3766,9 +3900,9 @@ main {
 .enter {
   display: inline-block;
   padding: 0.75rem 1.75rem;
-  border: 1px solid #ffffff2e;
+  border: 1px solid var(--edge);
   border-radius: 10px;
-  background: #0b0c0f8c;
+  background: var(--glass);
   backdrop-filter: blur(14px);
   font-weight: 620;
   text-decoration: none;
@@ -4422,6 +4556,17 @@ main {
   overflow-x: clip;
 }
 
+/* The day's sky over the page, the shore's own from the zenith to the haze,
+   as pale as it has to be to write on. */
+[data-theme='light'].home body {
+  background: linear-gradient(#a9d8ea, #cfe9ee 34%, #f1f1e4 62%, #fde3c0 80%) no-repeat #fde3c0;
+}
+
+/* The mark is drawn for the ink; on the sky it wants some of it back. */
+[data-theme='light'] .intro .mark {
+  filter: brightness(0.8) saturate(1.25);
+}
+
 .home .foot {
   display: none;
 }
@@ -4472,7 +4617,7 @@ main {
 .tagline .role {
   display: block;
   margin-block-end: 0.35rem;
-  color: #5ee0ee; /* the mark's own cyan */
+  color: var(--cyan);
   font-size: 0.75rem;
   font-weight: 560;
   letter-spacing: 0.16em;
@@ -4594,6 +4739,11 @@ main {
     radial-gradient(circle calc(var(--sea-h) * 0.215) at 50% 38%, var(--gold) 98%, transparent),
     linear-gradient(#a9cfd2 38%, #4fa3ad 48%, #8fb4b6 62%, #b4c4c2 80%, #7d6238 84%);
   background-clip: text;
+}
+
+/* The moment before the canvas, by day. */
+[data-theme='light'] .sea pre {
+  background-image: linear-gradient(#e8963a 36%, #0b8798 39%, #3fa9b3 78%, #b98d55 84%);
 }
 
 /* Invariant 6: everything that moves on this page is inside this block, and

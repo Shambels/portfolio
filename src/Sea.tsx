@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { CELL, GLYPHS, LEVELS, ROWS, STILL, TINTS, grid, paint } from './waves'
+import { themeNow, onTheme, type Theme } from './theme'
+import { CELL, GLYPHS, LEVELS, AIR, DISC, ROWS, STILL, TINTS, grid, paint } from './waves'
 
 /**
  * The front page's sea, moving: `waves.ts` says which character is in each cell
@@ -15,12 +16,30 @@ import { CELL, GLYPHS, LEVELS, ROWS, STILL, TINTS, grid, paint } from './waves'
 
 /** Darkest to brightest, each substance: the mark's cyan, the page's paper,
  *  the sun's gold, and sand in what is left of its light. */
-const COLOURS: Record<(typeof TINTS)[number], [string, string]> = {
+type Ramp = [string, string]
+const NIGHT: Record<(typeof TINTS)[number], Ramp> = {
   water: ['#12454f', '#9df4f7'],
   foam: ['#4f7f86', '#ffffff'],
   sun: ['#7a4a1c', '#ffd48a'],
   sand: ['#33291b', '#b98f52'],
 }
+/**
+ * By day the sea is painted as well as written: every cell that is water, sand
+ * or sun is filled, and the character is on it — `[ink, fill]`. The colours
+ * are the shore's and the world's: turquoise over the shelf, white foam,
+ * sand, a sun that is nearly white. What is in the air has no fill, so a drop
+ * of spray is a mark on the sky and has to be darker than it.
+ */
+const DAY: Record<(typeof TINTS)[number], { ink: Ramp; fill: Ramp }> = {
+  water: { ink: ['#4fc3ca', '#f2fffc'], fill: ['#0a7c90', '#35b4bd'] },
+  foam: { ink: ['#e6fbf9', '#4fa5b0'], fill: ['#4db6bf', '#ffffff'] },
+  sun: { ink: ['#ffe9a6', '#ffffff'], fill: ['#2fa9b2', '#ffe08a'] },
+  sand: { ink: ['#a87b44', '#8f6533'], fill: ['#cda468', '#f3d6a0'] },
+}
+const DAY_DISC = { ink: ['#e2861c', '#f09a22'] as Ramp, fill: ['#ffc04d', '#ffe48a'] as Ramp }
+const DAY_AIR: Ramp = ['#a9d7dd', '#2b94a3']
+/** How high the sun stands: half out of the sea, and well clear of it. */
+const SUN: Record<Theme, number> = { dark: 1, light: 1.3 }
 
 const FRAME = 1000 / 20
 const mix = (a: string, b: string, t: number) => {
@@ -49,7 +68,8 @@ export function Sea({ still }: { still: string }) {
     let last = 0
     /** Seconds of sea: it only runs while somebody is looking. */
     let t = STILL
-    let up = calm.matches ? 1 : 0
+    let theme = themeNow()
+    let up = calm.matches ? SUN[theme] : 0
 
     const size = () => {
       const r = cv.getBoundingClientRect()
@@ -66,28 +86,44 @@ export function Sea({ still }: { still: string }) {
       g = grid(cols % 2 ? cols : cols + 1)
       left = Math.round((w - g.cols * cw) / 2)
       top = h - ROWS * ch
+      ink()
+    }
+
+    /** The sheet: a row a colour, and three of each — in the air, on the sea
+     *  or the sand, on the sun. */
+    const ink = () => {
       sheet.width = GLYPHS.length * cw
-      sheet.height = TINTS.length * LEVELS * ch
-      pen.font = `500 ${ch}px ${font}`
+      sheet.height = 3 * TINTS.length * LEVELS * ch
+      pen.font = `${theme === 'light' ? 600 : 500} ${ch}px ${font}`
       pen.textAlign = 'center'
       pen.textBaseline = 'middle'
-      TINTS.forEach((tint, i) => {
-        for (let l = 0; l < LEVELS; l++) {
-          pen.fillStyle = mix(...COLOURS[tint], l / (LEVELS - 1))
-          for (let k = 0; k < GLYPHS.length; k++) pen.fillText(GLYPHS[k]!, (k + 0.5) * cw, (i * LEVELS + l + 0.5) * ch)
-        }
-      })
+      for (let on = 0; on < 3; on++) {
+        TINTS.forEach((tint, i) => {
+          const day = on === DISC ? DAY_DISC : DAY[tint]
+          for (let l = 0; l < LEVELS; l++) {
+            const v = l / (LEVELS - 1)
+            const y = ((on * TINTS.length + i) * LEVELS + l) * ch
+            if (theme === 'light' && on !== AIR) {
+              pen.fillStyle = mix(...day.fill, v)
+              pen.fillRect(0, y, sheet.width, ch)
+            }
+            pen.fillStyle = mix(...(theme === 'dark' ? NIGHT[tint] : on === AIR ? DAY_AIR : day.ink), v)
+            for (let k = 0; k < GLYPHS.length; k++) pen.fillText(GLYPHS[k]!, (k + 0.5) * cw, y + 0.5 * ch)
+          }
+        })
+      }
     }
 
     const draw = () => {
-      paint(g, t, 1 - (1 - up) ** 3)
+      paint(g, t, up)
       ctx.clearRect(0, 0, cv.width, cv.height)
       const blank = GLYPHS.indexOf(' ')
       for (let r = 0, i = 0; r < ROWS; r++) {
         for (let c = 0; c < g.cols; c++, i++) {
           const k = g.glyph[i]!
-          if (k === blank) continue
-          ctx.drawImage(sheet, k * cw, (g.tint[i]! * LEVELS + g.level[i]!) * ch, cw, ch, left + c * cw, top + r * ch, cw, ch)
+          const on = g.on[i]!
+          if (k === blank && (on === AIR || theme === 'dark')) continue
+          ctx.drawImage(sheet, k * cw, ((on * TINTS.length + g.tint[i]!) * LEVELS + g.level[i]!) * ch, cw, ch, left + c * cw, top + r * ch, cw, ch)
         }
       }
     }
@@ -101,14 +137,15 @@ export function Sea({ still }: { still: string }) {
       const s = Math.min(dt, 120) / 1000
       last = now
       t += s
-      up = Math.min(1, up + s / 2.4)
+      // Up to where it stands, slower as it gets there, or down to it.
+      up += (SUN[theme] - up) * (1 - Math.exp(-s * 1.7))
       draw()
     }
     const run = () => {
       cancelAnimationFrame(raf)
       raf = 0
       last = 0
-      if (calm.matches) { up = 1; draw() } else if (seen && !document.hidden) raf = requestAnimationFrame(frame)
+      if (calm.matches) { up = SUN[theme]; draw() } else if (seen && !document.hidden) raf = requestAnimationFrame(frame)
     }
 
     size()
@@ -119,10 +156,19 @@ export function Sea({ still }: { still: string }) {
     ro.observe(cv)
     const io = new IntersectionObserver(([e]) => { seen = !!e?.isIntersecting; run() })
     io.observe(cv)
+    // Drawn at once, not on the next frame: a switch is photographed the moment
+    // it has been made (`dawn.ts`).
+    const off = onTheme(() => {
+      theme = themeNow()
+      if (calm.matches) up = SUN[theme]
+      ink()
+      draw()
+    })
     document.addEventListener('visibilitychange', run)
     calm.addEventListener('change', run)
     return () => {
       cancelAnimationFrame(raf)
+      off()
       ro.disconnect()
       io.disconnect()
       document.removeEventListener('visibilitychange', run)

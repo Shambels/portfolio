@@ -8,7 +8,7 @@
  * screen's frame costs a fraction of the time it has.
  */
 import assert from 'node:assert/strict'
-import { GLYPHS, HORIZON, LEVELS, PERIOD, ROWS, STILL, TINTS, WAVE, crestAt, edgeAt, grid, paint, print } from './waves.ts'
+import { AIR, DISC, GLYPHS, GROUND, HORIZON, LEVELS, PERIOD, ROWS, STILL, TINTS, WAVE, crestAt, edgeAt, grid, paint, print } from './waves.ts'
 
 const FOAM = TINTS.indexOf('foam'), SUN = TINTS.indexOf('sun'), SAND = TINTS.indexOf('sand')
 const COLS = 241
@@ -34,6 +34,21 @@ for (let r = HORIZON + 2; r < ROWS; r++) {
     assert.equal(wide.tint[r * 361 + c + 60], a.tint[r * COLS + c], `row ${r}, column ${c} is another sea on a wider page`)
   }
 }
+
+// What a character stands on: the sea has no holes in it, down to the bottom.
+for (let c = 0; c < COLS; c++) {
+  for (let r = 1, on = false; r < ROWS; r++) {
+    const g = a.on[r * COLS + c]
+    if (on) assert.equal(g, GROUND, `a hole in the sea at ${c}, ${r}`)
+    on ||= g === GROUND
+  }
+  assert.equal(a.on[(ROWS - 1) * COLS + c], GROUND)
+}
+// And by day the sun is higher, and is still a sun.
+paint(b, STILL, 1)
+paint(a, STILL, 1.5)
+const top = (g: typeof a) => Math.floor(g.on.indexOf(DISC) / COLS)
+assert.ok(top(a) < top(b) - 2 && a.on[0] === AIR, 'the day has no higher sun')
 
 // --------------------------------------------------------------- the waves
 assert.ok(crestAt(3, 0, 5) < crestAt(3, 0, 4), 'the waves go out to sea')

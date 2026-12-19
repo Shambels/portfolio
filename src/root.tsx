@@ -2,6 +2,7 @@ import { useLayoutEffect, type ReactNode } from 'react'
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
 import { STRINGS, canonicalPath, localeOf } from './i18n'
 import { WorldGate } from './WorldGate'
+import { THEME_SCRIPT } from './theme'
 import stylesheet from './index.css?url'
 
 export const links = () => [
@@ -21,9 +22,12 @@ export function Layout({ children }: { children: ReactNode }) {
   // same reason: it is one screen, and has to be one before anything hydrates.
   const page = pathname === `/${locale}` ? 'home' : pathname === `/${locale}/shore` ? 'landing' : undefined
   return (
-    <html lang={locale} className={page}>
+    // `data-theme` is written on this element by the script below, before React
+    // has seen it, which is the one difference hydration is told to expect.
+    <html lang={locale} className={page} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />

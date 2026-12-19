@@ -9094,3 +9094,41 @@ circle, its glint and three drifting lines of swell).
 - The pace and the size, on hardware: `WAVE` in `waves.ts` has `speed`, `every`
   and `tall`. And whether it is too busy under the links; `COLOURS` in
   `Sea.tsx` is the lever for how loud it is.
+
+## Day and night
+
+Seb asked for a light mode with the same sea by day, in the shore's and the
+world's colours, and a textured swipe out of the sun to get there. The site as
+it was is the dark one, unchanged.
+
+- [x] **The state** (`src/theme.ts`): `data-theme` on `<html>`, written by one
+      inline line in the head, so there is no flash. A visitor who has not
+      chosen gets their system's setting and follows it; a choice is kept
+      (`pinchs.theme`). With no script the site is dark, as before.
+- [x] **The switch**: a sun or a moon in the top bar, left of the menu, on
+      every flat page. Not in the world or on the shore, which have their own
+      light and keep their dark glass.
+- [x] **The palette** is custom properties on `:root` (`index.css`): `--ink`
+      and `--paper` change places, the day's from the shore's sky and deep
+      water. The index's stage, the case studies' and the plates on them stay
+      dark: the plates were rendered for a dark room and fade into it.
+- [x] **The sea by day** (`Sea.tsx`, `waves.ts`): the same frame, with every
+      cell that is water, sand or sun filled behind its character (`Grid.on`),
+      a higher sun, and spray dark enough to see on the sky.
+- [x] **Daybreak** (`src/dawn.ts`): a view transition with the day page on top,
+      masked. A front leaves the sun, by rays, and each cell of the page shows
+      as a character before it shows whole; 2.1 s to day, 1.6 s back into the
+      sun at night. The mask is two strips of 48 frames a pixel to a cell, so CSS
+      plays it and no script runs meanwhile. 1.3 kB gz, fetched on the first
+      press. Under reduced motion, or without view transitions, it is instant.
+- [x] Verified in Claude's container, in Chrome: both directions on the front
+      page, the index and a case study by day, 1440 x 900 and 390 x 844, the
+      system's setting, reduced motion, the shore and the world under a light
+      setting, a dev-server hydration with no warning; the checks and a build.
+
+### Open, and Seb's
+
+- Whether a first visit should follow the system, as built, or always be dark:
+  `THEME_SCRIPT` in `theme.ts`.
+- Safari and Firefox, which nothing here has opened.
+- The FR and NL of `lightMode`, and the day's colours on a real screen.

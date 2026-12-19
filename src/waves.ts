@@ -48,11 +48,17 @@ export type Grid = {
   glyph: Uint8Array
   tint: Uint8Array
   level: Uint8Array
+  /** What the character stands on: nothing (`AIR` — sky, or a drop in it), the
+   *  sea or the sand (`GROUND`), or the sun (`DISC`). By night nobody asks; by
+   *  day it is what is filled in behind it. */
+  on: Uint8Array
 }
+
+export const AIR = 0, GROUND = 1, DISC = 2
 
 export function grid(cols: number): Grid {
   const n = cols * ROWS
-  return { cols, glyph: new Uint8Array(n), tint: new Uint8Array(n), level: new Uint8Array(n) }
+  return { cols, glyph: new Uint8Array(n), tint: new Uint8Array(n), level: new Uint8Array(n), on: new Uint8Array(n) }
 }
 
 const clamp = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t)
@@ -129,7 +135,8 @@ const DEPTHS = (() => {
 const SUN_R = 8
 
 /**
- * Draws the sea `t` seconds in. `sun` is how far it has risen, 0 to 1. The
+ * Draws the sea `t` seconds in. `sun` is how far it has risen: 0 is under the
+ * horizon, 1 half out of it, and the day has it higher than that. The
  * middle column is the middle of the world, so a wider page sees more sea to
  * either side and the same sea in the middle.
  */
@@ -139,6 +146,7 @@ export function paint(g: Grid, t: number, sun = 1): void {
   g.glyph.fill(BLANK)
   g.level.fill(0)
   g.tint.fill(WATER)
+  g.on.fill(AIR)
   const put = (c: number, r: number, glyph: number, tint: number, level: number) => {
     const i = r * cols + c
     g.glyph[i] = glyph
@@ -156,6 +164,7 @@ export function paint(g: Grid, t: number, sun = 1): void {
       const band = r + 0.5 > cy - SUN_R * 0.45 && Math.floor(r - t * 0.35 + 4000) % 3 === 0
       const v = band ? 0.16 : 0.42 + 0.5 * d * d
       put(c, r, pick(ramps[SUN]!, v), SUN, 0.35 + 0.6 * v)
+      g.on[r * cols + c] = DISC
     }
   }
 
@@ -241,12 +250,13 @@ export function paint(g: Grid, t: number, sun = 1): void {
           const road = Math.abs(x) / (1.2 + z * 0.085)
           if (road < 1 && rip > 0.46 + 0.3 * road) {
             tint = SUN
-            level = (0.4 + 0.75 * (rip - 0.4)) * (1 - 0.45 * road) * sun
+            level = (0.4 + 0.75 * (rip - 0.4)) * (1 - 0.45 * road) * Math.min(1, sun)
             glyph = pick(ramps[SUN]!, 0.25 + rip * 0.6 * (1 - 0.5 * road))
           }
         }
       }
       for (let r = floor - 1; r >= top; r--) {
+        g.on[r * cols + c] = GROUND
         // A face taller than a row is several samples of itself, not one
         // character repeated: what is drawn lower down is a little darker.
         // Foam that stands up is broken up on its way down as well.

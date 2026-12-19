@@ -24,6 +24,8 @@ const en = {
   // The menu button's accessible name. The same word in all three, which is
   // why it is the one string here nobody has to review.
   menu: 'Menu',
+  // The sun and moon beside it. A toggle's label stays put, as the sound's does.
+  lightMode: 'Light mode',
 
   // The landing page's two links. The button is a link because it goes
   // somewhere; `enterWorldAlt` is the way past the world for someone who came
@@ -124,6 +126,7 @@ const fr: Strings = {
   navWork: 'Projets',
   languages: 'Langue',
   menu: 'Menu',
+  lightMode: 'Mode clair',
 
   enterWorld: 'Entrer dans le monde',
   enterWorldAlt: 'Ou lire les projets',
@@ -184,6 +187,7 @@ const nl: Strings = {
   navWork: 'Werk',
   languages: 'Taal',
   menu: 'Menu',
+  lightMode: 'Lichte modus',
 
   enterWorld: 'Betreed de wereld',
   enterWorldAlt: 'Of lees het werk',

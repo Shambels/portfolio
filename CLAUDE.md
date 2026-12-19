@@ -330,14 +330,21 @@ src/routes/locale.tsx   :lang layout — validates the locale, chrome, hreflang
 src/Menu.tsx            the top chrome — a <details> in the top right of the
                         `.topbar` row: home, work, the three languages, and the
                         world's three settings: which craft you steer, how rough
-                        its sea is, and its sound. The only other thing that ever
-                        stands in that row is the cross that closes a case study
-                        the world opened — `locale.tsx` renders it, and the
-                        matching arrow in the other corner
+                        its sea is, and its sound. Two other things stand in that
+                        row, both rendered by `locale.tsx`: the switch between
+                        night and day, and the cross that closes a case study
+                        the world opened (its arrow is in the other corner)
 src/routes/home.tsx     /{lang} — the front page: the mark, the name, one line,
                         four links and the work by title (a build-time `loader`,
                         so no MDX on the first route), over a sea of characters
-src/Sea.tsx             that sea, moving: a 2D canvas at twenty frames a second,
+src/theme.ts            night and day: `data-theme` on <html>, written in the head
+                        before the first paint — the system's until the visitor
+                        chooses, then theirs. Dark with no script. The world and
+                        the shore are in neither, and the stages stay dark
+src/dawn.ts             the switch: the day page masked over the night one in the
+                        sea's characters, out of the sun and back into it — a
+                        view transition, fetched on the first press
+src/Sea.tsx             that sea, moving (by day, filled in behind its characters): a 2D canvas at twenty frames a second,
                         one frame under reduced motion, and the `<pre>` the
                         build printed where there is no script
 src/waves.ts            and what it draws: a height field in perspective, as
