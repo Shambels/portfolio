@@ -3,7 +3,7 @@
  * horizon, and waves that come in, stand up, break and run up the sand. Pure —
  * a frame is a function of the time and the width and of nothing else — so the
  * build can print one into the page (`home.tsx`'s loader), `Sea.tsx` can draw
- * the next one over it, and `sea.check.ts` can watch a wave break in node.
+ * the next one over it, and `waves.check.ts` can watch a wave break in node.
  *
  * It is a height field seen in perspective rather than a texture that scrolls.
  * Every column of characters walks out from the beach to the horizon, and a

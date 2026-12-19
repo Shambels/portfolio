@@ -36,7 +36,7 @@ and `plateau` — and all of them pass. **As of the fourth project there is no
 `node_modules` in this folder at all**, so neither command runs here: both
 went to the throwaway copy in the container on a real `npm install`, and
 `npm run build` with them. The check script runs ten since the hologram:
-`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth and `sea` the seventeenth. `react-router typegen` and `oxlint` are *not* safe:
+`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth and `waves` the seventeenth. `react-router typegen` and `oxlint` are *not* safe:
 both ship native bindings built for macOS arm64, so they fail outright from
 Claude's Linux VM and `tsc` runs against whatever types typegen last wrote.
 Anything that needs a real install, a real build, typegen or the linter, Claude
@@ -340,10 +340,11 @@ src/routes/home.tsx     /{lang} — the front page: the mark, the name, one line
 src/Sea.tsx             that sea, moving: a 2D canvas at twenty frames a second,
                         one frame under reduced motion, and the `<pre>` the
                         build printed where there is no script
-src/sea.ts              and what it draws: a height field in perspective, as
+src/waves.ts            and what it draws: a height field in perspective, as
                         plain ASCII — the swell, the break, the spray, the run
                         up the sand. A frame is a function of its time, with
-                        `sea.check.ts` beside it
+                        `waves.check.ts` beside it (not `sea.ts`: macOS cannot
+                        tell it from `Sea.tsx`)
 src/routes/shore.tsx    /{lang}/shore — the old landing page: the ocean as CSS,
                         the shore over it (palms, cloud, sand — one SVG path and
                         gradients), one button, and the dolly that flies all of

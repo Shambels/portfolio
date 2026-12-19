@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { CELL, GLYPHS, LEVELS, ROWS, STILL, TINTS, grid, paint } from './sea'
+import { CELL, GLYPHS, LEVELS, ROWS, STILL, TINTS, grid, paint } from './waves'
 
 /**
- * The front page's sea, moving: `sea.ts` says which character is in each cell
+ * The front page's sea, moving: `waves.ts` says which character is in each cell
  * and how bright, and this puts them on a 2D canvas, out of a sheet with every
  * character in every colour drawn once. Twenty frames a second, which is what
  * characters want: any faster and they shimmer instead of changing.

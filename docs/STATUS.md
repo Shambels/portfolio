@@ -9068,7 +9068,7 @@ Seb asked for the sea at the foot of the front page to move, with waves
 crashing, in a modern ASCII style. It replaces the hairline horizon (the sun's
 circle, its glint and three drifting lines of swell).
 
-- [x] **`src/sea.ts`**, pure. A height field seen from the beach: every column
+- [x] **`src/waves.ts`**, pure. A height field seen from the beach: every column
       of characters walks out to the horizon, and a stretch of water shows where
       it stands above everything nearer. Waves come every 5.5 s, in sets of
       three with one big one, stand up over the bar, go white from the lip down
@@ -9091,6 +9091,6 @@ circle, its glint and three drifting lines of swell).
 
 ### Open, and Seb's
 
-- The pace and the size, on hardware: `WAVE` in `sea.ts` has `speed`, `every`
+- The pace and the size, on hardware: `WAVE` in `waves.ts` has `speed`, `every`
   and `tall`. And whether it is too busy under the links; `COLOURS` in
   `Sea.tsx` is the lever for how loud it is.

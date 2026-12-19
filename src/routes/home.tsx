@@ -17,7 +17,7 @@ import logo87 from '../assets/logo/logo-87.webp?no-inline'
 export async function loader({ params }: Route.LoaderArgs) {
   const { PROJECTS } = await import('../content')
   const locale = isLocale(params.lang) ? params.lang : SOURCE_LOCALE
-  const { STILL, print } = await import('../sea')
+  const { STILL, print } = await import('../waves')
   return {
     work: PROJECTS[locale].map((p) => ({ slug: p.slug, title: p.title })),
     // The sea, as it stands with no script: printed here because it is

@@ -1,5 +1,5 @@
 /**
- * Watch the front page's sea in node. `node src/sea.check.ts`.
+ * Watch the front page's sea in node. `node src/waves.check.ts`.
  *
  * Held: a frame is a function of its time and nothing else, so the printed
  * one is the drawn one; the sea is the same sea at every width; waves come
@@ -8,7 +8,7 @@
  * screen's frame costs a fraction of the time it has.
  */
 import assert from 'node:assert/strict'
-import { GLYPHS, HORIZON, LEVELS, PERIOD, ROWS, STILL, TINTS, WAVE, crestAt, edgeAt, grid, paint, print } from './sea.ts'
+import { GLYPHS, HORIZON, LEVELS, PERIOD, ROWS, STILL, TINTS, WAVE, crestAt, edgeAt, grid, paint, print } from './waves.ts'
 
 const FOAM = TINTS.indexOf('foam'), SUN = TINTS.indexOf('sun'), SAND = TINTS.indexOf('sand')
 const COLS = 241
@@ -75,4 +75,4 @@ for (let i = 0; i < 20; i++) paint(big, i / 3)
 const ms = (performance.now() - from) / 20
 assert.ok(ms < 50, `a frame takes ${ms.toFixed(1)} ms of the 50 it has`)
 
-console.log(`sea: frame, waves, sun and cost hold (${ms.toFixed(1)} ms at 401 columns)`)
+console.log(`waves: frame, waves, sun and cost hold (${ms.toFixed(1)} ms at 401 columns)`)
