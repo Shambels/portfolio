@@ -340,7 +340,8 @@ src/routes/home.tsx     /{lang} — the front page: the mark, the name, one line
 src/theme.ts            night and day: `data-theme` on <html>, written in the head
                         before the first paint — the system's until the visitor
                         chooses, then theirs. Dark with no script. The world and
-                        the shore are in neither, and the stages stay dark
+                        the shore are in neither, and by day the stages are a
+                        panel of deep water ("the deep" in `index.css`)
                         Switching moves the hour: `--day` goes 0 to 1 in CSS, by
                         way of dawn, and the sky, the page and the sea read it
 src/Sea.tsx             that sea, moving (by day, filled in behind its characters): a 2D canvas at twenty frames a second,

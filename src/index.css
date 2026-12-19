@@ -10,9 +10,8 @@
   day (`theme.ts`). Names are for what a colour does at night — `--ink` is the
   page and `--paper` what is written on it — and by day they change places.
 
-  The stages keep the night whatever the page is in: their plates were lit for
-  a dark room and their edges fade into it, so on a day page they are a theatre
-  with the lights down. The world and the shore are in neither — they have a sky
+  The stages keep the night's letters whatever the page is in: their plates were
+  lit for a dark room. By day that room is deep water — see "the deep". The world and the shore are in neither — they have a sky
   of their own, and their chrome is dark glass over it.
 */
 :root,
@@ -661,11 +660,41 @@ main:has(.atlas) {
   mask-image: linear-gradient(90deg, #0000, #000 8% 92%, #0000);
 }
 
-/* By day, and on the way there, a dark room with an edge to it. */
-:is([data-theme='light'], [data-turning]) .showcase {
+/*
+  The deep: both stages by day, this one and a case study's (`.pinned`). A
+  panel of the sea a long way down, with the plates laid into it by `lighten`,
+  so the black they were rendered on is the water and only what is lit shows.
+  It is coloured by the hour like the rest ("daybreak"), up from the page's own
+  ink, which is why it can be there for the whole of a turn.
+*/
+:root[data-theme='light'] {
+  --deep-1: #0f4a5a;
+  --deep-2: #0a2f3b;
+  --deep-3: #072029;
+}
+
+:root[data-turning] {
+  --deep-1: color-mix(in oklab, #0b0c0f, #0f4a5a calc(var(--day) * 100%));
+  --deep-2: color-mix(in oklab, #0b0c0f, #0a2f3b calc(var(--day) * 100%));
+  --deep-3: color-mix(in oklab, #0b0c0f, #072029 calc(var(--day) * 100%));
+}
+
+:is([data-theme='light'], [data-turning]) :is(.showcase, .pinned) {
+  --ink-2: color-mix(in srgb, var(--deep-2) 82%, #000);
   color: var(--paper);
-  background: var(--ink);
-  mask-image: none;
+  background: linear-gradient(var(--deep-1), var(--deep-2) 55%, var(--deep-3));
+}
+
+:is([data-theme='light'], [data-turning]) :is(.slide, .depth) {
+  mix-blend-mode: lighten;
+}
+
+/* Tablo's board hangs on a wall, and the wall goes to the edge of the plate.
+   It is darker than anything hung on it, so it is taken down until it is under
+   the water, and what is left of it fades at the sides. */
+:is([data-theme='light'], [data-turning]) :is(.plate:has(> .switchboard), .survey .plate) {
+  filter: saturate(calc(1 - 0.45 * var(--day))) brightness(calc(1 - 0.2 * var(--day))) contrast(calc(1 + 0.85 * var(--day)));
+  mask-image: linear-gradient(90deg, #0000, #000 calc(var(--day) * 12%), #000 calc(100% - var(--day) * 12%), #0000);
 }
 
 .slide {
@@ -994,6 +1023,18 @@ main:has(.atlas) {
     height: 100svh;
     margin-inline-start: calc(-1 * clamp(1.25rem, 5vw, 3rem));
     mask-image: linear-gradient(90deg, #000 88%, #0000);
+  }
+
+  /* By day, a panel with the page all round it. It is cut out of the column
+     and the slides are drawn smaller in it, rather than either being laid out
+     again: a plate that is live does not have to start over mid-turn. */
+  :is([data-theme='light'], [data-turning]) .showcase {
+    mask-image: none;
+    clip-path: inset(12px round 18px);
+  }
+
+  :is([data-theme='light'], [data-turning]) .slide {
+    scale: calc(1 - 0.07 * var(--day));
   }
 
   .slide {
@@ -1449,11 +1490,9 @@ main:has(.atlas) {
     gap: calc(var(--lh) * 0.5);
   }
 
-  /* By day, the same dark room as the index's stage. */
+  /* By day, the index's panel again. */
   :is([data-theme='light'], [data-turning]) .pinned {
-    color: var(--paper);
-    background: var(--ink);
-    border-radius: 14px;
+    clip-path: inset(12px 0 round 18px);
   }
 
   .depth {

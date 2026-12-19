@@ -9110,8 +9110,7 @@ it was is the dark one, unchanged.
       light and keep their dark glass.
 - [x] **The palette** is custom properties on `:root` (`index.css`): `--ink`
       and `--paper` change places, the day's from the shore's sky and deep
-      water. The index's stage, the case studies' and the plates on them stay
-      dark: the plates were rendered for a dark room and fade into it.
+      water. The stages are the deep, below.
 - [x] **The sea by day** (`Sea.tsx`, `waves.ts`): the same frame, with every
       cell that is water, sand or sun filled behind its character (`Grid.on`),
       a higher sun, and spray dark enough to see on the sky.
@@ -9128,6 +9127,16 @@ it was is the dark one, unchanged.
 - [x] **The sea's colours** (`Sea.tsx`): a character sheet for night, dawn and
       day, mixed into one each frame by the same weights as the sky. The sun
       stands half its height higher by day (`CLIMB`).
+- [x] **The deep.** The stages were black by day, and on `/work` that was a
+      slab against a pale page. They are a panel of deep water now, inset with
+      round corners, on the index and in the case studies; a full-width strip
+      on a phone. The plates are laid into it with `mix-blend-mode: lighten`,
+      so the black they were rendered on is the water. No plate was rendered
+      again. Tablo's has a wall to its edges, which a filter takes down until it
+      is under the water too. The panel is clipped out of the column and the
+      slides scaled in it, so no live plate is laid out again mid-turn. All
+      sixteen stages looked at; the dark index and three dark case studies are
+      the same to the pixel as before it.
 - [x] Verified in Claude's container, in Chrome: both directions on the front
       page, the index and a case study; the colours at each end of the turn
       equal to the still ones, so nothing jumps; the sea moving in every sample
