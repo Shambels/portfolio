@@ -637,7 +637,9 @@ one that ships as a VS Code extension, and
 the world's `landmark`, `order`, `pos`, `size`, `radius`, `waypoint`, and the
 index chart's optional `mapScale`); `fr` and
 `nl` carry only `title` and `summary` beside their prose. A URL is never written
-down three times. A locale with no file for a slug falls back to English rather
+down three times, except `play`: a translation may carry its own, since the
+listing's language is in the URL (`&hl=fr`), and falls back to the English one
+without it. A locale with no file for a slug falls back to English rather
 than 404ing.
 
 `pos` and `waypoint` are XZ only — the plateau height is one constant, `GROUND`

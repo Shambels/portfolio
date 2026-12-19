@@ -9,7 +9,9 @@ import { LOCALES, SOURCE_LOCALE, isLocale, type Locale } from './i18n/locales'
  * English carries the structural frontmatter — year, stack, links, and since
  * Phase 3 the landmark's placement in the world — and the translations carry
  * only `title` and `summary` beside their prose, so a URL, a stack entry or a
- * coordinate is never written down three times and never drifts.
+ * coordinate is never written down three times and never drifts. The one
+ * exception is `play`: a translation may carry its own, because the listing's
+ * language is in the URL (`&hl=fr`). Without one it gets the English link.
  *
  * `src/world.ts` reads its whole layout from here. That is the direction the
  * import runs: a new project is a new MDX file and, at most, a new entry in
@@ -162,7 +164,7 @@ function build(slug: string, locale: Locale): Project {
     demo: typeof fm.demo === 'string' ? fm.demo : undefined,
     site: typeof fm.site === 'string' ? fm.site : undefined,
     repo: typeof fm.repo === 'string' ? fm.repo : undefined,
-    play: typeof fm.play === 'string' ? fm.play : undefined,
+    play: [entry.fm.play, fm.play].find((v) => typeof v === 'string'),
     appStore: typeof fm.appStore === 'string' ? fm.appStore : undefined,
     marketplace: typeof fm.marketplace === 'string' ? fm.marketplace : undefined,
     privacy: typeof fm.privacy === 'string' ? fm.privacy : undefined,
