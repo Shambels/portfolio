@@ -1,9 +1,28 @@
 /*
-  Phase 2 typography. Dark by default, one system stack, one rhythm unit.
-  No webfont: nothing to preload, nothing to swap, nothing to subset per locale
-  — the craft here is measure, rhythm and colour, not a typeface. If a face ever
-  earns its place, it lands in Phase 4 with the shaders.
+  Phase 2 typography. Dark by default, one system stack, one rhythm unit, and
+  one face on top of it: Young Serif (Bastien Sozeau, OFL), for the headings and
+  nothing else. The page is made of characters and the type pulls the other
+  way: warm, a little old, set by hand. One weight, 27 kB, the Latin subset,
+  which has every letter the three languages use.
+
+  Its stand-in is the reader's Georgia, stretched to the same width and height
+  a line, so the heading is there at once and does not move when the face comes.
 */
+@font-face {
+  font-family: "Young Serif";
+  src: url("./assets/fonts/young-serif.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Young Serif stand-in";
+  src: local("Georgia");
+  size-adjust: 114.6%;
+  ascent-override: 91.3%;
+  descent-override: 31.9%;
+  line-gap-override: 0%;
+}
 
 /*
   Night, which is the site as it was drawn and what it is with no script, and
@@ -95,6 +114,7 @@
   --measure: 36rem;
 
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Young Serif", "Young Serif stand-in", Georgia, serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
@@ -145,9 +165,10 @@ blockquote {
 }
 
 :is(h1, h2, h3) {
+  font-family: var(--serif);
   line-height: 1.22;
-  font-weight: 620;
-  letter-spacing: -0.018em;
+  font-weight: 400; /* the one it has */
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
@@ -4075,8 +4096,7 @@ main {
 
 .intro h1 {
   font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
-  font-weight: 560;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   line-height: 1.02;
   margin-block-end: calc(var(--lh) * 0.75);
 }
@@ -4140,6 +4160,7 @@ main {
 .intro .label {
   margin: 0 0 0.6rem;
   color: var(--paper-faint);
+  font-family: var(--sans); /* a label, not a heading to look at */
   font-size: 0.6875rem;
   font-weight: 560;
   letter-spacing: 0.16em;

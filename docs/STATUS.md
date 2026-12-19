@@ -9243,3 +9243,21 @@ and a half of it at cruise, and only in front.
 - How it feels with a thumb or a key, and the softer rock: `APRON.width`,
   `APRON.back` and `MAX_TILT`, which go together.
 - The ice's two noise fields on a phone's frame.
+
+## The headings have a face
+
+Chosen by Seb off five pairings set on the real pages. The site had no webfont
+on purpose; this is one, for the headings and nothing else, because the page is
+made of characters and the type should pull the other way.
+
+- [x] **Young Serif** (`src/assets/fonts/`, with its licence): `h1` to `h3`,
+      through `--serif`. 27 kB, one weight, the Latin subset, which has every
+      character in the titles, headings and strings of the three languages. The
+      body, the mono and the stages' own lettering are as they were, and "Selected
+      work" on the front page stays a label in the sans.
+- [x] **It does not jump.** Preloaded, `font-display: swap`, over a stand-in that
+      is the reader's Georgia at Young Serif's width and line (`size-adjust` and
+      the overrides, from the two fonts' metrics). With the file held back 1.2 s
+      a case study shifts by 0.0002.
+- [x] Looked at in Chrome: the front page, the index, a case study, the world
+      with no script and the 404, wide and at 390 px, in the three languages.

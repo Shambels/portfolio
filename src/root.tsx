@@ -4,8 +4,12 @@ import { STRINGS, canonicalPath, localeOf } from './i18n'
 import { WorldGate } from './WorldGate'
 import { THEME_SCRIPT } from './theme'
 import stylesheet from './index.css?url'
+import serif from './assets/fonts/young-serif.woff2?url'
 
 export const links = () => [
+  // Every page has a heading, and the stylesheet would only ask for this once
+  // it had been read.
+  { rel: 'preload', href: serif, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
   { rel: 'stylesheet', href: stylesheet },
   { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
 ]

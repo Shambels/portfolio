@@ -600,6 +600,9 @@ src/device.ts           `PHONE` — a finger and no hover, or `?tier=` — and
                         parts out and time them. The only thing that may differ between a phone
                         and a computer is what a frame costs, never what is in it
 docs/STATUS.md          what is built and what is not — update it with the work
+src/assets/fonts/       Young Serif, the headings' face and the only webfont —
+                        27 kB, OFL, preloaded by `root.tsx`; the rest is the
+                        reader's own system stack
 src/index.css           global styles — and `.world` / `.landing`, the two
                         classes on <html> that pin the chrome over the sea, and
                         `.home`, the front page's one screen
