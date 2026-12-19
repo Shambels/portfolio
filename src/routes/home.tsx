@@ -1,4 +1,5 @@
 import { Link, useOutletContext } from 'react-router'
+import { Sea } from '../Sea'
 import { CONTACT, SOURCE_LOCALE, STRINGS, isLocale, type Locale } from '../i18n'
 import type { Route } from './+types/home'
 import logo48 from '../assets/logo/logo-48.webp?no-inline'
@@ -16,42 +17,28 @@ import logo87 from '../assets/logo/logo-87.webp?no-inline'
 export async function loader({ params }: Route.LoaderArgs) {
   const { PROJECTS } = await import('../content')
   const locale = isLocale(params.lang) ? params.lang : SOURCE_LOCALE
-  return PROJECTS[locale].map((p) => ({ slug: p.slug, title: p.title }))
-}
-
-/** One line of swell across the horizon drawing: `n` crests of `period`,
- *  starting a period left of the frame so the drift below can loop on it. */
-function swell(y: number, amp: number, period: number): string {
-  let d = `M${-period} ${y}`
-  for (let x = -period; x < 1200 + period; x += period) {
-    d += `q${period / 4} ${-amp} ${period / 2} 0t${period / 2} 0`
+  const { STILL, print } = await import('../sea')
+  return {
+    work: PROJECTS[locale].map((p) => ({ slug: p.slug, title: p.title })),
+    // The sea, as it stands with no script: printed here because it is
+    // arithmetic with sines in it, and a browser's last digit is not node's.
+    still: print(301, STILL),
   }
-  return d
 }
-
-/** The sun's glint on the water, as dashes that shorten towards us. */
-const GLINT: [number, number][] = [
-  [92, 74],
-  [102, 58],
-  [113, 44],
-  [126, 32],
-  [141, 22],
-  [158, 13],
-]
 
 /**
  * The front page: a name, one line, four links and the work by title, over a
- * horizon drawn in hairlines — the shore's sun and sea with everything else
- * taken away. It is the shore's door rather than its replacement: "3D world"
- * leads there (`/{lang}/shore`), and the shore's button leads on into the
- * world.
+ * sea made of characters that comes in and breaks — the shore's sun and water
+ * with everything else taken away. It is the shore's door rather than its
+ * replacement: "3D world" leads there (`/{lang}/shore`), and the shore's
+ * button leads on into the world.
  *
- * Every word is in the DOM and prerendered (invariant 2), the drawing is
- * `aria-hidden`, and the only motion — the swell drifting, the glint, the sun
- * coming up once — is CSS under `prefers-reduced-motion: no-preference`
- * (invariant 6). No JavaScript is needed for any of it.
+ * Every word is in the DOM and prerendered (invariant 2) and the sea is
+ * `aria-hidden`. Without JavaScript it is one printed frame; with reduced
+ * motion it is the same frame in colour, and the column above it does not
+ * move either (invariant 6). `Sea.tsx` has the rest.
  */
-export default function Home({ loaderData: work }: Route.ComponentProps) {
+export default function Home({ loaderData: { work, still } }: Route.ComponentProps) {
   const locale = useOutletContext<Locale>()
   const t = STRINGS[locale]
 
@@ -108,25 +95,7 @@ export default function Home({ loaderData: work }: Route.ComponentProps) {
         </ul>
       </div>
 
-      <svg className="horizon" viewBox="0 22 1200 198" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-        <defs>
-          <clipPath id="front-sky">
-            <rect x="0" y="0" width="1200" height="80" />
-          </clipPath>
-        </defs>
-        <line className="sea-line" x1="0" y1="80" x2="1200" y2="80" />
-        <g clipPath="url(#front-sky)">
-          <circle className="sun" cx="600" cy="80" r="54" />
-        </g>
-        <g className="glint">
-          {GLINT.map(([y, w], i) => (
-            <line key={y} x1={600 - w / 2} y1={y} x2={600 + w / 2} y2={y} style={{ animationDelay: `${i * 0.35}s` }} />
-          ))}
-        </g>
-        <path className="swell s1" d={swell(118, 3, 140)} />
-        <path className="swell s2" d={swell(146, 4, 190)} />
-        <path className="swell s3" d={swell(176, 5, 250)} />
-      </svg>
+      <Sea still={still} />
     </>
   )
 }

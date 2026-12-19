@@ -4409,8 +4409,8 @@ main {
 /* --- the front page ----------------------------------------------------- */
 
 /*
-  `/{lang}`: one screen, a name in the middle of it and a horizon drawn in
-  hairlines along the bottom — the shore's sun and sea with everything else
+  `/{lang}`: one screen, a name in the middle of it and a sea made of
+  characters along the bottom — the shore's sun and water with everything else
   taken away (`routes/home.tsx`). `.home` is on `<html>`, written by `root.tsx`
   like `.landing`, so it is in the prerendered document.
 
@@ -4550,57 +4550,50 @@ main {
   color: var(--paper);
 }
 
-/* The horizon: full bleed under the column, one hairline of sea, the sun on
-   it, its glint and three lines of swell. `slice` keeps the sun round and in
-   the middle at every width; a phone sees less sea either side, not a squashed
-   sun. */
-.horizon {
-  display: block;
+/* The sea: full bleed under the column, thirty-eight rows of characters
+   whatever its height (`ROWS`), so a character is a thirty-eighth of it. Its top third is sky with
+   only the sun and the spray in it, and reaches up behind the last of the
+   links. `Sea.tsx` draws on the canvas; the `<pre>` is the frame the build
+   printed, standing in the same cells, for a page with no script. */
+.sea {
+  /* What the column above leaves of one screen (it is 38.7rem tall, and the
+     sea tucks 13% of itself under it), within reason. */
+  --sea-h: clamp(11rem, calc((100dvh - 38.7rem) / 0.87), 23rem);
+  position: relative;
+  z-index: -1;
   justify-self: start;
   width: 100vw;
+  height: var(--sea-h);
   margin-inline: calc(50% - 50vw);
-  height: clamp(7rem, 20dvh, 11rem);
+  margin-block-start: calc(var(--sea-h) * -0.13);
   overflow: hidden;
-  fill: none;
-  stroke-linecap: round;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
 }
 
-.horizon * {
-  vector-effect: non-scaling-stroke;
+.sea canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.horizon .sea-line {
-  stroke: #ffffff2a;
-  stroke-width: 1;
-}
-
-.horizon .sun {
-  fill: #e9a8510a;
-  stroke: var(--gold);
-  stroke-width: 1.5;
-}
-
-.horizon .glint line {
-  stroke: var(--gold);
-  stroke-width: 1.5;
-  opacity: 0.8;
-}
-
-.horizon .swell {
-  stroke: #5ee0ee;
-  stroke-width: 1;
-}
-
-.horizon .s1 {
-  opacity: 0.32;
-}
-
-.horizon .s2 {
-  opacity: 0.2;
-}
-
-.horizon .s3 {
-  opacity: 0.11;
+.sea pre {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: 301ch;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  font: 400 calc(var(--sea-h) / 38)/1 var(--mono);
+  text-align: left;
+  color: transparent;
+  background:
+    radial-gradient(circle calc(var(--sea-h) * 0.215) at 50% 38%, var(--gold) 98%, transparent),
+    linear-gradient(#a9cfd2 38%, #4fa3ad 48%, #8fb4b6 62%, #b4c4c2 80%, #7d6238 84%);
+  background-clip: text;
 }
 
 /* Invariant 6: everything that moves on this page is inside this block, and
@@ -4615,45 +4608,11 @@ main {
   .intro > :nth-child(4) { animation-delay: 210ms; }
   .intro > :nth-child(5),
   .intro > :nth-child(6) { animation-delay: 300ms; }
-
-  .horizon .sun {
-    animation: sunrise 2400ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both;
-  }
-
-  .horizon .glint line {
-    animation: glint 3.2s ease-in-out infinite alternate;
-  }
-
-  .horizon .swell {
-    animation: drift linear infinite;
-  }
-
-  .horizon .s1 { animation-duration: 14s; --period: -140px; }
-  .horizon .s2 { animation-duration: 22s; --period: -190px; }
-  .horizon .s3 { animation-duration: 34s; --period: -250px; }
 }
 
 @keyframes front-in {
   from {
     opacity: 0;
     translate: 0 0.6rem;
-  }
-}
-
-@keyframes sunrise {
-  from {
-    translate: 0 28px;
-  }
-}
-
-@keyframes glint {
-  to {
-    opacity: 0.3;
-  }
-}
-
-@keyframes drift {
-  to {
-    translate: var(--period) 0;
   }
 }

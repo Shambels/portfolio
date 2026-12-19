@@ -9061,3 +9061,36 @@ plate, out of three of each.
   course and that an AI assistant wrote the newer test set.
 - The repository's last commit tracks `data/`, the converted text of the course
   corpus, which its own notes decided to keep out; the page links there.
+
+## The front page's sea is characters, and it breaks
+
+Seb asked for the sea at the foot of the front page to move, with waves
+crashing, in a modern ASCII style. It replaces the hairline horizon (the sun's
+circle, its glint and three drifting lines of swell).
+
+- [x] **`src/sea.ts`**, pure. A height field seen from the beach: every column
+      of characters walks out to the horizon, and a stretch of water shows where
+      it stands above everything nearer. Waves come every 5.5 s, in sets of
+      three with one big one, stand up over the bar, go white from the lip down
+      and by parts along their length, throw drops, and run up the sand and
+      back. Water is strokes that lie down, a wave's face strokes that stand,
+      foam dense marks, sand a scatter: it reads with no colour at all.
+- [x] **`src/Sea.tsx`**: thirty-eight rows on a 2D canvas, from a sheet of every
+      character in every colour, at 20 fps. It stops when the tab is hidden or
+      the sea is off the screen. No dependency; the route's chunk is 4 kB gz.
+- [x] **Invariants 4 and 6**: with no script the page carries one printed frame
+      (`print`, in the `loader`, at build time), so the sea is there; under
+      reduced motion the canvas draws that same frame once.
+- [x] **One screen still**: the sea takes what the column leaves, 11 to 23 rem,
+      and tucks its empty sky under the last links. Under about 775 px of window
+      height the sand runs past the fold.
+- [x] Verified in Claude's container: `tsc -b`, the seventeen checks, a build;
+      Chrome at 1440 × 900, 1920 × 1080, 1280 × 720 (FR) and 390 × 844 (NL),
+      with reduced motion and with no script, no console errors. A frame costs
+      about 11 ms at 401 columns there, of the 50 it has.
+
+### Open, and Seb's
+
+- The pace and the size, on hardware: `WAVE` in `sea.ts` has `speed`, `every`
+  and `tall`. And whether it is too busy under the links; `COLOURS` in
+  `Sea.tsx` is the lever for how loud it is.
