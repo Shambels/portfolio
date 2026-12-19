@@ -4042,21 +4042,49 @@ main {
   overflow-x: clip;
 }
 
-/* The day's sky over the page, the world's own from the zenith to the haze,
-   as pale as it has to be to write on. */
-[data-theme='light'].home body {
-  background: linear-gradient(#a9d8ea, #cfe9ee 34%, #f1f1e4 62%, #fde3c0 80%) no-repeat #fde3c0;
+/*
+  The sky over the page, in four colours from the top down to the horizon. Night
+  is the end of a sunset: indigo overhead, plum, and an ember along the sea that
+  the last of the sun is going down into. Dark enough to write on all the way.
+  Day is the world's own, from the zenith to the haze, as pale as it has to be
+  for the same reason. Between the two it goes by way of dawn ("daybreak").
+
+  The last of the four is hung on the horizon, 14 of the sea's 38 rows down, and
+  comes up from it by a third of the sea: the links end just above that, at any
+  height of window, and are never written on the glow.
+*/
+.home {
+  /* What the column above leaves of one screen (it is 38.7rem tall, and the
+     sea tucks 13% of itself under it), within reason. */
+  --sea-h: clamp(11rem, calc((100dvh - 38.7rem) / 0.87), 23rem);
+  --line: calc(100% - var(--sea-h) * 24 / 38);
+  --sky-1: #10142a;
+  --sky-2: #1e1b38;
+  --sky-3: #40243f;
+  --sky-4: #9c4d3b;
+  --below: #0c1726; /* and what the sea is drawn on, before it is drawn */
 }
 
-[data-turning].home body {
-  --low: color-mix(in oklab, color-mix(in oklab, #0b0c0f, #eaa07c var(--am)), #fde3c0 var(--pm));
+.home body {
   background:
-    linear-gradient(
-      color-mix(in oklab, color-mix(in oklab, #0b0c0f, #6f8ab4 var(--am)), #a9d8ea var(--pm)),
-      color-mix(in oklab, color-mix(in oklab, #0b0c0f, #9196bb var(--am)), #cfe9ee var(--pm)) 34%,
-      color-mix(in oklab, color-mix(in oklab, #0b0c0f, #c79aa9 var(--am)), #f1f1e4 var(--pm)) 62%,
-      var(--low) 80%
-    ) no-repeat var(--low);
+    linear-gradient(var(--sky-1), var(--sky-2) 34%, var(--sky-3) calc(var(--line) - var(--sea-h) / 3), var(--sky-4) var(--line), var(--below) var(--line))
+    no-repeat var(--below);
+}
+
+[data-theme='light'].home {
+  --sky-1: #a9d8ea;
+  --sky-2: #cfe9ee;
+  --sky-3: #f1f1e4;
+  --sky-4: #fde3c0;
+  --below: #fde3c0;
+}
+
+[data-turning].home {
+  --sky-1: color-mix(in oklab, color-mix(in oklab, #10142a, #6f8ab4 var(--am)), #a9d8ea var(--pm));
+  --sky-2: color-mix(in oklab, color-mix(in oklab, #1e1b38, #9196bb var(--am)), #cfe9ee var(--pm));
+  --sky-3: color-mix(in oklab, color-mix(in oklab, #40243f, #c79aa9 var(--am)), #f1f1e4 var(--pm));
+  --sky-4: color-mix(in oklab, color-mix(in oklab, #9c4d3b, #eaa07c var(--am)), #fde3c0 var(--pm));
+  --below: color-mix(in oklab, #0c1726, #fde3c0 calc(var(--day) * 100%));
 }
 
 /* The mark is drawn for the ink; on the sky it wants some of it back. */
@@ -4159,7 +4187,7 @@ main {
 
 .intro .label {
   margin: 0 0 0.6rem;
-  color: var(--paper-faint);
+  color: var(--paper-dim);
   font-family: var(--sans); /* a label, not a heading to look at */
   font-size: 0.6875rem;
   font-weight: 560;
@@ -4198,9 +4226,6 @@ main {
    links. `Sea.tsx` draws on the canvas; the `<pre>` is the frame the build
    printed, standing in the same cells, for a page with no script. */
 .sea {
-  /* What the column above leaves of one screen (it is 38.7rem tall, and the
-     sea tucks 13% of itself under it), within reason. */
-  --sea-h: clamp(11rem, calc((100dvh - 38.7rem) / 0.87), 23rem);
   position: relative;
   z-index: -1;
   justify-self: start;

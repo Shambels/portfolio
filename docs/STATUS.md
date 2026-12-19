@@ -9139,7 +9139,7 @@ it was is the dark one, unchanged.
       reduced motion it is still instant.
 - [x] **The sea's colours** (`Sea.tsx`): a character sheet for night, dawn and
       day, mixed into one each frame by the same weights as the sky. The sun
-      stands half its height higher by day (`CLIMB`).
+      stands higher by day (`SUNSET` and `MIDDAY` in `waves.ts`).
 - [x] **The deep.** The stages were black by day, and on `/work` that was a
       slab against a pale page. They are a panel of deep water now, inset with
       round corners, on the index and in the case studies; a full-width strip
@@ -9261,3 +9261,24 @@ made of characters and the type should pull the other way.
       a case study shifts by 0.0002.
 - [x] Looked at in Chrome: the front page, the index, a case study, the world
       with no script and the 404, wide and at 390 px, in the three languages.
+
+## The dark front page is the end of a sunset
+
+Seb found it gloomy: characters on black. It has a sky now, and the sun is
+further down it.
+
+- [x] **The sky** (`--sky-1` to `--sky-4` on `.home`): indigo, plum, and an ember
+      along the horizon, dark enough to write on. The glow hangs on the horizon
+      and not on the window, a third of the sea tall, so the links never reach it
+      at any height. Day and dawn are the same four, at the same places. Only the
+      front page: the rest of the dark site is the ink it was.
+- [x] **The sea is painted at night too**, dark blue under the same characters,
+      because the sky has to stop at the water; the sand, the sun and its road
+      with it. The palms are silhouettes, the clouds catch the last of the pink,
+      and the lounger and the board have their own colours, low.
+- [x] **The sun** is most of the way down, a quarter of its height lower than it
+      was (`SUNSET`). By day it stands where it did.
+- [x] Verified in Claude's container, in Chrome: five sizes, with the smallest
+      text at 4.5 to 1 or better in the dark; the turn both ways and its two
+      ends; the flight; and no script, where the printed sea stands on its own
+      dark water.

@@ -94,22 +94,22 @@ const GLYPHS = [...new Set([...LEAF, ...PUFF, ...BODY, ...WINGS.join('')])].join
 const LEVELS = 8
 
 const CLOUD = 0, AWAY = 1, PALM = 2, SHADE = 3, SEAT = 4, PLANK = 5, MAN = 6, BIRD = 7, NONE = 255
-const dark: Ramp = ['#0b0c0f00', '#0b0c0f']
+const dark: Ramp = ['#0a0f1600', '#0a0f16']
 /**
  * Night, dawn and day, a row a thing, in the order above. They are between us
- * and the sun at every hour, so at night they are their lit edges and not much
- * else; by day they are painted as well as written, like the sea.
+ * and the sun at every hour, so at sunset they are shapes with a lit edge; by
+ * day they have their own colours.
  */
 const HOURS: Paint[][] = [
   [
-    { ink: ['#1a2226', '#3d5157'] },
-    { ink: ['#12211f', '#27453f'] },
+    { ink: ['#5a3f5c', '#c98a80'], fill: ['#8a4a5200', '#8a4a5252'] },
+    { ink: ['#1f3440', '#38585c'], fill: ['#14203000', '#142030b0'] },
     { ink: ['#143029', '#6fae8a'], fill: dark },
-    { fill: ['#0b0c0f00', '#0b0c0fd0'] },
-    { ink: ['#3b2d1d', '#c08a4c'], fill: ['#0b0c0f', '#0b0c0f'] },
-    { ink: ['#5a2c20', '#ff9a6b'], fill: ['#0b0c0f', '#0b0c0f'] },
-    { ink: ['#31525a', '#f6d9a4'], fill: ['#0b0c0f', '#0b0c0f'] },
-    { ink: ['#5c7a80', '#a9cfd2'] },
+    { fill: ['#07080c00', '#07080cb0'] },
+    { ink: ['#5c4033', '#d89a5e'], fill: ['#3f2a26', '#63402f'] },
+    { ink: ['#a3493c', '#ffb48c'], fill: ['#702c2e', '#a24438'] },
+    { ink: ['#12202b', '#ffd9a0'], fill: ['#070d14', '#0d1822'] },
+    { ink: ['#0d1220', '#0d1220'] },
   ],
   [
     { ink: ['#c48f9f', '#ffe1cf'], fill: ['#f2b5a400', '#f6c3b0aa'] },

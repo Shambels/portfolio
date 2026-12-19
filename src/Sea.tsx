@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cells, sheet, type Paint } from './sheet'
 import { onTheme } from './theme'
-import { CELL, GLYPHS, LEVELS, AIR, DISC, GROUND, ROWS, STILL, TINTS, grid, paint } from './waves'
+import { AIR, CELL, DISC, GLYPHS, GROUND, LEVELS, MIDDAY, ROWS, STILL, SUNSET, TINTS, grid, paint } from './waves'
 
 /**
  * The front page's sea, moving: `waves.ts` says which character is in each cell
@@ -18,15 +18,16 @@ import { CELL, GLYPHS, LEVELS, AIR, DISC, GROUND, ROWS, STILL, TINTS, grid, pain
 /** What the sea is drawn in at one hour: each substance, the sun's disc, and
  *  whatever is in the air. */
 type Hour = Record<(typeof TINTS)[number] | 'disc' | 'air', Paint>
-/** The mark's cyan, the page's paper, the sun's gold, and sand in what is left
- *  of its light. Characters on the dark, with nothing behind them. */
+/** The last of a sunset. The characters are what they were on black — the
+ *  mark's cyan, the page's paper, the sun's gold — over a sea that has gone
+ *  dark and a sun that is an ember, so the sky stops at the water. */
 const NIGHT: Hour = {
-  water: { ink: ['#12454f', '#9df4f7'] },
-  foam: { ink: ['#4f7f86', '#ffffff'] },
-  sun: { ink: ['#7a4a1c', '#ffd48a'] },
-  sand: { ink: ['#33291b', '#b98f52'] },
-  disc: { ink: ['#7a4a1c', '#ffd48a'] },
-  air: { ink: ['#4f7f86', '#ffffff'] },
+  water: { ink: ['#1c5461', '#9df4f7'], fill: ['#0c1a2b', '#17344a'] },
+  foam: { ink: ['#5c8290', '#ffffff'], fill: ['#162c40', '#34495f'] },
+  sun: { ink: ['#a4562a', '#ffd48a'], fill: ['#1c2438', '#7a3f35'] },
+  sand: { ink: ['#4a372c', '#c79a62'], fill: ['#1b1620', '#31242a'] },
+  disc: { ink: ['#e07a3a', '#ffd48a'], fill: ['#b04a2c', '#e07f3f'] },
+  air: { ink: ['#7d8ea2', '#f4e3e0'] },
 }
 /** Between the two, whichever way it is going: the water still has the night in
  *  it and the light on it is the sun's. Nobody stays here. */
@@ -54,12 +55,9 @@ const DAY: Hour = {
   air: { ink: ['#a9d7dd', '#2b94a3'] },
 }
 /** The sheet's rows: each substance in the air, then on the sea or the sand,
- *  then on the sun. At night a character is its own colour wherever it stands. */
-const HOURS = [NIGHT, DAWN, DAY].map((hour, h) =>
-  [AIR, GROUND, DISC].flatMap((on) => TINTS.map((tint) => hour[h && on === DISC ? 'disc' : h && on === AIR ? 'air' : tint])))
-/** How much higher the sun is by day than at night, when it is half out of the
- *  sea (`paint`). */
-const CLIMB = 0.5
+ *  then on the sun. */
+const HOURS = [NIGHT, DAWN, DAY].map((hour) =>
+  [AIR, GROUND, DISC].flatMap((on) => TINTS.map((tint) => hour[on === DISC ? 'disc' : on === AIR ? 'air' : tint])))
 
 const FRAME = 1000 / 20
 
@@ -100,14 +98,14 @@ export function Sea({ still }: { still: string }) {
     const draw = () => {
       const day = ink.hour()
       ink.at(day)
-      paint(g, t, up * (1 + CLIMB * day))
+      paint(g, t, up * (SUNSET + (MIDDAY - SUNSET) * day))
       ctx.clearRect(0, 0, cv.width, cv.height)
       const blank = GLYPHS.indexOf(' ')
       for (let r = 0, i = 0; r < ROWS; r++) {
         for (let c = 0; c < g.cols; c++, i++) {
           const k = g.glyph[i]!
           const on = g.on[i]!
-          if (k === blank && (on === AIR || day === 0)) continue
+          if (k === blank && on === AIR) continue
           ctx.drawImage(ink.canvas, k * cw, ((on * TINTS.length + g.tint[i]!) * LEVELS + g.level[i]!) * ch, cw, ch, left + c * cw, top + r * ch, cw, ch)
         }
       }

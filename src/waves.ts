@@ -134,6 +134,11 @@ const DEPTHS = (() => {
 /** The sun: its radius in rows, and how far up it has come. */
 const SUN_R = 8
 
+/** Where it stands, as `sun` below: at night most of the way down, and by day
+ *  well clear of the sea. */
+export const SUNSET = 0.74
+export const MIDDAY = 1.5
+
 /**
  * Draws the sea `t` seconds in. `sun` is how far it has risen: 0 is under the
  * horizon, 1 half out of it, and the day has it higher than that. The
@@ -304,7 +309,7 @@ export function paint(g: Grid, t: number, sun = 1): void {
 /** A frame as lines of text — what the page is printed with. */
 export function print(cols: number, t: number): string {
   const g = grid(cols)
-  paint(g, t)
+  paint(g, t, SUNSET)
   return Array.from({ length: ROWS }, (_, r) =>
     Array.from({ length: cols }, (_, c) => GLYPHS[g.glyph[r * cols + c]!]).join('').trimEnd()).join('\n')
 }
