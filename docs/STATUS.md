@@ -7115,6 +7115,10 @@ four stand on their signatures until they get theirs.
   WebGL, the sketch sits on the canvas as a multiplied image. Phones: a tap on
   a blob or the rag works; painting wants a drag, which on the strip scrolls
   the page instead — left that way on purpose rather than trap the scroll.
+  *Since: by press and not by hover.* Painting takes the button held down on
+  the canvas; a colour takes a click on its blob, and the rag's
+  wipe a click on the rag. A stroke may run off the canvas and come back, and
+  ends wherever the button is let go. A finger's drag still scrolls.
   `easel.check.ts` holds the map to the four corners and every blob clear of
   the canvas, the rag and each other; `npm run check` runs it (eleven checks).
 - [x] Plates carry any named layer now — `{slug}.{layer}.avif` rides along

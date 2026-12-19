@@ -373,7 +373,8 @@ src/Iceberg.tsx         PolarSense's plate, live: the iceberg in water the
                         cursor stirs and that rocks it — raw WebGL, one shader,
                         no three
 src/Studio.tsx          Arts by Sandra's plate, live: a palette that loads the
-                        brush and a canvas the visitor paints, each stroke
+                        brush on a click and a canvas the visitor paints with
+                        the button held, each stroke
                         modelled by a hidden painting — raw WebGL
 src/Instant.tsx         Memojo's plate, live: the instant camera that fires
                         when its lens is pointed at, and prints that develop,

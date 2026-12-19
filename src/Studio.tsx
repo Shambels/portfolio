@@ -9,16 +9,16 @@ import type { Plate } from './content'
  *
  * - **The canvas carries an underdrawing**, a pencil-and-charcoal sketch of a
  *   still life, multiplied onto the canvas the scene already lights.
- * - **The palette loads the brush.** Pointing at a blob picks up that colour —
+ * - **The palette loads the brush.** Clicking a blob picks up that colour —
  *   cadmium red, cadmium yellow, ultramarine, viridian, titanium white, burnt
- *   umber — and a full load of it; the cursor becomes a dab of it.
- * - **The canvas takes paint.** Moving over it lays down bristle strokes in
- *   the loaded colour, thinning as the brush runs dry, and each stroke is
+ *   umber — and a full load of it; over the canvas the cursor is a dab of it.
+ * - **The canvas takes paint.** The brush is on it while the button is held, and
+ *   lays down bristle strokes in the loaded colour, thinning as the brush runs dry, and each stroke is
  *   modelled by the finished painting hidden under the sketch: dark where the
  *   painting is dark, catching light where it is lit, with a sheen off the
  *   ridges of the paint. So the still life comes out of the canvas in
  *   whatever colours the visitor paints it with.
- * - **The rag wipes it.** The paint stays until then — across the swipe away
+ * - **The rag wipes it**, on a click. The paint stays until then — across the swipe away
  *   and back — because it is the visitor's.
  *
  * Nothing moves on its own, so there is nothing for reduced motion to stop
@@ -206,11 +206,19 @@ export function Studio({ plate }: { on: boolean; plate: Plate }) {
     tint(loaded)
 
     let dirty = true
+    const dabAt = (x: number, y: number, angle: number, size: number) => {
+      pctx.globalAlpha = 0.04 + 0.2 * load
+      pctx.save()
+      pctx.translate(x, y)
+      pctx.rotate(angle)
+      pctx.drawImage(tinted, -size / 2, -size / 2, size, size)
+      pctx.restore()
+      dirty = true
+    }
     const stroke = (x0: number, y0: number, x1: number, y1: number, speed: number) => {
       const dx = x1 - x0
       const dy = y1 - y0
       const len = Math.hypot(dx, dy)
-      if (len < 0.5) return
       const angle = Math.atan2(dy, dx)
       // A fast stroke is a thinner, drier one — the brush skims.
       const size = BRUSH.size * (1 - Math.min(speed, 3) * 0.12)
@@ -218,14 +226,8 @@ export function Studio({ plate }: { on: boolean; plate: Plate }) {
       for (let k = 1; k <= n; k++) {
         const t = k / n
         load = Math.max(BRUSH.dry, load - BRUSH.step / BRUSH.reach)
-        pctx.globalAlpha = 0.04 + 0.2 * load
-        pctx.save()
-        pctx.translate(x0 + dx * t, y0 + dy * t)
-        pctx.rotate(angle)
-        pctx.drawImage(tinted, -size / 2, -size / 2, size, size)
-        pctx.restore()
+        dabAt(x0 + dx * t, y0 + dy * t, angle, size)
       }
-      dirty = true
     }
 
     // ---- drawing, on demand: nothing here moves unless the visitor does
@@ -296,53 +298,79 @@ export function Studio({ plate }: { on: boolean; plate: Plate }) {
         .catch(() => {})
     })
 
-    // ---- the pointer: palette, rag, canvas
-    let last: [number, number] | null = null
-    let lastT = 0
-    const move = (e: PointerEvent) => {
+    // ---- the pointer: what is under it, and what a press does there
+    const over = (e: { clientX: number; clientY: number }) => {
       const r = cv.getBoundingClientRect()
       const x = (e.clientX - r.left) / r.width
       const y = (e.clientY - r.top) / r.height
-      const now = performance.now()
       const blob = BLOBS.find((b) => Math.hypot((x - b.at[0]) * W, (y - b.at[1]) * H) < BLOB_R * W)
-      if (blob) {
-        if (blob.paint !== loaded) tint((loaded = blob.paint))
-        load = 1
-        cv.style.cursor = cursorFor(loaded)
-        last = null
-        return
-      }
-      if (x > RAG[0][0] && x < RAG[1][0] && y > RAG[0][1] && y < RAG[1][1]) {
-        if (!wipeFrom) wipeFrom = now
-        cv.style.cursor = 'grab'
-        last = null
-        kick()
-        return
-      }
+      const rag = !blob && x > RAG[0][0] && x < RAG[1][0] && y > RAG[0][1] && y < RAG[1][1]
       const [cx, cy] = toCanvas(x, y)
-      if (cx < 0 || cx > 1 || cy < 0 || cy > 1) {
-        cv.style.cursor = ''
+      return { blob, rag, inside: cx >= 0 && cx <= 1 && cy >= 0 && cy <= 1, px: cx * PW, py: cy * PH }
+    }
+    /** Where the brush is on the canvas, while it is on it. */
+    let last: [number, number] | null = null
+    let lastT = 0
+    /** The pointer whose button is down on a stroke that began on the canvas. */
+    let held: number | null = null
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0 || held !== null) return
+      const at = over(e)
+      if (at.blob) {
+        if (at.blob.paint !== loaded) tint((loaded = at.blob.paint))
+        load = 1
+        return
+      }
+      if (at.rag) {
+        if (!wipeFrom) wipeFrom = performance.now()
+        kick()
+        return
+      }
+      if (!at.inside) return
+      // Held to the canvas, so a stroke can run off its edge and come back, and
+      // a button let go outside is still let go.
+      held = e.pointerId
+      cv.setPointerCapture(held)
+      last = [at.px, at.py]
+      lastT = performance.now()
+      // The touch of it, before it moves: a press on its own leaves a mark.
+      for (let n = 0; n < 5; n++) dabAt(at.px, at.py, -0.5 + n * 0.12, BRUSH.size)
+      kick()
+    }
+    const move = (e: PointerEvent) => {
+      const at = over(e)
+      if (held === null) {
+        cv.style.cursor = at.blob || at.rag ? 'pointer' : at.inside ? cursorFor(loaded) : ''
+        return
+      }
+      if (e.pointerId !== held) return
+      if (!at.inside) {
         last = null
         return
       }
-      cv.style.cursor = cursorFor(loaded)
-      const px = cx * PW
-      const py = cy * PH
-      if (last && now - lastT < 120) {
-        const speed = Math.hypot(px - last[0], py - last[1]) / Math.max(now - lastT, 4)
-        stroke(last[0], last[1], px, py, speed)
+      const now = performance.now()
+      if (last) {
+        const len = Math.hypot(at.px - last[0], at.py - last[1])
+        if (len < 0.5) return
+        stroke(last[0], last[1], at.px, at.py, len / Math.max(now - lastT, 4))
         kick()
       }
-      last = [px, py]
+      last = [at.px, at.py]
       lastT = now
     }
-    const out = () => {
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== held) return
+      held = null
       last = null
     }
+    // A press that drags would otherwise start selecting the page beside it.
+    const unselect = (e: MouseEvent) => e.preventDefault()
+    cv.addEventListener('pointerdown', down)
     cv.addEventListener('pointermove', move)
-    cv.addEventListener('pointerdown', move)
-    cv.addEventListener('pointerleave', out)
-    cv.addEventListener('pointercancel', out)
+    cv.addEventListener('pointerup', up)
+    cv.addEventListener('pointercancel', up)
+    cv.addEventListener('lostpointercapture', up)
+    cv.addEventListener('mousedown', unselect)
     const lost = (e: Event) => {
       e.preventDefault()
       dead = true
@@ -359,10 +387,12 @@ export function Studio({ plate }: { on: boolean; plate: Plate }) {
       dead = true
       cancelAnimationFrame(raf)
       ro.disconnect()
+      cv.removeEventListener('pointerdown', down)
       cv.removeEventListener('pointermove', move)
-      cv.removeEventListener('pointerdown', move)
-      cv.removeEventListener('pointerleave', out)
-      cv.removeEventListener('pointercancel', out)
+      cv.removeEventListener('pointerup', up)
+      cv.removeEventListener('pointercancel', up)
+      cv.removeEventListener('lostpointercapture', up)
+      cv.removeEventListener('mousedown', unselect)
       cv.removeEventListener('webglcontextlost', lost)
       delete host.dataset.live
       for (const t of textures) gl.deleteTexture(t)
