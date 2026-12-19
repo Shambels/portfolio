@@ -62,30 +62,30 @@ export const ICE_IN = 0.5
 /* --------------------------------------------------------------- the apron */
 
 /**
- * The shore in front of the adit, run out. On the side the mountain's mouth
- * faces — which is the world's centre, where the visitor comes from — the
- * roll-off off the snow does not go straight down the shore: a run of nearly
- * flat ice is spliced in after it, `width` of the radius long and falling only
- * `drop` over all of it, and the whole shore beyond is moved out by that run.
- * So the berg's coast stands further out there, and between the snow and the
- * sea there is a floe's worth of glassy ice to glide across rather than a
- * slope to slide down.
+ * The floe. The roll-off off the snow does not go straight down the shore: a
+ * run of nearly flat ice is spliced in after it, `width` of the radius long and
+ * falling only `drop` over all of it, and the whole shore beyond is moved out
+ * by that run. So between the snow and the sea there is a rink to glide across
+ * rather than a slope to slide down: thirteen metres of it in front of the
+ * adit, which is the side the visitor comes from, and `back` of that behind
+ * the mountain, so a glide can go all the way round.
  *
- * Nearly flat and not flat: a 1% grade toward the sea, so a man stopped on it
- * drifts off it the way the shore would take him, slowly enough that the skate
- * beats it. `hinge` is the profile point the run is spliced after — the foot
- * of the roll-off, already ice (`ICE_IN`). Full over `full` radians either side
- * of the facing bearing, gone by `gone`, smoothstepped between.
+ * From the one to the other by a cosine, which makes the coast very nearly a
+ * circle with the mountain standing off its centre (`coastCircle`). That is
+ * what the water's colour and the swell's shelter are drawn as.
+ *
+ * Nearly flat and not flat: a grade of under half a percent toward the sea, so
+ * a man stopped on it drifts off it the way the shore would take him, slowly
+ * enough that the skate beats it. `hinge` is the profile point the run is
+ * spliced after: the foot of the roll-off, already ice (`ICE_IN`).
  */
-export const APRON = { hinge: 2, width: 0.5, drop: 0.05, full: 0.35, gone: 1.0 }
+export const APRON = { hinge: 2, width: 1.4, drop: 0.05, back: 0.4 }
 
-/** How much of the apron a bearing gets, 0 to 1. `facing` is the bearing the
- *  adit looks along, in the same `atan2(dz, dx)` as `rim`. */
-export function apronWeight(theta: number, facing: number): number {
-  const a = Math.cos(APRON.gone)
-  const t = Math.min(Math.max((Math.cos(theta - facing) - a) / (Math.cos(APRON.full) - a), 0), 1)
-  return t * t * (3 - 2 * t)
-}
+/** How much of the apron a bearing gets: 1 along `facing`, `APRON.back` behind.
+ *  `facing` is the bearing the adit looks along, in the same `atan2(dz, dx)`
+ *  as `rim`. */
+export const apronWeight = (theta: number, facing: number): number =>
+  APRON.back + (1 - APRON.back) * (0.5 + 0.5 * Math.cos(theta - facing))
 
 /** The berg's profile on a bearing whose apron weight is `w`: `BERG_PROFILE`
  *  with the flat run spliced in after the hinge. One point longer than it, for
@@ -109,14 +109,25 @@ export function bergProfile(w: number): [number, number][] {
 const HEAVE = { period: 2.4, zeta: 0.14 }
 const TILT = { period: 3.4, zeta: 0.12 }
 
-/** The soft caps: 30 cm of heave and about four degrees of tilt. */
+/** The soft caps: 30 cm of heave and two degrees of tilt. It was four when the
+ *  ice was a third as far across; what a cap has to hold is the flat's far edge
+ *  out of the sea, which is 65 cm of ice, as it was then. */
 export const MAX_HEAVE = 0.3
-export const MAX_TILT = 0.07
+export const MAX_TILT = 0.034
 
 /** A rider standing on it: how far his weight sinks it, and how far it leans
  *  toward him at the edge of the snow (as a slope, ~0.7°). */
 const SINK = 0.05
 const LEAN = 0.012
+/** The longest lever anything has on it, in radii. Past the edge of the snow the
+ *  floe is ice all the way down and does not tip further for being stood on
+ *  further out, or a man at the far edge of the rink would put it under water. */
+const LEVER = 1
+/** `d` over the radius, no longer than that. */
+function lever(dx: number, dz: number, R: number): [number, number] {
+  const k = 1 / Math.max(R, Math.hypot(dx, dz) / LEVER)
+  return [dx * k, dz * k]
+}
 
 /** A landing: heave velocity per unit of fall, and tilt velocity per unit of
  *  fall per unit of lever (offset over radius). Sized so a 6 u/s drop is ~20 cm
@@ -183,8 +194,9 @@ export function stepBerg(dt: number, t: number, R: number,
     rh -= SINK
     // The side he is on goes down: a rider at +x makes the surface fall
     // toward +x, which is a negative slope along x.
-    rx -= LEAN * (load.dx / (R * ICE_IN))
-    rz -= LEAN * (load.dz / (R * ICE_IN))
+    const [lx, lz] = lever(load.dx, load.dz, R)
+    rx -= (LEAN / ICE_IN) * lx
+    rz -= (LEAN / ICE_IN) * lz
   }
   ;[b.h, b.vh] = osc(b.h, b.vh, rh, HEAVE.period, HEAVE.zeta, dt)
   ;[b.sx, b.vsx] = osc(b.sx, b.vsx, rx, TILT.period, TILT.zeta, dt)
@@ -196,8 +208,9 @@ export function stepBerg(dt: number, t: number, R: number,
 export function kick(dx: number, dz: number, fall: number, R: number, b: BergState = BERG): void {
   if (!(fall > 0)) return
   b.vh -= KICK_H * fall
-  b.vsx -= KICK_T * fall * (dx / R)
-  b.vsz -= KICK_T * fall * (dz / R)
+  const [lx, lz] = lever(dx, dz, R)
+  b.vsx -= KICK_T * fall * lx
+  b.vsz -= KICK_T * fall * lz
 }
 
 /** Something pushed the berg along `(px, pz)`, in units a second of velocity

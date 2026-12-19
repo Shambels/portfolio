@@ -9,10 +9,12 @@
  * past the caps, back through level and settled; and on the ice a glide keeps
  * its speed and its direction whatever the input says, while a man stopped on
  * it can still creep off — and one riding in from the sea at cruise gets up
- * the shore onto the snow. And the apron: round the back the berg is exactly
- * `BERG_PROFILE`, in front of the adit a nearly flat run of ice `APRON.width`
+ * the shore onto the snow. And the apron: with none of it the berg is exactly
+ * `BERG_PROFILE`; in front of the adit a nearly flat run of ice `APRON.width`
  * long is spliced in after the roll-off and the coast stands that much further
- * out, and the ride up from the sea makes it to the snow across that too.
+ * out, `APRON.back` of it behind; the ride up from the sea makes it to the snow
+ * across all of that; a glide past the mountain lasts; and the far edge of the
+ * ice stays out of the water with a man standing on it or the berg at its cap.
  */
 import assert from 'node:assert/strict'
 import {
@@ -168,18 +170,18 @@ function fresh(): BergState {
 
 // ------------------------------------------------------------ the apron
 {
-  // Round the back it is the berg it was, to the millimetre.
+  // With none of it, it is the berg it was, to the millimetre.
   const back = bergProfile(0)
   assert.equal(back.length, BERG_PROFILE.length + 1)
   for (let k = 0; k <= 1200; k++) {
     const f = k / 1000
     assert.equal(profileAt(1, 0, f, 0, back), profileAt(1, 0, f, 0, BERG_PROFILE), `the back moved at ${f}`)
   }
-  // In front of the adit, full; round the back, none; between, between.
+  // In front of the adit, full; behind, `back` of it; between, between.
   assert.equal(apronWeight(0.4, 0.4), 1)
-  assert.equal(apronWeight(0.4 + Math.PI, 0.4), 0)
-  const mid = apronWeight(0.4 + (APRON.full + APRON.gone) / 2, 0.4)
-  assert.ok(mid > 0.2 && mid < 0.8, `the apron's edge is not an edge: ${mid}`)
+  assert.ok(Math.abs(apronWeight(0.4 + Math.PI, 0.4) - APRON.back) < 1e-12)
+  const mid = apronWeight(0.4 + Math.PI / 2, 0.4)
+  assert.ok(mid > APRON.back && mid < 1, `the apron does not ease round: ${mid}`)
   // Full: never climbing, the run nearly flat and all of it ice, and the
   // coast moved out by exactly the run.
   const front = bergProfile(1)
@@ -188,7 +190,7 @@ function fresh(): BergState {
   let last = Infinity
   let wet = -1
   let wetBack = -1
-  for (let k = 0; k <= 1600; k++) {
+  for (let k = 0; k <= 2600; k++) {
     const f = k / 1000
     const y = profileAt(1, 0, f, 0, front)
     assert.ok(y <= last + 1e-9, `the apron climbs at ${f}`)
@@ -223,6 +225,39 @@ function fresh(): BergState {
     assert.ok(v < 0, `a cruise ride across the apron stalled at ${(x / R).toFixed(2)}`)
   }
   assert.ok(x <= ICE_IN * R, 'he never reached the snow across the apron')
+}
+{
+  // Room to glide: on at cruise, off the line through the middle so as to pass
+  // the snow, hands off; how long before he is in the sea again. Over the real
+  // floor, rim and all left out. Half a radius of apron made it under two.
+  const V = 7.5 * 1.18
+  const floor = (x: number, z: number) =>
+    profileAt(R, 0, x, z, bergProfile(apronWeight(Math.atan2(z, x), 0)))
+  const water = -(GROUND + LIFT)
+  const pass = { x: ICE_IN * R + 4, z: -40 }
+  while (floor(pass.x, pass.z) < water) pass.z += 0.05
+  const v = { x: 0, z: V }
+  let t = 0
+  while (floor(pass.x, pass.z) >= water && t < 20) {
+    const e = 0.05
+    glide(v, { x: 1, z: 0 },
+      (floor(pass.x + e, pass.z) - floor(pass.x - e, pass.z)) / (2 * e),
+      (floor(pass.x, pass.z + e) - floor(pass.x, pass.z - e)) / (2 * e), GRAV, DT)
+    pass.x += v.x * DT
+    pass.z += v.z * DT
+    t += DT
+  }
+  assert.ok(t > 3 && t < 10, `a glide across the front lasts ${t.toFixed(1)} s`)
+  console.log(`  a glide past the snow at cruise: ${t.toFixed(1)} s`)
+
+  // The far edge of the flat, in front, where the levers are longest.
+  const edge = (BERG_PROFILE[APRON.hinge]![0] + APRON.width) * R
+  const dry = floor(edge, 0) - water
+  assert.ok(MAX_TILT * edge < dry, `at its cap the berg puts its own ice ${(MAX_TILT * edge - dry).toFixed(2)} under`)
+  const b = fresh()
+  for (let i = 0; i < 120 * 40; i++) stepBerg(DT, 0, R, { dx: edge, dz: 0 }, b)
+  const stands = floor(edge, 0) + bergLift(edge, 0, b) - LIFT - water
+  assert.ok(stands > 0.15, `a man at the edge of the ice stands ${stands.toFixed(2)} out of the water`)
 }
 
 console.log('berg: ok')

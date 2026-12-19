@@ -1,7 +1,7 @@
 import { useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
-import { abs, atan, fract, mix, oneMinus, positionLocal, positionWorld, smoothstep, vec3 } from 'three/tsl'
+import { abs, atan, cameraPosition, fract, mix, normalize, oneMinus, positionLocal, positionWorld, smoothstep, vec3 } from 'three/tsl'
 import { fractal } from './noise'
 import { band, toon } from './toon'
 import { BERG_FACING, ISLAND_SPREAD, LANDMARKS, type Landmark } from './world'
@@ -41,14 +41,21 @@ const GRASS = vec3(0.38, 0.52, 0.2)
 // The snow is over white on purpose: the sun is low and behind every landmark,
 // so a flat top sits in the half-tone, and at 0.9 it read as lavender felt.
 const SNOW = vec3(1.08, 1.1, 1.14)
-const ICE_HI = vec3(0.5, 0.86, 0.97)
-const ICE_LO = vec3(0.2, 0.68, 0.88)
+const ICE_HI = vec3(0.34, 0.88, 1.2)
+const ICE_LO = vec3(0.14, 0.66, 0.98)
 const ICE_DEEP = vec3(0.08, 0.42, 0.62)
+// The rink: the flat of it, seen down into, with two depths and cracks in it.
+// It faces the sun square on and the sun is orange, so all the ice is written
+// with more blue than it shows: at fair blues it came out the grey of old snow,
+// which is the one thing it must not be taken for.
+const RINK = vec3(0.14, 0.66, 1.0)
+const RINK_LO = vec3(0.06, 0.48, 0.82)
+const RINK_SKY = vec3(0.4, 0.9, 1.22)
 
 /** `shape`, when given, is the profile on each bearing — the berg's, whose
- *  apron runs out in front of the adit — and must be `profile`'s length. */
+ *  apron runs out furthest in front of the adit — and must be `profile`'s length. */
 function island(radius: number, seed: number, profile: [number, number][] = PROFILE,
-  shape?: (theta: number) => [number, number][]) {
+  shape?: (theta: number) => [number, number][], segments = SEGMENTS) {
   const g = new THREE.LatheGeometry(
     // Handed over bottom-up. A lathe winds its faces by the order of its
     // points, and top-down — the way `PROFILE` is written, axis first — winds
@@ -57,7 +64,7 @@ function island(radius: number, seed: number, profile: [number, number][] = PROF
     // and their landmarks stood on the water. Found when the iceberg's snow
     // would not show; `docs/STATUS.md`, "PolarSense is an iceberg".
     [...profile].reverse().map(([r, y]) => new THREE.Vector2(r * radius, y)),
-    SEGMENTS,
+    segments,
   )
   const p = g.attributes.position
   const n = profile.length
@@ -108,13 +115,30 @@ export function Islands() {
     let ice = mix(ICE_LO, ICE_HI, smoothstep(water, -0.05, ly))
     ice = mix(ice, ICE_HI.add(0.08), streak.mul(0.35))
     ice = mix(ICE_DEEP, ice, band(water - 0.2, ly, 0.08))
+    // The rink, from the foot of the roll-off to where the shore begins. Its
+    // depths are big soft-edged plates and its cracks are where two of them
+    // meet, thin and white, with a finer net in between; skate-long scratches
+    // the way the streaks run; and the sky in it at a glancing eye, which is
+    // most of what says ice rather than water from the height of a board.
+    const px = positionLocal.mul(vec3(0.16, 0, 0.16)).add(vec3(3.1, 0, 7.7))
+    const plates = fractal(px, 2)
+    const net = fractal(px.mul(3.1).add(vec3(11, 0, 5)), 2)
+    const crack = (n: typeof plates, w: number) => oneMinus(smoothstep(w * 0.4, w, abs(n)))
+    let rink = mix(RINK_LO, RINK, band(-0.02, plates, 0.05))
+    rink = mix(rink, RINK_SKY, band(0.2, plates, 0.015).mul(0.35))
+    const eye = normalize(cameraPosition.sub(positionWorld)).y
+    rink = mix(rink, RINK_SKY, oneMinus(smoothstep(0.02, 0.3, eye)).mul(0.6))
+    rink = mix(rink, SNOW, crack(plates, 0.016).mul(0.85).max(crack(net, 0.012).mul(0.4)).max(streak.mul(0.12)))
+    ice = mix(ice, rink, band(-0.15, ly, 0.025))
     const berg = new THREE.MeshBasicNodeMaterial()
-    berg.colorNode = toon(mix(ice, SNOW, band(-0.035, ly.add(lb.mul(0.025)), 0.008)))
+    berg.colorNode = mix(toon(ice, { glance: 0.06 }), toon(SNOW), band(-0.035, ly.add(lb.mul(0.025)), 0.008))
     const bi = LANDMARKS.findIndex((l) => l.landmark === FLOATS)
     if (bi >= 0) {
       const l = LANDMARKS[bi]!
       geometries[bi] = island(l.radius * ISLAND_SPREAD, seedOf(l.slug), bergProfile(0),
-        (th) => bergProfile(apronWeight(th, BERG_FACING)))
+        // Twice as many: its coast is twice as far round, and the board's floor
+        // is the curve and not the chords.
+        (th) => bergProfile(apronWeight(th, BERG_FACING)), SEGMENTS * 2)
     }
     return { geometries, ground, berg }
   }, [])

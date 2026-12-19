@@ -55,14 +55,16 @@ export function lit({ twoSided = false } = {}): Float {
  * A surface of colour `albedo`, cel-lit. `sunlit` is the colour it turns in the
  * sun, when that is not simply the same colour brighter — a frond is lime where
  * the light comes through it and bottle green where it does not.
+ * `glance` is how much of the sun's rim a surface seen edge on takes: none, for
+ * one that is flat and wide, where the far half of it is all edge on.
  */
-export function toon(albedo: Vec3, { twoSided = false, sunlit }: { twoSided?: boolean; sunlit?: Vec3 } = {}): Vec3 {
+export function toon(albedo: Vec3, { twoSided = false, sunlit, glance = 0.35 }: { twoSided?: boolean; sunlit?: Vec3; glance?: number } = {}): Vec3 {
   const t = lit({ twoSided })
   const shadow = albedo.mul(SHADE)
   const sun = (sunlit ?? albedo).mul(SHADE.add(SUNLIGHT))
   const facing = dot(normalWorld, normalize(cameraPosition.sub(positionWorld)))
   const edge = oneMinus(clamp(twoSided ? abs(facing) : facing, 0, 1))
-  const rim = band(0.72, edge, 0.03).mul(band(0.2, dot(normalWorld, L), 0.05)).mul(0.35)
+  const rim = band(0.72, edge, 0.03).mul(band(0.2, dot(normalWorld, L), 0.05)).mul(glance)
   return shadow.add(sun.sub(shadow).mul(t)).add(RIM.mul(rim))
 }
 

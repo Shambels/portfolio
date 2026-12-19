@@ -157,7 +157,7 @@ export const BERG_R = BERG_AT ? BERG_AT.radius * ISLAND_SPREAD : 1
 export const BERG_FACING = BERG_AT ? Math.atan2(-BERG_AT.pos[2], -BERG_AT.pos[0]) : 0
 
 /** How much of the berg's apron (`APRON` in `berg.ts`) is under `dx, dz`
- *  from its centre: 1 in front of the adit, 0 round the back. */
+ *  from its centre: 1 in front of the adit, `APRON.back` behind it. */
 const apronAt = (dx: number, dz: number) => apronWeight(Math.atan2(dz, dx), BERG_FACING)
 
 /** How much further out than any other island's the berg's coast stands at
@@ -230,6 +230,28 @@ export function overWater(x: number, z: number): boolean {
  */
 const BEAM = 0.55
 
+/**
+ * The berg's coast as a circle: where its centre is, which is out in front of
+ * the mountain, and its radius on average and at its furthest. The water wants
+ * circles, and round the mountain itself one would be metres too wide behind it
+ * and metres short in front.
+ */
+export const BERG_COAST = (() => {
+  if (!BERG_AT) return { x: 0, z: 0, r: 0, most: 0 }
+  const at = Array.from({ length: 180 }, (_, k) => {
+    const th = (k / 90) * Math.PI
+    const r = shoreOf(BERG_AT) + apronOut(BERG_AT, th)
+    return [Math.cos(th) * r, Math.sin(th) * r] as const
+  })
+  const push = (BERG_R * APRON.width * (1 - APRON.back)) / 2
+  const x = Math.cos(BERG_FACING) * push, z = Math.sin(BERG_FACING) * push
+  const far = at.map(([px, pz]) => Math.hypot(px - x, pz - z))
+  return {
+    x: BERG_AT.pos[0] + x, z: BERG_AT.pos[2] + z,
+    r: far.reduce((a, b) => a + b) / far.length, most: Math.max(...far),
+  }
+})()
+
 /** The circle a floating hull may not enter — and, given the bearing it is
  *  on, the berg's apron pushed out in front of the adit. */
 export const moorRadius = (l: Landmark, theta?: number) =>
@@ -266,18 +288,18 @@ export const SHOAL = 7
  * and `Scenery` ramps outward from it.
  */
 export const LAGOONS = [
-  ...LANDMARKS.map((l) => ({ x: l.pos[0], z: l.pos[2], r: shoreOf(l), ice: l.landmark === FLOATS })),
+  ...LANDMARKS.map((l) => l === BERG_AT
+    ? { x: BERG_COAST.x, z: BERG_COAST.z, r: BERG_COAST.r, ice: true }
+    : { x: l.pos[0], z: l.pos[2], r: shoreOf(l), ice: false }),
   ...ISLES.map((i) => ({ x: i.pos[0], z: i.pos[1], r: i.radius, ice: false })),
 ]
 
 export const SHOALS = [
-  // The berg's circle reaches round its apron, which stands further out in
-  // front of the adit than any other coast here — the same erring outward the
-  // isles get below, for the same roller over the same headland.
-  ...LANDMARKS.map((l) => ({
-    x: l.pos[0], z: l.pos[2],
-    r: shoreOf(l) + (l.landmark === FLOATS ? l.radius * ISLAND_SPREAD * APRON.width : 0),
-  })),
+  // The berg's is its own circle, out to its furthest headland: the same
+  // erring outward the isles get below, for the same roller.
+  ...LANDMARKS.map((l) => l === BERG_AT
+    ? { x: BERG_COAST.x, z: BERG_COAST.z, r: BERG_COAST.most }
+    : { x: l.pos[0], z: l.pos[2], r: shoreOf(l) }),
   // An isle's coast is not a circle, and this list is one the water shader
   // unrolls — so it gets the circle that contains the whole island. Erring
   // outward is the safe direction: the cost is a wider patch of sheltered

@@ -8240,6 +8240,9 @@ PolarSense, 91 against roughly 57 needed.
 
 ## The berg's apron — flat ice in front of the adit
 
+*Since made a rink, all the way round and three times as long. The shape below
+is how it works; the numbers are in "The ice is a rink", at the end.*
+
 The ice shore was the same 10° ring all the way round, 3.4 m of it from the
 snow to the water. On the side the adit faces — the world's centre, where the
 visitor comes from — it is now run out: **an apron of nearly flat ice** half
@@ -9207,3 +9210,36 @@ clashed, so all of it is characters.
 - `deploy/nginx.conf` has to be copied to the server for the redirect; until it
   is, `/en/shore` is a 404.
 - The flight and the sway on a real phone, and Safari and Firefox.
+
+## The ice is a rink
+
+Seb asked for more room to glide on PolarSense's berg. The apron gave a second
+and a half of it at cruise, and only in front.
+
+- [x] **The shape** (`APRON` in `berg.ts`): the nearly flat run is 1.4 radii in
+      front of the adit (13 m, it was 4.75) and 0.4 of that behind the mountain,
+      eased between by a cosine, so a glide can go all the way round. 915 square
+      metres of ice against 211. Crossing the front at cruise takes 4 s and
+      35 m where it took 1.5 s and 13.
+- [x] **The water fits it.** With a cosine the coast is nearly a circle, off the
+      mountain's centre: `BERG_COAST` in `world.ts`, which the turquoise and the
+      swell's shelter are drawn round. The berg's mesh has twice the segments.
+- [x] **The rock is gentler**: capped at 2 degrees, from 4, and no lever on it is
+      longer than a radius. The flat's far edge is twice as far out, and at four
+      degrees it would be under the sea.
+- [x] **It looks like ice** (`Islands.tsx`). Flat and facing an orange sun, the
+      old blues came out the grey of snow, which has grip. It is two depths of
+      blue now with white cracks, the sky in it at a low eye, and the shore is
+      bluer with it, so the only white on the berg is the snow. `toon()` takes a
+      `glance`, for a surface wide enough that its far half is all edge on.
+- [x] Verified in Claude's container: `berg.check.ts` holds the glide's length,
+      the ride in from the sea, and the far edge dry at the cap and under a man;
+      in the world, headless, the surfer crossed it with the stick held hard
+      over and his heading did not move, and the boat stops at the new coast and
+      opens the panel.
+
+### Open, and Seb's
+
+- How it feels with a thumb or a key, and the softer rock: `APRON.width`,
+  `APRON.back` and `MAX_TILT`, which go together.
+- The ice's two noise fields on a phone's frame.

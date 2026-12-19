@@ -61,7 +61,7 @@ one major behind. Noted here rather than done quietly.
 
 | Slug | Landmark | Links |
 |---|---|---|
-| `polarsense` | An iceberg that floats and rocks under the rider: a frozen mountain of stepped ridges with the mine dug into it, and an ice shore with no grip — run out in front of the adit into an apron of nearly flat ice | https://github.com/Shambels/polarSense |
+| `polarsense` | An iceberg that floats and rocks under the rider: a frozen mountain of stepped ridges with the mine dug into it, and an ice shore with no grip — run out all round into a rink of nearly flat ice, widest in front of the adit | https://github.com/Shambels/polarSense |
 | `arts-by-sandra` | An easel and canvas | https://artsbysandra.be/ |
 | `sqrubs` | A Scrabble board | — |
 | `memojo` | A ramp at the island's near edge, and a giant camera standing past its lip that flashes and prints — a blurred sighting, when it is the saucer | [Play](https://play.google.com/store/apps/details?id=eu.memojo.memojo) · [App Store](https://apps.apple.com/us/app/memojo/id6742910168) |
@@ -181,10 +181,12 @@ Breaking one is allowed. Doing it without saying so is not.
   The ring of ice from `ICE_IN` out is the **ice shore**, and on it the board
   has no grip: `glide` keeps the velocity, lets the slope (the shore's and
   the tilt's) pull it, and the input only turns the board — plus a faint
-  skate below 1.1 u/s so the ice is never a trap. In front of the adit the
-  shore is run out (`APRON`, `bergProfile`): half a radius of nearly flat ice
-  spliced in after the roll-off, the coast moved out with it, and the boat,
-  the spray and the sound told through `apronOut`. `berg.check.ts` holds it.
+  skate below 1.1 u/s so the ice is never a trap. The
+  shore is run out into a rink (`APRON`, `bergProfile`): nearly flat ice
+  spliced in after the roll-off, 1.4 radii of it in front of the adit and 0.4 of
+  that behind, the coast moved out with it and very nearly a circle off the
+  mountain's centre (`BERG_COAST`, for the water's colour and the swell); the
+  boat, the spray and the sound are told through `apronOut`. `berg.check.ts` holds it.
 - The character stays procedural — *was*, for both hulls. There are two
   exceptions now and the rule is the weaker for it. The **boat** is
   `src/models/pirate_ship.glb` since the ship, a generated galleon fitted into
