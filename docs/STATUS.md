@@ -8997,3 +8997,67 @@ app ever sees the path). Dutch is new — drafted by Claude, unreviewed.
       `/fr/work/tablo?read` → NL is `/nl/work/tablo?read`, still the page, and
       a case study the world opened keeps its way back to it. Checked in
       Chrome on a build: FR → NL → EN on Tablo's page stays the page.
+
+## An eighth project — RAG Lab, a cabinet that is searched
+
+Two chatbots over a fictional company's data (`Shambels/rag_lab`, public): a
+RAG over 393 documents and a text-to-SQL agent over three databases. Seb picked
+the filing cabinet for the island and the drawer and the highlighter for the
+plate, out of three of each.
+
+- [x] **The page** (`rag-lab.{en,fr,nl}.mdx`). A case study, since the source
+      is public. Written by Claude, English first; every figure is from the
+      repository's `RAPPORT.md`, `RAPPORT_T2SQL.md` or `ROADMAP.md`. It says the
+      company and the first 158 questions are course material, and which scores
+      are flattering and why.
+- [x] **Its place**: `order: 8`, `pos: [100, -8]`, `radius: 9`, its own wider
+      flat top (`PROFILES.rag`).
+- [x] **The island** (`src/rag.ts`, `tools/rag.py`). Ten cabinets, each 26 cm
+      taller than the last, three drawers of each the search's. The question is
+      asked 3.5 m before the radius: thirty slide out in 0.85 s, twenty go home,
+      it is over in 2.05 s. The ten left are one a column, bottom row to top: a
+      step of 26 cm is ridden, one a row higher (72 cm) has to be jumped, two or
+      three times a climb. Each one stood on lights its label and rings a note
+      higher; the tenth lights the lamp. Back on the grass, or back from the
+      sea, it is another question. Every fourth has no answer: all thirty go
+      home and the lamp goes red. The drawers under the thirty, sealed red, are
+      the drafts and archives the search may not see.
+- [x] **A floor with an underneath.** See CLAUDE.md. The saucer hovers over
+      whatever is out and cites it too; the boat sees the search from its
+      mooring; reduced motion has the staircase simply there.
+- [x] **The sound**: a steel drawer on its runners (a fifth of them are heard),
+      a pentatonic bell per step, and paper being leafed through as its voice.
+- [x] **The plate** (`Drawer.tsx`, `tools/rag_plate.py`). Four of the
+      project's own test questions, with the real lines that answer three of
+      them; the pages stay in French because the documents are. It asks the
+      first itself when it comes on stage.
+- [x] **The stage** (`Recall.tsx`), CSS only, and **the signature**
+      (`rag-lab.svg`): the staircase of question 0.
+
+### Verified, on a throwaway install in Claude's container
+
+- [x] `tsc -b`, all the checks, `oxlint` (only fast-refresh notes on
+      `Drawer.tsx`'s exports), `npm run build`
+- [x] `rag.check.ts`: 300 staircases walked; a board with the world's gravity and
+      jump reaches the lamp on every one tried, and does not without jumping;
+      a drawer overhead is not a floor; every sliding vertex in the cell the
+      shader looks for it in; the plate's camera to 0.000 px of Blender's
+- [x] Rendered headless (swiftshader, WebGL2): the search from the grass, the
+      climb to the lit lamp by the real flight controller with a scripted
+      rider, a refusal, and the saucer over the same staircase
+- [x] The plate and the stage in Chrome, EN, FR and NL, on a phone's width,
+      under reduced motion and with no script
+- [x] Cost: `rag.glb` 11.5k triangles, 111 kB gz; the world 2.67 MB of 3; the
+      canvas chunk 483 kB gz of 600; the plate's three layers 58 kB
+
+### Open, and Seb's
+
+- **The feel, on hardware**: whether a climb at cruise is too quick to read (two
+  seconds, end to end), the 72 cm jumps, being stopped by a drawer, and the
+  lamp's brightness. `DRAWER.rise`, `REACH` and `ASK` are the levers.
+- **The sound**, which nobody has heard: the drawers against the sea, the bell.
+- **The prose**, the stage's cards and the plate's answers, in all three
+  languages: drafted, not his. The page and the plate say what came from a
+  course and that an AI assistant wrote the newer test set.
+- The repository's last commit tracks `data/`, the converted text of the course
+  corpus, which its own notes decided to keep out; the page links there.

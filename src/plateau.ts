@@ -16,6 +16,7 @@
  */
 
 import { keyDeck } from './pianow.ts'
+import { ragDeck } from './rag.ts'
 
 /**
  * Height of every island plateau above the water, and the Y every landmark's
@@ -54,6 +55,8 @@ export const PROFILES: Record<string, [number, number][] | undefined> = {
   // Pianow's keys are twelve metres across and want level ground past both
   // ends of them, with room to ride on and off the keyboard's ends.
   keys: [[0, 0], [0.68, 0], [0.77, -0.12], [0.84, -0.3], [0.9, -0.55], [0.97, -1.6], [1, -3.2]],
+  // RAG Lab's cabinets are fifteen, and he comes at the stairs from one end.
+  rag: [[0, 0], [0.72, 0], [0.8, -0.12], [0.86, -0.3], [0.9, -0.55], [0.97, -1.6], [1, -3.2]],
 }
 export const profileOf = (shape: string) => PROFILES[shape] ?? PROFILE
 
@@ -173,10 +176,12 @@ function along(r: Ramp, lx: number, lz: number): number {
 }
 
 /** The deck's lift at a landmark-local XZ, or zero off it — the Scrabble
- *  board's plinth, the ramp's run, or Pianow's keys. */
+ *  board's plinth, the ramp's run, Pianow's keys, or RAG Lab's drawers. */
 export function deckAt(shape: string, lx: number, lz: number): number {
   // Pianow's keys, each at the height it is pressed to (`src/pianow.ts`).
   if (shape === 'keys') return keyDeck(lx, lz)
+  // RAG Lab's drawers, as far out as they are and as he could stand on them.
+  if (shape === 'rag') return ragDeck(lx, lz)
   const d = DECKS[shape]
   if (d) return Math.abs(lx) <= d.half && Math.abs(lz) <= d.half ? d.h : 0
   const r = RAMPS[shape]
@@ -438,10 +443,11 @@ export type Board = {
  *  landing on the rail. The machinery is identical — a one-shot the sound plays once at
  *  a level — and a second list beside this one would be the same list. */
 export type Hit = {
-  kind: 'tile' | 'wood' | 'metal' | 'ice' | 'shutter' | 'zap' | 'trip' | 'rail' | 'key'
+  kind: 'tile' | 'wood' | 'metal' | 'ice' | 'shutter' | 'zap' | 'trip' | 'rail' | 'key' | 'drawer' | 'cite'
   force: number
   /** For a `key`: which one of Pianow's (`KEYS` in `pianow.ts`), so the
-   *  sound can ring its string as well as the hammer. */
+   *  sound can ring its string as well as the hammer. For a `cite`: which of
+   *  RAG Lab's ten steps, so each is a note higher than the last. */
   note?: number
 }
 
@@ -624,6 +630,9 @@ export const WALLED: Record<string, { band: [number, number]; part?: string; kno
   ramp: { band: [0.02, 2.2], part: 'frame_tripod' },
   // Pianow's fallboard, behind the keys: the case is a floor everywhere else.
   keys: { band: [0.5, 1.05], part: 'panel_fallboard', knock: 'wood' },
+  // RAG Lab's cabinets. The drawers are not in it: they move, and `blocked`
+  // in `rag.ts` is what they do to a board.
+  rag: { band: [0.02, 5], part: 'frame_ragcase', knock: 'metal' },
 }
 
 /** The XZ of every vertex in a height band, appended to `into`. `pos` is a

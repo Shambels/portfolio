@@ -1333,8 +1333,8 @@ main:has(.atlas) {
 
 /* Tablo: the survey (`Survey.tsx`). The same box over the plate as the
    atelier's, one card at a time; under it, the sheet filling in. Pianow's
-   score (`Score.tsx`) shares the cards. */
-:is(.survey, .score) .slot {
+   score (`Score.tsx`) and RAG Lab's question (`Recall.tsx`) share the cards. */
+:is(.survey, .score, .recall) .slot {
   flex: none;
   display: grid;
   height: 5.8rem;
@@ -1342,7 +1342,7 @@ main:has(.atlas) {
   margin-inline: auto;
 }
 
-:is(.survey, .score) .card {
+:is(.survey, .score, .recall) .card {
   grid-area: 1 / 1;
   align-self: start;
   padding: 0.6rem 0.8rem;
@@ -1354,15 +1354,15 @@ main:has(.atlas) {
   opacity: 0;
 }
 
-:is(.survey, .score) .card.end {
+:is(.survey, .score, .recall) .card.end {
   opacity: 1;
 }
 
-:is(.survey, .score) .card p {
+:is(.survey, .score, .recall) .card p {
   margin: 0;
 }
 
-:is(.survey, .score) .card .sub {
+:is(.survey, .score, .recall) .card .sub {
   font: 400 0.72rem/1.5 var(--mono);
   color: var(--paper-dim);
 }
@@ -1727,6 +1727,190 @@ main:has(.atlas) {
       animation: sv-in linear both;
       animation-timeline: --s6;
       animation-range: cover 30% cover 36%;
+    }
+  }
+}
+
+/*
+  RAG Lab: the recall (`Recall.tsx`) — one question asked of the index's
+  drawer. Drawn in its last act: March's page out with its line highlighted,
+  ten folders up and numbered, the four cards written on.
+*/
+.recall .drawer {
+  overflow: visible;
+}
+
+.recall .f.kept {
+  transform: translateY(var(--up));
+}
+
+.recall .f.kept {
+  filter: drop-shadow(0 -1px 0 #2a1c08) brightness(1.06) saturate(1.25);
+}
+
+.recall .plate > .drawer .folders text {
+  opacity: 1;
+}
+
+.recall .paper {
+  fill: #f4efe2;
+  filter: drop-shadow(0 14px 22px #0009);
+}
+
+.recall .metal {
+  fill: #b9c0c4;
+  filter: drop-shadow(0 14px 22px #0009);
+}
+
+.recall .leaf rect:not([class]) {
+  fill: #22302b;
+}
+
+.recall .b {
+  font-weight: 700;
+}
+
+.recall .dim {
+  opacity: 0.7;
+}
+
+.recall .mark {
+  fill: #ffd34d;
+  transform-box: fill-box;
+  transform-origin: left;
+}
+
+.recall .rank circle {
+  fill: #2f7d5f;
+}
+
+.recall .rank.bad circle {
+  fill: #d8402c;
+}
+
+.recall .rank text {
+  fill: #fff;
+}
+
+.recall .strike {
+  stroke: #d8402c;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+.recall :is(.duo, .photo, .slip, .december, .step4) {
+  opacity: 0;
+}
+
+@keyframes rl-up {
+  from { transform: none; }
+}
+
+@keyframes rl-bob {
+  0%, 100% { transform: none; }
+  30%, 62% { transform: translateY(var(--up)); }
+}
+
+@keyframes rl-pen {
+  from { transform: scaleX(0); }
+}
+
+@keyframes rl-out {
+  from { opacity: 0; transform: translateY(190px) scale(0.6); }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .recall .leaf,
+    .recall .slip {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+    }
+
+    .recall .card.ask {
+      animation: dr-up linear both, dr-down linear both;
+      animation-timeline: scroll(root), --s1;
+      animation-range: 0.3rem 5rem, cover 30% cover 36%;
+      animation-composition: add;
+    }
+    .recall .card.both { animation: dr-up linear both, dr-down linear both; animation-timeline: --s1, --s2; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .recall .card.ten { animation: dr-up linear both, dr-down linear both; animation-timeline: --s2, --s3; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .recall .card.read { animation: dr-up linear both, dr-down linear both; animation-timeline: --s3, --s4; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .recall .card.no { animation: dr-up linear both, dr-down linear both; animation-timeline: --s4, --s5; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .recall .card.cost { animation: dr-up linear both, dr-down linear both; animation-timeline: --s5, --s6; animation-range: cover 36% cover 42%, cover 30% cover 36%; animation-composition: add; }
+    .recall .card.end {
+      animation: sv-in linear both;
+      animation-timeline: --s6;
+      animation-range: cover 30% cover 36%;
+    }
+
+    /* Each thing that is out for one act and gone by the next. */
+    .recall .duo { animation: dr-up linear both, dr-down linear both; animation-timeline: --s1, --s2; animation-range: cover 36% cover 46%, cover 24% cover 34%; animation-composition: add; }
+    .recall .photo { animation: dr-up linear both, dr-down linear both; animation-timeline: --s3, --s4; animation-range: cover 36% cover 46%, cover 24% cover 34%; animation-composition: add; }
+    .recall .slip { animation: dr-up linear both, dr-down linear both; animation-timeline: --s4, --s5; animation-range: cover 32% cover 40%, cover 22% cover 30%; animation-composition: add; }
+    .recall .december { animation: dr-up linear both, dr-down linear both; animation-timeline: --s5, --s5; animation-range: cover 30% cover 37%, cover 52% cover 56%; animation-composition: add; }
+    .recall .step4 { animation: dr-up linear both, dr-down linear both; animation-timeline: --s5, --s5; animation-range: cover 34% cover 37%, cover 48% cover 50%; animation-composition: add; }
+
+    /* Thirty up, twenty down, the ten numbered. */
+    .recall .f:not(.old, .kept) {
+      animation: rl-bob linear both;
+      animation-timeline: --s2;
+      animation-range: cover calc(32% + var(--n) * 0.3%) cover calc(52% + var(--n) * 0.3%);
+    }
+
+    .recall .f.kept {
+      animation: rl-up ease-out both;
+      animation-timeline: --s2;
+      animation-range: cover calc(32% + var(--n) * 0.3%) cover calc(38% + var(--n) * 0.3%);
+    }
+
+    .recall .plate > .drawer .folders text {
+      animation: sv-in linear both;
+      animation-timeline: --s2;
+      animation-range: cover calc(54% + var(--r) * 0.6%) cover calc(56% + var(--r) * 0.6%);
+    }
+
+    .recall .photo .mark {
+      animation: rl-pen ease-in-out both;
+      animation-timeline: --s3;
+      animation-range: cover 46% cover 54%;
+    }
+
+    .recall .ask.found {
+      animation: sv-in linear both;
+      animation-timeline: --s3;
+      animation-range: cover 50% cover 56%;
+    }
+
+    .recall .strike {
+      animation: pn-draw ease-in-out both;
+      animation-timeline: --s4;
+      animation-range: cover calc(42% + var(--i) * 5%) cover calc(46% + var(--i) * 5%);
+    }
+
+    .recall .march {
+      animation: rl-out ease-out both;
+      animation-timeline: --s5;
+      animation-range: cover 47% cover 56%;
+    }
+
+    .recall .march .mark {
+      animation: rl-pen ease-in-out both;
+      animation-timeline: --s5;
+      animation-range: cover 57% cover 64%;
+    }
+
+    .recall .step40 {
+      animation: sv-in linear both;
+      animation-timeline: --s5;
+      animation-range: cover 52% cover 56%;
+    }
+
+    .recall .ask.score {
+      animation: sv-in linear both;
+      animation-timeline: --s6;
+      animation-range: cover 34% cover 42%;
     }
   }
 }
@@ -4148,6 +4332,48 @@ main {
   width: 100%;
   height: 100%;
   touch-action: manipulation;
+}
+
+/* RAG Lab's plate: the drawer and what is found in it (`Drawer.tsx`), on a
+   canvas, and the same drawer as SVG where there is none. */
+.drawer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+
+.drawer text {
+  fill: #22302b;
+  font-family: system-ui, sans-serif;
+}
+
+.drawer .ask {
+  font-weight: 600;
+}
+
+.drawer .folders text {
+  font-weight: 700;
+}
+
+/* At rest in the drawer on the index; the stage stands them up. */
+.plate > .drawer .folders text {
+  opacity: 0;
+}
+
+/* Cut to its cell of the sprite; and the folder's own shade and edge, which
+   the canvas paints into its sprites. */
+.drawer .f svg {
+  overflow: hidden;
+}
+
+.drawer .f {
+  filter: drop-shadow(0 -1px 0 #2a1c08) brightness(0.82);
+}
+
+.drawer .f.old {
+  filter: drop-shadow(0 -1px 0 #2a1c08) brightness(0.5);
 }
 
 /* Tablo's plate: the board and the sheet under it (`Switchboard.tsx`). */

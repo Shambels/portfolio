@@ -1,0 +1,135 @@
+---
+title: RAG Lab
+slug: rag-lab
+summary: Een chatbot voor bedrijfsgegevens. Hij antwoordt op basis van 393 documenten en vermeldt zijn bronnen, of schrijft de SQL om drie databases te bevragen. Hij draait op lokale modellen, op één GPU, en elke wijziging werd gemeten.
+---
+
+## Het probleem
+
+"Hoe staat het met de terugroepactie van de Aéris 12?" Het antwoord staat op de
+gedeelde schijf, en zelfs meer dan één keer. De verslagen van december beschrijven
+de start: 214 warmtepompen, een slechte partij kleppen. Die van maart beschrijven
+het einde: 211 hersteld, drie nooit teruggevonden. Voor een zoekmachine lijken het
+allemaal goede antwoorden, en die van december nog het meest, omdat er het meeste
+in staat.
+
+Dat is het moeilijke aan RAG, retrieval-augmented generation: eerst in de
+documenten zoeken, en dan een taalmodel laten antwoorden op basis van wat er
+gevonden is. Een demo kost een namiddag. Weten of de antwoorden kloppen, kost de
+rest van het project.
+
+RAG Lab beantwoordt vragen voor Calorvia, een Belgische fabrikant van warmtepompen
+die niet bestaat. De ene helft leest de gedeelde schijf: 393 bestanden in het
+Frans, Nederlands en Engels, van Word-documenten en rekenbladen tot scans en
+gefotografeerde leveringsbonnen. De andere helft beantwoordt het financiële team
+door SQL te schrijven op drie databases: het ERP, de boekhouding en de
+loonadministratie. Eén chat geeft toegang tot allebei.
+
+Het bedrijf, de gegevens en de eerste 158 testvragen komen uit een cursus, net als
+de opdracht voor de twee chatbots. De toegang per rol, de ene chat, de monitoring
+en de latere verbeterrondes gaan verder dan dat.
+
+## Wat ik koos
+
+**Lokale modellen op één kaart van 24 GB.** Qwen3.8-27B schrijft de antwoorden, met
+daarnaast een klein model om te zoeken en een ander om te rangschikken. Geen enkele
+vraag en geen enkel document verlaat de machine.
+
+**Een antwoord moet zijn bron tonen.** Er wordt gezocht op betekenis en op
+trefwoord, en dertig passages blijven over. Een rangschikkingsmodel legt elke
+passage naast de vraag en houdt er tien. Het taalmodel krijgt die tien, plus
+hoogstens twee andere uit dezelfde documenten, en vermeldt bij elk feit de passage
+waar het vandaan komt. Staat het antwoord er niet in, dan schrijft het "Je ne sais
+pas" en stopt het.
+
+**Eén wijziging tegelijk.** Een experiment is een klein configuratiebestand dat in
+één instelling verschilt van het vorige. Het script weigert te starten met code die
+niet gecommit is, dus hoort elke score bij een commit. Ik ontwikkelde op 127 vragen
+en hield er 31 apart, om één keer te gebruiken. Het beoordelen gebeurt door een
+model uit een andere familie dan het model dat schrijft, want een model dat zijn
+eigen antwoorden beoordeelt, is mild.
+
+**De veiligheid van de databases zit in de code.** Het model heeft nooit een
+verbinding. Eén server heeft die wel, met een account dat alleen kan lezen. Die
+ontleedt elke query, aanvaardt enkel één leesopdracht, voert ze uit in een
+transactie die alleen leest en schrijft ze eerst in een logboek. Lonen komen er
+alleen geaggregeerd uit, over minstens vijf personen. De lijst met query's onder
+elk antwoord wordt door code geschreven en toont dus wat er echt gedraaid heeft.
+
+## Wat de score deed stijgen
+
+Lezen wat onleesbaar was. Zesenzestig afbeeldingen, gescande pagina's en grafieken
+waren onzichtbaar voor de zoekfunctie. Een visiemodel schreef ze één keer uit, in
+ongeveer zes minuten. Het aandeel bewijs in de eerste vijf passages ging van 78 %
+naar 93 %, en de juistheid op vragen over afbeeldingen en scans van bijna nul naar
+0,82 op 1.
+
+Daarna één regel tekst. Elke passage begint nu met het type, de datum, de naam en
+de map van haar document. Een alinea uit het midden van een verslag hangt zo niet
+meer los van de vergadering waar ze bij hoort. Dat leverde tien punten op voor
+dezelfde maat.
+
+Aan de kant van de databases waren het definities. Ik heb 28 bedrijfstermen met de
+hand gecertificeerd, met de valkuilen die kolomnamen verbergen: creditnota's staan
+bijvoorbeeld als positieve bedragen opgeslagen. Het aantal juiste antwoorden
+veranderde nauwelijks. Foute antwoorden die met zekerheid werden gegeven, daalden
+van vier naar één, op 33.
+
+## Wat ik verwierp
+
+Het meeste van wat ik probeerde. Het waren redelijke ideeën, en ze scoorden
+allemaal even goed of slechter:
+
+- **Filteren op de datum in de vraag.** De datum waar een vraag over gaat, is niet
+  de datum waarop de bron geschreven werd. De phishingtest van mei staat in het
+  rapport van juli.
+- **Het model zeggen dat de laatste beslissing geldt.** Dat hielp sommige vragen
+  over beslissingen en maakte de vragen over afbeeldingen slechter.
+- **Een kaart van 363 personen, sites en producten**, uit de documenten gehaald om
+  de zoekopdracht te sturen. Ze kostte het model 42 minuten rekentijd, en de
+  antwoorden werden slechter.
+- **Een groter visiemodel.** Het las meer van elke pagina en minder van de
+  indeling. Het schreef een organigram rij per rij over, en mensen raakten hun
+  leidinggevende kwijt.
+
+Een regel die één vraag moet oplossen, wordt door alle andere betaald. Dat weet ik
+alleen omdat de andere 126 telkens opnieuw gedraaid werden.
+
+## Wat het kostte
+
+De vraag over de terugroepactie was fout bij de eerste evaluatie, in stap 4, en
+bleef fout tot stap 40. De verslagen van maart werden wel gevonden, maar kwamen op
+de negende plaats, na die van december. Recentere passages naar boven halen bracht
+de verkeerde alinea van het juiste verslag mee. Wat wel werkte, was eenvoudiger:
+als een document behouden blijft, ook naar zijn andere passages kijken, te beginnen
+met het recentste document.
+
+Het model dat beoordeelt is traag, zo'n twintig seconden per vraag, en het maakt
+fouten. Toen ik vijf van zijn eerste opmerkingen naging dat een antwoord niet door
+de bronnen gedekt was, bleken er vier onterecht. Die score is sindsdien gedaald
+naarmate de antwoorden langer werden. Een deel van de daling ligt aan de
+beoordelaar en een deel is echt, en ik heb die twee niet uit elkaar gehaald.
+
+En de documentenchatbot kon gekaapt worden. Een aanvalstool liet hem 49 keer op 512
+een opgelegde zin herhalen. De prompt dekt dat geval nu, en code vervangt elk
+antwoord zonder bron door "Je ne sais pas".
+
+## Het resultaat
+
+Op de 31 vragen die apart gehouden waren, één keer gebruikt, haalt de
+documentenkant 0,82 voor juistheid, tegenover 0,78 op een steekproef van de
+ontwikkelvragen. Dat is het zuiverste cijfer op deze pagina, en het beschrijft een
+eerdere versie. De huidige haalt 0,93 op de ontwikkelvragen en 0,90 op 35 nieuwere
+vragen. Beide zijn geflatteerd: op de eerste heb ik afgesteld, en de tweede werden
+geschreven door de AI-assistent waarmee ik dit gebouwd heb, en die ook bij het
+afstellen hielp.
+
+De databasekant had 29 van de 32 vragen juist op een eigen verzegelde set, met één
+fout antwoord dat met zekerheid werd gegeven, en weigerde elk kwaadwillig verzoek.
+Voor wie de vragen schreef, geldt hetzelfde voorbehoud. Voor de toegang per rol
+plaatste ik gemarkeerde rijen en documenten en vroeg ik ernaar als elk van de 13
+rollen: 1.192 controles, geen lek. Dat is mijn eigen test, geen externe audit.
+
+Er is geen publieke demo, want daar is de GPU voor nodig. De repository bevat de
+code, de configuraties, twee rapporten en een logboek van alle beslissingen, ook
+die nergens toe leidden.

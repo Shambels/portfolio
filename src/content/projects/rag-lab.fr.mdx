@@ -1,0 +1,137 @@
+---
+title: RAG Lab
+slug: rag-lab
+summary: Un chatbot pour les données d'une entreprise. Il répond à partir de 393 documents en citant ses sources, ou écrit le SQL pour interroger trois bases de données. Il tourne sur des modèles locaux, avec un seul GPU, et chaque changement a été mesuré.
+---
+
+## Le problème
+
+« Où en est le rappel des Aéris 12 ? » Le disque partagé contient la réponse, et
+même plusieurs. Les PV de décembre décrivent le lancement : 214 pompes à chaleur,
+un lot de vannes défectueux. Ceux de mars décrivent la fin : 211 réparées, trois
+jamais retrouvées. Pour un moteur de recherche, tous ressemblent à de bonnes
+réponses, et ceux de décembre encore plus, parce qu'ils en disent le plus.
+
+C'est la partie difficile du RAG, la génération augmentée par la recherche : on
+cherche d'abord dans les documents, puis un modèle de langage répond à partir de
+ce que la recherche a trouvé. Une démo prend un après-midi. Savoir si ses
+réponses sont justes prend le reste du projet.
+
+RAG Lab répond aux questions de Calorvia, un fabricant belge de pompes à chaleur
+qui n'existe pas. Une moitié lit son disque partagé : 393 fichiers en français,
+en néerlandais et en anglais, des documents Word et des classeurs jusqu'aux scans
+et aux bons de livraison photographiés. L'autre moitié répond à l'équipe
+financière en écrivant du SQL sur trois bases de données : l'ERP, la comptabilité
+et la paie. Un seul chat donne accès aux deux.
+
+L'entreprise, ses données et les 158 premières questions de test viennent d'un
+cours, tout comme l'énoncé des deux chatbots. Les accès par rôle, le chat unique,
+le monitoring et les séries d'améliorations suivantes vont au-delà.
+
+## Ce que j'ai choisi
+
+**Des modèles locaux, sur une seule carte de 24 Go.** Qwen3.8-27B rédige les
+réponses, avec à côté un petit modèle pour la recherche et un autre pour le
+classement. Aucune question et aucun document ne quitte la machine.
+
+**Une réponse doit montrer sa source.** La recherche se fait par le sens et par
+mots-clés, et garde trente passages. Un modèle de classement compare chacun à la
+question et en garde dix. Le modèle de langage reçoit ceux-là, plus deux autres
+au maximum tirés des mêmes documents, et cite le passage d'où vient chaque
+information. Si les passages ne contiennent pas la réponse, il écrit « Je ne sais
+pas » et s'arrête.
+
+**Un changement à la fois.** Une expérience est un petit fichier de configuration
+qui diffère de son parent par un seul réglage. Le lanceur refuse de démarrer sur
+du code non commité : chaque score correspond donc à un commit. J'ai développé
+sur 127 questions et mis 31 autres de côté, à n'utiliser qu'une fois. La notation
+est faite par un modèle d'une autre famille que celui qui rédige, parce qu'un
+modèle qui note ses propres réponses est indulgent.
+
+**La sécurité des bases dans le code.** Le modèle n'a jamais de connexion. Un
+seul serveur en a une, avec un compte en lecture seule. Il analyse chaque requête,
+n'accepte qu'une lecture, l'exécute dans une transaction en lecture seule et
+l'inscrit d'abord dans un journal. Les salaires ne sortent qu'agrégés sur au moins
+cinq personnes. La liste des requêtes sous chaque réponse est écrite par le code :
+elle montre donc ce qui a vraiment tourné.
+
+## Ce qui a fait monter le score
+
+Lire ce qui était illisible. Soixante-six images, pages scannées et graphiques
+étaient invisibles pour la recherche. Un modèle de vision les a transcrits une
+fois, en six minutes environ. La part des preuves retrouvées dans les cinq
+premiers passages est passée de 78 % à 93 %, et l'exactitude sur les questions
+d'images et de scans de presque zéro à 0,82 sur 1.
+
+Ensuite, une ligne de texte. Chaque passage commence maintenant par le type, la
+date, le nom et le dossier de son document. Un paragraphe découpé au milieu d'un
+PV n'est plus coupé de la réunion d'où il vient. Cela a valu dix points sur la
+même mesure.
+
+Côté bases de données, ce sont les définitions. J'ai certifié 28 termes métier à
+la main, avec les pièges que les noms de colonnes cachent : les notes de crédit,
+par exemple, sont stockées en montants positifs. Le nombre de bonnes réponses a
+à peine bougé. Les réponses fausses mais affirmées sont passées de quatre à une,
+sur 33.
+
+## Ce que j'ai écarté
+
+La plupart de ce que j'ai essayé. C'étaient des idées raisonnables, et toutes ont
+obtenu un score égal ou moins bon :
+
+- **Filtrer selon la date de la question.** La date dont parle une question n'est
+  pas celle où sa source a été écrite. Le test de phishing de mai est dans le
+  rapport de juillet.
+- **Dire au modèle que la dernière décision l'emporte.** Cela a aidé certaines
+  questions sur les décisions et cassé celles sur les images.
+- **Une carte de 363 personnes, sites et produits**, construite à partir des
+  documents pour orienter la recherche. Elle a pris 42 minutes de calcul au
+  modèle, et les réponses ont été moins bonnes.
+- **Un plus gros modèle de vision.** Il lisait mieux le texte de chaque page et
+  moins bien sa mise en page. Il a recopié un organigramme ligne par ligne, et les
+  gens y ont perdu leur responsable.
+
+Une règle écrite pour corriger une question, ce sont toutes les autres qui la
+paient. Je ne le sais que parce que les 126 autres ont été relancées à chaque
+fois.
+
+## Ce que ça a coûté
+
+La question du rappel était fausse à la première évaluation, à l'étape 4, et
+l'est restée jusqu'à l'étape 40. Les PV de mars étaient bien trouvés, puis classés
+neuvièmes, derrière ceux de décembre. Faire remonter les passages récents a amené
+le mauvais paragraphe du bon PV. Ce qui a marché est plus simple : quand un
+document est retenu, regarder aussi ses autres passages, en commençant par le
+document le plus récent.
+
+Le modèle qui note est lent, une vingtaine de secondes par question, et il se
+trompe. Quand j'ai vérifié cinq de ses premiers reproches, selon lesquels une
+réponse n'était pas appuyée par ses sources, quatre étaient faux. Ce score a
+baissé depuis, à mesure que les réponses s'allongeaient. Une partie de la baisse
+vient du correcteur, une autre est réelle, et je n'ai pas séparé les deux.
+
+Et le chatbot documentaire pouvait être détourné. Un outil d'attaque lui a fait
+répéter une phrase imposée 49 fois sur 512. Le prompt couvre maintenant ce cas, et
+le code remplace toute réponse qui ne cite rien par « Je ne sais pas ».
+
+## Le résultat
+
+Sur les 31 questions mises de côté, utilisées une seule fois, la partie
+documentaire obtient 0,82 en exactitude, contre 0,78 sur un échantillon des
+questions de développement. C'est le chiffre le plus propre de cette page, et il
+décrit une version antérieure. La version actuelle obtient 0,93 sur les questions
+de développement et 0,90 sur 35 questions plus récentes. Les deux sont flatteurs :
+j'ai fait mes réglages sur les premières, et les secondes ont été écrites par
+l'assistant IA avec lequel j'ai construit ce projet, qui avait aussi participé aux
+réglages.
+
+La partie bases de données a répondu juste à 29 questions sur 32 sur son propre
+jeu scellé, avec une seule réponse fausse mais affirmée, et a refusé toutes les
+demandes malveillantes. La même réserve vaut pour l'auteur des questions. Pour les
+accès par rôle, j'ai glissé des lignes et des documents marqués, puis je les ai
+demandés sous chacun des 13 rôles : 1 192 vérifications, aucune fuite. C'est mon
+propre test, pas un audit externe.
+
+Il n'y a pas de démo publique, parce qu'il faut le GPU. Le dépôt contient le code,
+les configurations, deux rapports et le journal de toutes les décisions, y compris
+celles qui n'ont mené nulle part.

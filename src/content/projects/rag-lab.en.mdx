@@ -1,0 +1,133 @@
+---
+title: RAG Lab
+slug: rag-lab
+year: 2026
+stack: [Python, Qdrant, PostgreSQL, vLLM, llama.cpp, Docling, LangGraph, MCP, FastAPI, Streamlit]
+repo: https://github.com/Shambels/rag_lab
+summary: A chatbot for company data. It answers from 393 documents and cites them, or writes the SQL to query three databases. It runs on local models, on one GPU, and every change to it was measured.
+landmark: rag
+order: 8
+pos: [100, -8]
+size: [15.6, 5.4, 4.8]
+radius: 9
+mapScale: 0.45
+waypoint: [93.2, -7.4]
+---
+
+## The problem
+
+"How is the Aéris 12 recall going?" The shared drive has the answer, several
+times over. The December minutes describe the launch: 214 heat pumps, a faulty
+batch of valves. The March minutes describe the end: 211 repaired, three never
+found. To a search engine they all look like good answers, and the December ones
+look best, because they say the most.
+
+That is the hard part of RAG, retrieval-augmented generation: search the
+documents first, then have a language model answer from what the search found. A
+demo takes an afternoon. Knowing whether its answers are right takes the rest of
+the project.
+
+RAG Lab answers questions for Calorvia, a Belgian heat-pump maker that does not
+exist. One half reads its shared drive: 393 files in French, Dutch and English,
+from Word documents and spreadsheets to scans and photographed delivery notes.
+The other half answers the finance team by writing SQL against three databases:
+the ERP, the accounts and the payroll. One chat sits in front of both.
+
+The company, its data and the first 158 test questions come from a course, and
+so does the brief for the two chatbots. Access by role, the single chat,
+monitoring and the later rounds of improvement go beyond it.
+
+## What I chose
+
+**Local models on one 24 GB card.** Qwen3.8-27B writes the answers, with a small
+model for search and another for ranking beside it. No question and no document
+leaves the machine.
+
+**An answer has to show its source.** The search runs by meaning and by keyword,
+and keeps thirty passages. A ranking model reads each one against the question
+and keeps ten. The language model sees those, plus up to two more from the same
+documents, and cites the passage behind each fact. If the passages hold no
+answer, it says "Je ne sais pas" and stops.
+
+**One change at a time.** An experiment is a small config file that differs from
+its parent by one setting. The runner refuses to start on uncommitted code, so
+every score belongs to a commit. I developed on 127 questions and kept 31 aside,
+to be run once. The grading is done by a model from another family than the one
+that writes, because a model marking its own answers is lenient.
+
+**Database safety in code.** The model never holds a connection. One server
+does, through a read-only account. It parses each query, accepts a single read,
+runs it in a read-only transaction and logs it first. Salaries only come out
+aggregated over at least five people. The list of queries under each answer is
+written by code, so it shows what really ran.
+
+## What moved the score
+
+Reading what could not be read. Sixty-six images, scanned pages and charts were
+invisible to the search. A vision model transcribed them once, in about six
+minutes. The share of evidence found in the top five passages went from 78 % to
+93 %, and correctness on image and scan questions from almost zero to 0.82 out
+of 1.
+
+Then one line of text. Each passage now starts with its document's type, date,
+name and folder. A paragraph cut out of the middle of some minutes no longer
+floats free of the meeting it came from. That was worth ten points of the same
+measure.
+
+On the database side it was definitions. I certified 28 business terms by hand,
+with the traps that column names hide: credit notes, for instance, are stored as
+positive amounts. The number of right answers barely moved. Confident wrong ones
+fell from four to one, out of 33.
+
+## What I rejected
+
+Most of what I tried. These were all reasonable ideas, and all of them scored the
+same or worse:
+
+- **Filtering by the date in the question.** The date a question is about is not
+  the date its source was written. The May phishing test is in the July report.
+- **Telling the model that the latest decision wins.** It helped some decision
+  questions and broke the ones about images.
+- **A map of 363 people, sites and products** built from the documents to steer
+  the search. It took 42 minutes of model time, and the answers got worse.
+- **A bigger vision model.** It read more of each page and less of its layout. It
+  listed an org chart row by row, and people lost their managers.
+
+A rule written to fix one question is paid for by all the others. I only know
+that because the other 126 were run again each time.
+
+## What it cost
+
+The recall question was wrong in the first evaluation, at step 4, and stayed
+wrong until step 40. The March minutes were being found, then ranked ninth,
+behind December. Pushing newer passages up brought in the wrong paragraph of the
+right minutes. What worked was simpler: once a document is kept, look at its
+other passages too, newest document first.
+
+The grader is slow, about twenty seconds a question, and it makes mistakes. When
+I checked five of its early complaints that an answer was not supported by its
+sources, four were wrong. That score has since fallen as the answers got longer.
+Part of the drop is the grader and part is real, and I have not separated the two.
+
+And the document chatbot could be hijacked. An attack tool got it to repeat a
+planted sentence 49 times out of 512. The prompt now covers that case, and code
+replaces any answer that cites nothing with "Je ne sais pas".
+
+## The outcome
+
+On the 31 questions kept aside, run once, the document side scored 0.82 for
+correctness, against 0.78 on a sample of the development questions. That is the
+cleanest number here, and it describes an earlier version. The current one scores
+0.93 on the development questions and 0.90 on 35 newer ones. Both are flattering:
+I tuned against the first set, and the second was written by the AI assistant I
+built this with, which had also helped with the tuning.
+
+The database side got 29 of 32 right on its own sealed set, with one confident
+wrong answer, and refused every malicious request. The same caveat applies to who
+wrote the questions. For access by role, I planted marked rows and documents and
+asked for them as each of 13 roles: 1,192 checks, no leak. That is my own test,
+not an outside audit.
+
+There is no public demo, because it needs the GPU. The repository has the code,
+the configurations, two reports and a log of every decision, including the ones
+that led nowhere.

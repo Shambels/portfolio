@@ -236,6 +236,26 @@ const VOICES: Record<string, (ctx: AudioContext, noise: AudioNode, out: AudioNod
     return { pulse: (t) => strike(env.gain, t, 0.6, 1.9, 0.55), period: 2.4 }
   },
 
+  // Somebody going through a file: five or six cards under a thumb, then a
+  // pause to read. Paper is a short bright hiss with no body to it, and each
+  // is a little lower than the last as the stack gets thinner.
+  rag(ctx, noise, out) {
+    const bp = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2600, Q: 1.6 })
+    const env = new GainNode(ctx, { gain: 0 })
+    noise.connect(bp)
+    bp.connect(env)
+    env.connect(out)
+    return {
+      pulse: (t) => {
+        for (let i = 0; i < 6; i++) {
+          bp.frequency.setValueAtTime(3000 - i * 220, t + i * 0.085)
+          strike(env.gain, t + i * 0.085, 0.004, 0.06, 0.8 - i * 0.07)
+        }
+      },
+      period: 2.9,
+    }
+  },
+
   // Pianow's metronome, ticking at a hundred to the minute with the first of
   // every four higher, the way the app counts a bar in. Not a tune: the keys
   // are the visitor's to play, and anything melodic here would be playing
@@ -289,9 +309,44 @@ const VOICES: Record<string, (ctx: AudioContext, noise: AudioNode, out: AudioNod
  *   in a tenth of a second over a crackle, which is what coming apart sounds
  *   like in every film that ever had a saucer in it.
  */
-type Knock = (t: number, force: number) => void
+type Knock = (t: number, force: number, note?: number) => void
 
 const KNOCKS: Record<Hit['kind'], (ctx: AudioContext, noise: AudioNode, out: AudioNode) => Knock> = {
+  // A steel drawer on its runners: a rumble that rolls for a third of a
+  // second, and the stop at the end of it.
+  drawer(ctx, noise, out) {
+    const run = new GainNode(ctx, { gain: 0 })
+    noise.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 480, Q: 1.1 })).connect(run)
+    run.connect(out)
+    const stop = new GainNode(ctx, { gain: 0 })
+    const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 700, Q: 2 })
+    osc(ctx, 'square', 118).connect(lp)
+    lp.connect(stop)
+    stop.connect(out)
+    return (t, force) => {
+      strike(run.gain, t, 0.09, 0.2, 0.2 + 0.5 * force)
+      strike(stop.gain, t + 0.28, 0.001, 0.06, 0.15 + 0.35 * force)
+    }
+  },
+  // One of RAG Lab's ten stood on: a small bell, each step a note higher up a
+  // pentatonic, so a staircase climbed is a run that arrives somewhere.
+  cite(ctx, _noise, out) {
+    const env = new GainNode(ctx, { gain: 0 })
+    const tone = osc(ctx, 'sine', 523)
+    const over = osc(ctx, 'sine', 1046)
+    const soft = new GainNode(ctx, { gain: 0.25 })
+    tone.connect(env)
+    over.connect(soft)
+    soft.connect(env)
+    env.connect(out)
+    const PENTA = [0, 2, 4, 7, 9]
+    return (t, force, note = 0) => {
+      const hz = 392 * 2 ** ((PENTA[note % 5]! + 12 * Math.floor(note / 5)) / 12)
+      tone.frequency.setValueAtTime(hz, t)
+      over.frequency.setValueAtTime(hz * 2.76, t)
+      strike(env.gain, t, 0.003, 0.35 + 0.9 * force, 0.2 + 0.3 * force)
+    }
+  },
   tile(ctx, noise, out) {
     const bp = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1250, Q: 6 })
     const env = new GainNode(ctx, { gain: 0 })
@@ -618,7 +673,7 @@ export function Sound({ on }: { on: boolean }) {
 
     for (let i = 0; i < HITS.length; i++) {
       const h = HITS[i]!
-      r.knocks[h.kind](t + i * KNOCK_GAP, h.force)
+      r.knocks[h.kind](t + i * KNOCK_GAP, h.force, h.note)
       if (h.kind === 'key' && h.note !== undefined) r.strings[h.note]?.strike(t + i * KNOCK_GAP, h.force)
     }
 

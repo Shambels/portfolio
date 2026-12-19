@@ -33,7 +33,7 @@ export function Ink({ children }: { children: ReactNode }) {
     const found: THREE.Mesh[] = []
     group.current.traverse((o) => { if (inkable(o)) found.push(o) })
     for (const m of found) {
-      const edge = new THREE.Mesh(m.geometry, INK)
+      const edge = new THREE.Mesh(m.geometry, (m.material as THREE.Material).userData.ink as THREE.Material | undefined ?? INK)
       edge.userData.ink = true
       edge.raycast = () => {}
       m.userData.inked = true
