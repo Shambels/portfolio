@@ -329,6 +329,7 @@ Breaking one is allowed. Doing it without saying so is not.
 ```
 src/root.tsx            the HTML document — <html lang>, stylesheet, Scripts
 src/routes.ts           the route table
+src/Head.tsx            a page's title, description and share card
 src/routes/locale.tsx   :lang layout — validates the locale, chrome, hreflang
 src/Menu.tsx            the top chrome — a <details> in the top right of the
                         `.topbar` row: home, work, the three languages, and the
@@ -567,6 +568,10 @@ tools/plate.py          not a landmark and not Blender — the /work stage's pla
                         kept whole, with the painting cropped and its
                         underdrawing drawn from it, and for Memojo the prints'
                         photographs cut into an atlas (Pillow, numpy, scipy)
+tools/og.py             not a landmark and not Blender — the pictures a shared
+                        link shows, public/og/{slug}.jpg: screenshots of this
+                        site's own plates (playwright). A new project needs one,
+                        and the build stops without it
 tools/palm.py           not a landmark — a library: three palms, a fern and a
                         boulder, instanced across the isle by `Isle.tsx`
 src/Debug.tsx           ?debug — radii, blockout boxes, waypoints, prop discs

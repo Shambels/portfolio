@@ -1,5 +1,6 @@
 import { Link, useOutletContext } from 'react-router'
 import { PROJECTS } from '../content'
+import { Head } from '../Head'
 import { STRINGS, type Locale } from '../i18n'
 
 /**
@@ -22,8 +23,7 @@ export default function World() {
       {/* Not the front page's title: `/{lang}` and this are two prerendered
           documents, and two documents that claim the same title are one of them
           wasted. */}
-      <title>{`${t.homeWorkHeading} — ${t.name}`}</title>
-      <meta name="description" content={t.bio} />
+      <Head title={`${t.homeWorkHeading} — ${t.name}`} description={t.bio} />
 
       <section className="intro">
         <h1>{t.name}</h1>
