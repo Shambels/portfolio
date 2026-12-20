@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<!-- The Sudoku Solver has no icon of its own, so this is its island's: a box of
+     the hologram's light, three of its cells settled bright as clues and the
+     rest still dim, and the rain coming down into it. Nine cells and not
+     eighty-one, or at 24 pixels it is a grey square. -->
+<circle cx="16" cy="16" r="16" fill="#061a2e"/>
+<g fill="#1fd0ff">
+<rect x="7.4" y="10.2" width="5.2" height="5.2" rx=".7" fill="#e6fdff"/>
+<rect x="13.4" y="10.2" width="5.2" height="5.2" rx=".7" opacity=".32"/>
+<rect x="19.4" y="10.2" width="5.2" height="5.2" rx=".7" opacity=".32"/>
+<rect x="7.4" y="16.2" width="5.2" height="5.2" rx=".7" opacity=".32"/>
+<rect x="13.4" y="16.2" width="5.2" height="5.2" rx=".7" fill="#e6fdff"/>
+<rect x="19.4" y="16.2" width="5.2" height="5.2" rx=".7" opacity=".32"/>
+<rect x="7.4" y="22.2" width="5.2" height="5.2" rx=".7" opacity=".32"/>
+<rect x="13.4" y="22.2" width="5.2" height="5.2" rx=".7" opacity=".32"/>
+<rect x="19.4" y="22.2" width="5.2" height="5.2" rx=".7" fill="#e6fdff"/>
+</g>
+<path fill="none" stroke="#5fe3ff" stroke-width="1.9" stroke-linecap="round" d="M10 4.6V7.4M16 2.6V7.6M22 4.2V7"/>
+</svg>

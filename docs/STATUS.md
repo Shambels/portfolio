@@ -9594,7 +9594,8 @@ Seb: the projects' logos on the minimap where there is one, and on the map on
 
 - [x] **`{slug}.logo.svg` beside the MDX** (`logo` in `content.ts`), and nothing else
       to say: both maps draw it where it is and `LABEL` where it is not. Six have
-      one. The Sudoku Solver and RAG Lab have no logo anywhere, so they keep SU and R.
+      one. The Sudoku Solver and RAG Lab have no logo anywhere, so they keep SU and R
+      — until "Two logos drawn from their islands", below.
 - [x] **Redrawn, not shrunk.** Each is its own project's icon on a disc, drawn for
       20-odd pixels: Sqrubs' is traced and Tablo's is its own small icon; Pianow
       lost two notches, PolarSense four of its nine bars, Memojo's line is two and
@@ -9793,3 +9794,20 @@ PolarSense ice, Memojo's ramp and the way up to it, and Tablo's rails.
 Not seen on hardware, and Seb's: whether 2 m round the rail leaves enough of Tablo's
 island to walk, whether a walk-in onto the tiles is kicking them too far (the board's
 capsule is what hits them, at walking pace), and the shape of the ramp's funnel.
+
+## Two logos drawn from their islands (20 December 2026)
+
+Seb: a small icon for the Sudoku Solver and for RAG Lab on the minimap.
+
+- [x] **Neither project has an icon anywhere**, so each is drawn from its island:
+      `sudoku.logo.svg` is a box of the hologram's light — nine cells, the diagonal
+      three settled bright as clues, the rest dim, the rain coming into it from above,
+      in the hologram's own cyans on deep blue; `rag-lab.logo.svg` is three of the
+      cabinet's drawers pulled out into a staircase with the brass lamp at the top, in
+      `RAG_LOOK`'s office green, manila and lamp light on `Drawer.tsx`'s ink.
+- [x] Nothing in code changed: `logo` in `content.ts` finds them, so the chart on
+      `/work` draws them too, and SU and R are gone from both maps. 2 kB for the two.
+      Looked at beside Tablo's and Pianow's at 24 and 128 pixels.
+
+Open, and Seb's: both are invented rather than reduced from something the project
+already had, so whether they read as the project is his eye.
