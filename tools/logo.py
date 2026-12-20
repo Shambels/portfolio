@@ -1,4 +1,5 @@
-"""The site's mark: `tools/logo-source.jpg` in, `src/assets/logo/logo-{w}.webp` out.
+"""The site's mark: `tools/logo-source.jpg` in, `src/assets/logo/logo-{w}.webp` out, and
+the three icons in `public/`.
 
     python3 tools/logo.py            # needs Pillow and numpy, nothing else
 
@@ -31,6 +32,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "logo-source.jpg"
 OUT = ROOT / "src" / "assets" / "logo"
+PUBLIC = ROOT / "public"
 
 WIDTHS = (24, 29, 48, 58, 72, 87)
 MASTER = 512
@@ -69,6 +71,22 @@ def main() -> None:
         name = f"logo-{w}.webp"
         img.save(OUT / name, "WEBP", quality=90, alpha_quality=100, method=6)
         print(f"{name:16} {w}x{h}  {(OUT / name).stat().st_size:6} B")
+
+    # The browser's, the search result's and the phone's. Square, so the mark
+    # fills the height; a phone rounds its own corners and paints a transparent
+    # ground black, so that one is on the site's ink with room round it.
+    def icon(size: int, fill: float, ground: tuple[int, int, int, int]) -> Image.Image:
+        h = round(size * fill)
+        w = round(h * mark.width / mark.height)
+        out = Image.new("RGBA", (size, size), ground)
+        out.alpha_composite(pre.resize((w, h), Image.LANCZOS).convert("RGBA"), ((size - w) // 2, (size - h) // 2))
+        return out
+
+    clear, ink = (0, 0, 0, 0), (0x0B, 0x0C, 0x0F, 255)
+    small = [icon(s, 1, clear) for s in (48, 32, 16)]
+    small[0].save(PUBLIC / "favicon.ico", sizes=[i.size for i in small], append_images=small[1:])
+    icon(192, 1, clear).save(PUBLIC / "favicon.png", optimize=True)
+    icon(180, 0.66, ink).convert("RGB").save(PUBLIC / "apple-touch-icon.png", optimize=True)
 
 
 if __name__ == "__main__":

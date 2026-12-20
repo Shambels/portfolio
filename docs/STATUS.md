@@ -6574,8 +6574,8 @@ picks `logo-29` and `logo-72`), the world with the tile over the sky (picks
 
 ### Needs Seb
 
-- Whether the mark wants a favicon and a social card from the same master —
-  `public/favicon.svg` is still the old one.
+- ~~Whether the mark wants a favicon and a social card from the same master.~~ It
+  has the favicon since "Found by a search"; the card is the front page's beach.
 - The sizes: 2.4rem on the index, 1.45rem in the world's tile.
 
 ## The order is reversed
@@ -9405,3 +9405,14 @@ for what a search opens. What it does not look at, one commit each:
 - [x] **The 404 names no canonical and no other languages.**
 - [x] **The menu button's name has the letters it shows in it** ("Menu, EN"): the
       one check Lighthouse failed, and does not count.
+- [x] **The favicon is the mark** (`tools/logo.py`). It was the bolt the project
+      was started with, as an SVG only. An `.ico`, a 192 px PNG, and one on the
+      site's ink for an iPhone's home screen.
+
+### Open, and Seb's
+
+- **Copy `deploy/nginx.conf` to the server**, for the two redirects.
+- The French and Dutch of the titles, descriptions, headings and the front page's
+  sentence: drafted by Claude.
+- Search Console: submit `https://pinchs.be/sitemap.xml`, then see what it has
+  indexed.
