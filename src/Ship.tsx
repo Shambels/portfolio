@@ -4,14 +4,14 @@ import { abs, color, fract, normalLocal, oneMinus, positionLocal, sin, smoothste
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from './gltf'
 import { useInput } from './useInput'
-import { steer, swing } from './camera'
+import { panFrom, steer, stepPan, swing, wide, type Pan } from './camera'
 import { PART, swell } from './Scenery'
 import {
   BEACH, FOOT_DROP, WALK_SPEED, altitude, ashore, carried, follow, scarp,
 } from './beach'
 import {
-  BERG_AT, BERG_R, FLASH, GROUND, HITS, LANDMARKS, SPLASH, VIEW, climb, ground, iceAt, landmarkAt, landmarkOf,
-  landmarkYaw, moorRadius, offshore, overBerg, plateau, spawn,
+  BERG_AT, BERG_R, FLASH, GROUND, HITS, LANDMARKS, SPLASH, VIEW, VISTAS, climb, ground, iceAt, landmarkAt, landmarkOf,
+  landmarkYaw, moorRadius, offshore, overBerg, plateau, spawn, vistaAt,
 } from './world'
 import { GRIND, LIT, RIDING, catchRail, startGrind, stepGrind, type Grind } from './tablo'
 import { HELD, keyAt, stepKeys } from './pianow'
@@ -513,6 +513,17 @@ if (import.meta.env.DEV) {
 const CAM_LAG = 3.5
 
 /**
+ * How much of the frame the reading panel has, from the left and from the
+ * bottom: `.world main` in `index.css`, which is a column down the one side on a
+ * wide window and a sheet across the bottom on a narrow one or a phone. The wide
+ * shot of an island (`wide` in `camera.ts`) is put in the middle of the rest.
+ */
+function panelOf(w: number): [left: number, low: number] {
+  if (AIM_DOWN > 0 || w <= 864) return [0, 0.4]
+  return [(Math.min(Math.max(w * 0.05, 20), 48) + Math.min(w * 0.46, 448)) / w, 0]
+}
+
+/**
  * The camera is never under the ground. Nothing needed this while the world was
  * sea and plateaus — the camera was 1.5 over anything the hull could be over —
  * and the isle's beach is steeper than the camera's pitch: 1.25 m over three
@@ -733,6 +744,8 @@ const CAM_SWING_SPIN = REDUCED ? 0.22 : 1.7  // rad/sec, whatever the speed
 
 const _target = new THREE.Vector3()
 const _cam = new THREE.Vector3()
+const _look = new THREE.Vector3()
+const _wide = { x: 0, y: 0, z: 0, ax: 0, ay: 0, az: 0 }
 const _accel = new THREE.Vector3()
 
 /** `spawn()`, or under `?debug&turn` (`device.ts`) off the beach and
@@ -892,6 +905,13 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   // wherever `Scene` parked it, and a lag of 3.5 turns that into a second of
   // swooping into position — which is a camera move the visitor did not ask
   // for, over the cut from a page whose horizon was already in the right place.
+  // Arriving at a big island (`stepPan` in `camera.ts`): the pan, which of
+  // `VISTAS` he is at, and where the follow camera is meanwhile. That one goes
+  // on following underneath, so there is always somewhere right to come home to.
+  const pan = useRef<Pan | null>(null)
+  const vista = useRef(-1)
+  const began = useRef(false) // a frame has been seen: what he is at now, he was put at
+  const chase = useRef(new THREE.Vector3())
   const snap = useRef(true) // next frame: place the camera, do not chase it
   const input = useInput(enabled)
   // Everything below asks "does it float", not "is it the boat" — the surfer
@@ -1913,32 +1933,66 @@ const RISE = 10
     // The hull's own altitude coming back out — and none of it on the rail,
     // where `_cam` is already a world position off the stair's own floor.
     if (rail === null) _cam.y += alt.current + camY.current - hover
-    if (snap.current) {
+    const cut = snap.current
+    if (cut) {
       snap.current = false
-      state.camera.position.copy(_cam)
-    } else state.camera.position.lerp(_cam, 1 - Math.exp(-CAM_LAG * dt))
+      chase.current.copy(_cam)
+    } else chase.current.lerp(_cam, 1 - Math.exp(-CAM_LAG * dt))
     // The floor — see `CAM_CLEAR` — on the camera where it actually is rather
     // than where it is going, so the lag behind a run up a hill cannot put it
     // under the hill. `lift` is how far over its own offset that leaves it,
     // and the aim goes ahead by that lift times the offset's run over its
     // rise, which is the run that keeps the pitch what `CAM_OFFSET` says.
-    const cam = state.camera.position
+    const cam = chase.current
     if (rail !== null) {
       // No floor and no lift: the floor is `ground()` + CAM_CLEAR, and under a
       // mountain that is two metres above the summit. The aim is simply him,
       // at head height, up the passage.
       const look = stairAt(rail)
-      state.camera.lookAt(look.x, look.y + CAVE_EYE, look.z)
+      _look.set(look.x, look.y + CAVE_EYE, look.z)
     } else {
       cam.y = Math.max(cam.y, ground(cam.x, cam.z) + CAM_CLEAR)
       const ahead = Math.min(Math.max(cam.y - _cam.y, 0), CAM_LIFT) *
         (CAM_OFFSET.z / (CAM_OFFSET.y - hover))
-      state.camera.lookAt(
+      _look.set(
         g.position.x + Math.sin(camYaw.current) * ahead,
         g.position.y + alt.current + aimY.current - AIM_DOWN,
         g.position.z + Math.cos(camYaw.current) * ahead,
       )
     }
+    state.camera.position.copy(cam)
+    // And the whole island, when he gets to a big one. Where the
+    // world begins is not somewhere he arrived, and a visitor who asked for
+    // less motion gets none of it. A disc on the map is an arrival, and the one
+    // that has him standing still for all of it.
+    const at = vistaAt(g.position.x, g.position.z, vista.current)
+    if (cut) pan.current = null
+    if (at !== vista.current && at >= 0 && !pan.current && began.current && rail === null && !REDUCED) {
+      pan.current = panFrom(g.position.x, g.position.z)
+    }
+    vista.current = at
+    // A phone's world is built behind a curtain, and this is not for behind one.
+    if (STAGE.open) began.current = true
+    const p = pan.current
+    if (p) {
+      if (rail !== null || at < 0) p.mode = 'back'
+      stepPan(p, g.position.x, g.position.z, Math.hypot(vel.current.x, vel.current.z), dt)
+      if (p.mode === 'off' || rail !== null) pan.current = null
+      else {
+        const lens = state.camera as THREE.PerspectiveCamera
+        if (at >= 0) {
+          const [left, low] = VISTAS[at]!.panel ? panelOf(state.size.width) : [0, 0]
+          wide(VISTAS[at]!, g.position.x, g.position.z, camYaw.current,
+            Math.tan(THREE.MathUtils.degToRad(lens.fov / 2)), lens.aspect, _wide, left, low)
+        }
+        state.camera.position.lerp(_v.set(_wide.x, _wide.y, _wide.z), p.k)
+        _look.lerp(_v.set(_wide.ax, _wide.ay, _wide.az), p.k)
+        // Coming home over an isle, it is the same floor as anywhere else.
+        const c = state.camera.position
+        c.y = Math.max(c.y, ground(c.x, c.z) + CAM_CLEAR)
+      }
+    }
+    state.camera.lookAt(_look)
   })
 
   return (

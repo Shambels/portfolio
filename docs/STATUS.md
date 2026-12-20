@@ -9632,3 +9632,29 @@ Seb: jump again while already in the air, and he does a trick.
 Verified on a throwaway copy, stepped a sixtieth at a time: the three on the water,
 and the two on the sand. Open, and Seb's: how it feels; whether 2.3 m makes RAG Lab's
 drawers too easy, since he can now skip some; and the hint in French and Dutch.
+
+## Arriving at a big island, the camera shows it (20 December 2026)
+
+Seb: pan out on arrival to show the island, the big ones first, and cut it short,
+smoothly, if he moves off before it is done, sooner the faster he is going.
+
+- [x] **Tablo, Pianow, RAG Lab and the two isles** (`VISTAS` in `world.ts`). `BIG` is
+      the radius that picks them: at 5 it is every project island but Arts by Sandra's.
+- [x] **Out in two seconds, there for one and a half, and home** (`stepPan` in
+      `camera.ts`). It is one spring with two ends, so being cut short is the camera
+      slowing and turning round and never a cut.
+- [x] **Nine units is what cuts it short** (`PAN.far`): a second at cruise, which gets
+      it three quarters of the way out, and 0.4 s charging, which gets it a third. Home
+      takes 5.4 s standing still, 2.4 at cruise and 1.2 charging.
+- [x] **The whole island and him, in what the panel leaves** (`wide`): to the right of
+      the column, above a phone's sheet. A phone held upright loses the sides of it.
+- [x] **On the bearing the camera already had.** The keys are read against it, so a
+      shot that swung round would change what ahead is under his thumb.
+- [x] Once an arrival: he has to be 30 units off before it is one again. Choosing an
+      island on the map is arriving at it. The first beach, a link from outside, the
+      inside of the stair and reduced motion have none.
+
+`camera.check.ts` holds the spring at three speeds and three frame rates, and that the
+coast, the top and he are all in the frame from every side. Looked at on a throwaway
+copy, on both tiers. Open, and Seb's: the nine units, and the frame rate of a whole
+island on a phone, which nothing here can time.

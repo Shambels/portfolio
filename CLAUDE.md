@@ -124,6 +124,11 @@ Breaking one is allowed. Doing it without saying so is not.
   has a floor: never under `ground()` + `CAM_CLEAR`, and when the floor lifts
   it the aim goes *ahead* by the offset's own run over rise, so the pitch and
   the horizon hold at every lift too and the hull sits lower in the frame.
+  The one time it leaves the hull is arriving at a big island (`VISTAS` in
+  `world.ts`: a `radius` of 8 or more, and the isles): `stepPan` takes it out to
+  `wide`, the whole island beside the panel, and home again — early if he has
+  gone 9 units, and faster the faster he is going. Same bearing throughout, so
+  `steer` means the same, and the follow camera goes on underneath (`chase`).
 - No physics engine until the world needs slopes or stacking. The character
   hovers: XZ translation, sine bob, bank on turn, circle-vs-circle landmark
   collision — and, since the isle, a handful of height queries a frame under the

@@ -7,10 +7,10 @@
  *   node src/camera.check.ts
  */
 import assert from 'node:assert/strict'
-import { forwardX, forwardZ, steer, swing } from './camera.ts'
+import { PAN, forwardX, forwardZ, panFrom, steer, stepPan, swing, wide, type Pan } from './camera.ts'
 
-const near = (a: number, b: number, what: string) =>
-  assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`)
+const near = (a: number, b: number, what: string, by = 1e-9) =>
+  assert.ok(Math.abs(a - b) < by, `${what}: ${a} is not ${b}`)
 
 const out = { x: 0, z: 0 }
 const HEADINGS = [0, 0.7, Math.PI / 2, 2.4, Math.PI, -1.1, -Math.PI / 2, 5.9]
@@ -101,5 +101,71 @@ assert.ok(1 / MAX > 4.5, 'the tightest sustained circle is over 4.5 units of rad
 near(held(BOOST), SPIN, 'boost is held at the per-second ceiling')
 assert.ok(MAX * 7.5 * 2.4 > SPIN, 'the ceiling would not bind under boost')
 assert.ok(MAX * 7.5 < SPIN, 'the ceiling binds at cruise, where the distance cap should govern')
+
+// The pan out on arriving. Standing still it goes all the way, stays, and comes
+// home. Charging past, it is cut short. Never a step in where it is or in how
+// fast it is going, and never the far side of home.
+const visit = (speed: number, dt = DT) => {
+  const p = panFrom(0, 0)
+  let t = 0
+  let most = 0
+  let turn = 0
+  while (p.mode !== 'off') {
+    const was = { k: p.k, v: p.v }
+    stepPan(p, speed * t, 0, speed, dt)
+    if (p.mode === 'back' && !turn) turn = t
+    assert.ok(p.k >= 0 && p.k <= 1.0001, `pan at ${p.k}`)
+    // `off` is the last thousandth of it being let go of.
+    if ((p.mode as Pan['mode']) !== 'off') assert.ok(Math.abs(p.v - was.v) < 50 * dt, `pan at ${speed}: a jerk of ${(p.v - was.v).toFixed(3)}`)
+    assert.ok(Math.abs(p.k - was.k) < 1.6 * dt + 1e-3, `pan at ${speed}: a step of ${(p.k - was.k).toFixed(3)}`)
+    most = Math.max(most, p.k)
+    t += dt
+    assert.ok(t < 20, 'a pan that never comes home')
+  }
+  return { most, turn, home: t - turn }
+}
+const still = visit(0)
+const cruise = visit(8.85)
+const charge = visit(21.2)
+assert.ok(still.most > 0.97, `standing still it got ${still.most} of the way`)
+assert.ok(cruise.most < still.most && charge.most < cruise.most, 'the sooner he goes, the less it goes out')
+assert.ok(cruise.turn < still.turn && charge.turn < cruise.turn, 'and the sooner it turns back')
+assert.ok(charge.home < cruise.home && cruise.home < still.home, 'and the faster it comes home')
+assert.ok(cruise.most > 0.4, `at cruise it is worth seeing: ${cruise.most}`)
+for (const dt of [1 / 30, 1 / 144]) near(visit(0, dt).most, still.most, 'the same at any frame rate', 0.01)
+// Under the threshold is not moving.
+{
+  const p = panFrom(0, 0)
+  for (let i = 0; i < 60; i++) stepPan(p, PAN.far * 0.9, 0, 3, DT)
+  assert.equal(p.mode, 'out')
+}
+
+// And the wide shot has in it what it is for: the island's whole coast and him,
+// on a computer's frame, from whichever side and whichever way the camera points.
+const half = Math.tan((45 / 2) * (Math.PI / 180))
+// With the reading panel down the left of it as well, in what that leaves.
+for (const [r, h, left] of [[16, 3.4, 0], [16, 5.4, 0.36], [16, 3.4, 0.45], [40, 23, 0]] as const) {
+  for (let yaw = 0; yaw < 6.2; yaw += 0.7) {
+    for (let at = 0; at < 6.2; at += 0.5) {
+      const him = [Math.cos(at) * (r + 4), Math.sin(at) * (r + 4)] as const
+      const o = wide({ x: 0, z: 0, r, h }, him[0], him[1], yaw, half, 16 / 9, { x: 0, y: 0, z: 0, ax: 0, ay: 0, az: 0 }, left)
+      const f = [o.ax - o.x, o.ay - o.y, o.az - o.z]
+      const len = Math.hypot(...f)
+      const [fx, fy, fz] = f.map((v) => v / len) as [number, number, number]
+      const flat = Math.hypot(fx, fz)
+      const seen = (x: number, y: number, z: number, what: string) => {
+        const [dx, dy, dz] = [x - o.x, y - o.y, z - o.z]
+        const deep = dx * fx + dy * fy + dz * fz
+        const side = (dx * fz - dz * fx) / flat
+        const up = dy * flat - ((dx * fx + dz * fz) / flat) * fy
+        assert.ok(deep > 0 && Math.abs(up / deep) < half && side / deep < half * (16 / 9) * (1 - 2 * left) && side / deep > -half * (16 / 9),
+          `${what} is out of the wide shot: r ${r}, yaw ${yaw.toFixed(1)}, at ${at.toFixed(1)}`)
+      }
+      for (let q = 0; q < 6.3; q += 0.3) seen(Math.cos(q) * r, 0, Math.sin(q) * r, 'the coast')
+      seen(0, h, 0, 'the top')
+      seen(him[0], 1, him[1], 'he')
+    }
+  }
+}
 
 console.log('camera: ok')

@@ -421,6 +421,40 @@ export function offshore(p: { x: number; z: number }, isles = true): void {
   }
 }
 
+/**
+ * The islands that are too big to see from their own shore, and so are shown to
+ * whoever arrives (`wide` in `camera.ts`): Tablo's, Pianow's, RAG Lab's and the
+ * two isles. `panel` is whether one opens there for the shot to keep clear of.
+ * `BIG` is the one number that picks them, a landmark's own radius;
+ * bring it down to 5 and the rest have it too.
+ */
+const BIG = 8
+export const VISTAS = [
+  ...LANDMARKS.filter((l) => l.radius >= BIG).map((l) => ({
+    x: l.pos[0], z: l.pos[2], r: shoreOf(l), h: GROUND + l.size[1], panel: true, shore: () => shoreOf(l),
+  })),
+  ...ISLES.map((i) => ({
+    x: i.pos[0], z: i.pos[1], r: i.radius * 1.1, h: i.peak, panel: false, shore: (theta: number) => isleShore(i, theta),
+  })),
+]
+/** How far off the shore he has arrived, and how far off it he has left. Far
+ *  apart, or following a coast would be arriving over and over. Where a panel
+ *  opens it is as it opens (`BEAM` and `MOOR_REACH`), so the shot is never
+ *  making room for nothing. */
+const ARRIVED = 4
+const ARRIVED_PANEL = 1
+const LEFT = 30
+
+/** Which of `VISTAS` he is at, as an index, or -1. `was` is last frame's. */
+export function vistaAt(x: number, z: number, was: number): number {
+  const off = (k: number) => {
+    const v = VISTAS[k]!
+    return Math.hypot(x - v.x, z - v.z) - v.shore(Math.atan2(z - v.z, x - v.x))
+  }
+  for (let k = 0; k < VISTAS.length; k++) if (off(k) < (VISTAS[k]!.panel ? ARRIVED_PANEL : ARRIVED)) return k
+  return was >= 0 && off(was) < LEFT ? was : -1
+}
+
 export const landmarkOf = (slug: string | null): Landmark | undefined =>
   slug ? LANDMARKS.find((l) => l.slug === slug) : undefined
 
