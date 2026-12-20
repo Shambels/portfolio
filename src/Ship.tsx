@@ -20,6 +20,7 @@ import { glide, kick, shove, stepBerg } from './berg'
 import {
   BOARD, PROP_SETS, RIDER_MASS, inFront, inShot, stepProps, type Beam, type Board, type Terrain, type Zap,
 } from './plateau'
+import { AIR_CLEAR, AIR_JUMP, AIR_PUSH, airLeft, pickTrick, stepTrick, tucked, turned, type Trick } from './trick'
 import { STAIR_LATERAL, atDoor, stairAt, stairLength, stairNearest, stairStepOff } from './stairs'
 import { glow } from './straight'
 import { asBytes } from './texture'
@@ -669,6 +670,13 @@ const RIDE = {
   // leave one in — and nothing about the pose does, because he is riding.
   dry: 0,
 }
+/**
+ * The trick he is doing, for the two that draw it (`trick.ts`): `Surfer` turns
+ * him and the board by `turn`, `ride` folds him up by `tuck`. Both are 0 in
+ * every frame without one. Not in `RIDE`, because it is not something the hull
+ * did to him, and not smoothed, because where a somersault is up to is exact.
+ */
+const TRICK: { kind: Trick['kind']; turn: number; tuck: number } = { kind: 'air', turn: 0, tuck: 0 }
 /** What `RIDE.heave` is 1 at, units/sec^2. A hull settling onto calm water runs
  *  a few of these; a roller taken at full sail is well over it and clamps. */
 const SHOCK = 25
@@ -872,6 +880,11 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   const hopVel = useRef(0)
   const held = useRef(false)
   const overSand = useRef(false)  // in the air off the water, above the sand // last frame's Space, so a jump is a press
+  // The second jump (`trick.ts`): the trick under way, whether this time in
+  // the air has had its one, and how many there have been, which picks the next.
+  const trick = useRef<Trick | null>(null)
+  const spent = useRef(false)
+  const tricks = useRef(0)
   const lastVel = useRef(new THREE.Vector3()) // for acceleration; velocity is damped, not raw input
   const spring = useRef(new THREE.Vector3())
   const springVel = useRef(new THREE.Vector3())
@@ -928,6 +941,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     beached.current = 0
     dash.current = false
     grind.current = null
+    trick.current = null
     near.current = l.slug
     snap.current = true
     // `floats` is read above and is deliberately not a dependency — see the
@@ -975,6 +989,9 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     // is a body rather than a boat.
     const jump = walks && input.ascend && !held.current
     held.current = input.ascend
+    // The same press, until something has used it: the one that takes him off
+    // Tablo's rail has him in the air already, and is not his second.
+    let press = jump
 
     // Movement is measured against where the camera points, not against the
     // world: forward is into the screen and right is right, at every heading,
@@ -1109,6 +1126,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       if (grind.current && (!walks || !TABLO_RAIL)) grind.current = null
       if (grind.current && TABLO_RAIL) {
         if (jump) {
+          press = false
           grind.current = null
           hullVel.current = railVy.current + GRIND.pop
           flew.current = true
@@ -1478,6 +1496,30 @@ const RISE = 10
         hullVel.current = Math.min(hullVel.current + JUMP, water.launch)
         flew.current = true
       }
+      // And the second, pressed in the air: one more push off nothing, and a
+      // trick with it. Off a jump, a crest, the ramp or the rail alike, once
+      // until he is down again.
+      const start = (afootNow: boolean) => {
+        spent.current = true
+        // The push and no somersault for whoever asked for less motion.
+        if (!REDUCED) trick.current = { ...pickTrick(tricks.current++, moveX, afootNow), p: 0 }
+      }
+      const over = Math.max(surface, bed)
+      if (!flying && hop.current <= 0) spent.current = false
+      else if (press && flying && afoot < 0.5 && !spent.current && hull.current - over > AIR_CLEAR) {
+        hullVel.current = Math.min(Math.max(hullVel.current + AIR_PUSH, AIR_JUMP), water.launch)
+        start(false)
+      } else if (press && afoot > 0.9 && hop.current > AIR_CLEAR && !spent.current && caveS.current === null) {
+        hopVel.current = Math.max(hopVel.current + AIR_PUSH, AIR_JUMP)
+        start(true)
+      }
+      if (trick.current) {
+        // What is left of the air, over whichever he will come down on: the
+        // water, an island, or the sand he is crossing the coast above.
+        const left = hop.current > 0 ? airLeft(hopVel.current, hop.current, HOP_G)
+          : flying ? airLeft(hullVel.current, hull.current - Math.max(over, groundHere - FOOT_DROP), GRAV) : 0
+        if (!stepTrick(trick.current, dt, left)) trick.current = null
+      }
 
       const wasVel = hullVel.current
       // Over an island there is no spring: gravity, and a floor. That is what
@@ -1725,6 +1767,11 @@ const RISE = 10
     // are where his feet are — the pace over the ground, which `afoot()`
     // turns into a blend and a phase, and the hop's vertical speed, which it
     // turns into a place in the jump.
+    if (!walks) trick.current = null
+    const doing = trick.current
+    if (doing) TRICK.kind = doing.kind
+    TRICK.turn = doing ? doing.way * turned(doing.p) : 0
+    TRICK.tuck = doing ? tucked(doing.p) : 0
     RIDE.land = afoot
     RIDE.pace = Math.hypot(vel.current.x, vel.current.z)
     RIDE.lift = hop.current > 0 || hopVel.current !== 0 ? hopVel.current / JUMP
@@ -2343,12 +2390,25 @@ const CARRY_REST = new THREE.Quaternion()
  *  the sand rather than sliding up out of it. */
 const LIFT_ARC = 0.12
 
+/** A kickflip's room: how far he goes up off the board and it down from him.
+ *  The board is 0.63 across, so 0.32 of it comes up past its own middle. */
+const KICK_UP = 0.3
+const KICK_DOWN = 0.2
+/** How far over a spin lies, radians. */
+const SPIN_LEAN = 0.38
+/** How far up him the middle is that he turns about: crouched, and standing. */
+const MIDDLE = 0.55
+const MIDDLE_AFOOT = 0.95
+
 function Surfer({ visible, onRider }: { visible: boolean; onRider: () => void }) {
   // The board alone, so it can be picked up. The rider is its sibling and not
   // its child: he is what walks away with it, and a man parented to the thing
   // he is carrying is a man who cannot put it down.
   const board = useRef<THREE.Group>(null!)
   const leash = useRef<THREE.Group>(null!)
+  // The man alone, and the two of them together: what a trick turns.
+  const man = useRef<THREE.Group>(null!)
+  const pair = useRef<THREE.Group>(null!)
   const kit = useMemo(() => {
     // The leash: a cord from the plug at the tail to a cuff on the back
     // ankle. Both ends are constants — the plug is on the board and the ankle
@@ -2407,18 +2467,41 @@ function Surfer({ visible, onRider }: { visible: boolean; onRider: () => void })
     // board is in the air. It fades over the first sand rather than over the
     // whole change of mode.
     WAKE_SPEED.value += (Math.min(SHIP.vel.length() / SPEED, 1) *
-      (1 - THREE.MathUtils.smoothstep(RIDE.land, 0.02, 0.28)) * (1 - RIDE.dry) - WAKE_SPEED.value) * 0.12
+      (1 - THREE.MathUtils.smoothstep(RIDE.land, 0.02, 0.28)) * (1 - RIDE.dry) * (1 - TRICK.tuck) - WAKE_SPEED.value) * 0.12
 
     // The board goes where `Rider` put it, off his pelvis — see `CARRY_POS`.
     // The leash is drawn only while both its ends are where it was built for
     // — the plug on a board on the water and the cuff on an ankle on its deck.
     board.current.position.copy(CARRY.pos)
     board.current.quaternion.copy(CARRY.rot)
-    leash.current.visible = carried(RIDE.land) < 0.02
+    // A board going over on its own has no leash either, for the same reason.
+    const kick = TRICK.kind === 'kickflip' && TRICK.turn !== 0
+    leash.current.visible = carried(RIDE.land) < 0.02 && !kick
+
+    // The trick (`trick.ts`). A spin and a flip turn the pair of them about his
+    // middle, so his feet never leave the pads and nothing has to be solved. A
+    // kickflip turns the board about its own length and needs the room: half
+    // its width, which he gives it by going up and it by going down.
+    const round = TRICK.turn * Math.PI * 2
+    man.current.position.y = kick ? KICK_UP * TRICK.tuck : 0
+    if (kick) {
+      board.current.position.y -= KICK_DOWN * TRICK.tuck
+      board.current.quaternion.multiply(_q.setFromAxisAngle(_AZ, round))
+    }
+    const g = pair.current
+    if (TRICK.kind === 'flip') g.quaternion.setFromAxisAngle(_AX, -round)
+    else if (TRICK.kind === 'air') {
+      // Laid over a little as it goes round, or it is a man on a turntable.
+      g.quaternion.setFromAxisAngle(_AZ, SPIN_LEAN * TRICK.tuck * Math.sign(TRICK.turn))
+        .multiply(_q.setFromAxisAngle(_AY, round))
+    } else g.quaternion.identity()
+    const mid = MIDDLE + (MIDDLE_AFOOT - MIDDLE) * RIDE.land
+    g.position.set(0, mid, 0).sub(_v.set(0, mid, 0).applyQuaternion(g.quaternion))
   })
 
   return (
     <group visible={visible}>
+      <group ref={pair}>
       {/* Everything the board is, in one group, because all of it is picked
           up together — hull, pads, fins and the leash. */}
       <group ref={board}>
@@ -2444,10 +2527,11 @@ function Surfer({ visible, onRider }: { visible: boolean; onRider: () => void })
       {/* `?debug&off=rider` hides his body and nothing else: the rig still
           runs, so the board is still carried and the leash still knows
           where his ankle is. See `device.ts`. */}
-      <group visible={!off('rider')}>
+      <group ref={man} visible={!off('rider')}>
         <Suspense fallback={null}>
           <Rider visible={visible} onLoad={onRider} />
         </Suspense>
+      </group>
       </group>
 
       {/* The wake stays on the water, where it belongs: it is the sea's mark
@@ -3410,6 +3494,10 @@ function ride(r: Rig, t: number, dt: number): void {
   // enough that he is visibly more upright than his board through a carve,
   // nowhere near enough to look like he is not in it.
   const bank = RIDE.bank * grip
+  // A trick: folded up for the middle of it, arms out for a spin and in for a
+  // somersault, which is how either is turned at all.
+  const tuck = TRICK.tuck
+  const wide = TRICK.kind === 'flip' ? -0.25 * tuck : 0.45 * tuck
   const idle = REDUCED ? 0 : 1
   const breath = Math.sin(t * 1.7) * idle
   const sway = Math.sin(t * 1.19) * idle
@@ -3429,7 +3517,7 @@ function ride(r: Rig, t: number, dt: number): void {
   r.hips.bone.position.copy(r.hipsHome).add(_v.set(
     0.060 * c + 0.012 * sway,
     -0.075 * heave - 0.100 * slam - 0.050 * Math.abs(tilt) - 0.045 * s * Math.abs(c)
-      - 0.020 * s + 0.030 * air + 0.006 * breath,
+      - 0.020 * s + 0.030 * air + 0.006 * breath - 0.14 * tuck,
     -0.035 * RIDE.push + 0.010 * drift,
   ).applyQuaternion(r.hipsInto))
 
@@ -3440,9 +3528,9 @@ function ride(r: Rig, t: number, dt: number): void {
   // high rail; the twentieth left over is the wave still reaching him. Against
   // `bank` the same joints sum to 0.34, which is the other half of the idea: a
   // third of the carve resisted, two thirds ridden.
-  bend(r.spine, -0.18 * slope + 0.05 * heave + 0.10 * slam + 0.05 * s + 0.030 * breath,
+  bend(r.spine, -0.18 * slope + 0.05 * heave + 0.10 * slam + 0.05 * s + 0.030 * breath + 0.28 * tuck,
     0.07 * c, -0.18 * tilt - 0.07 * bank)
-  bend(r.chest, -0.11 * slope + 0.06 * slam + 0.040 * breath,
+  bend(r.chest, -0.11 * slope + 0.06 * slam + 0.040 * breath + 0.18 * tuck,
     0.08 * c, -0.11 * tilt - 0.05 * bank)
   bend(r.neck, -0.03 * slope + 0.03 * slam - 0.04 * air,
     0.06 * c, -0.03 * tilt - 0.02 * bank)
@@ -3487,7 +3575,7 @@ function ride(r: Rig, t: number, dt: number): void {
     bend(a.upper,
       -0.10 * air * a.side + 0.05 * RIDE.push - 0.10 * slope,
       0.05 * c * a.side - 0.10 * up * a.side,
-      -0.10 * c - 0.08 * tilt + a.side * (0.55 * up + 0.20 * air - 0.10 * slam + 0.05 * flutter))
+      -0.10 * c - 0.08 * tilt + a.side * (0.55 * up + 0.20 * air - 0.10 * slam + 0.05 * flutter + wide))
     fold(a.fore, a.elbow, 0.30 * up + 0.06 * Math.abs(c) + 0.20 * slam + 0.16 * air + 0.03 * flutter)
     fold(a.hand, a.wrist, 0.10 * up + 0.14 * slam)
   }
@@ -3506,6 +3594,7 @@ function ride(r: Rig, t: number, dt: number): void {
   r.bones.forEach((b, i) => r.ride[i].copy(b.quaternion))
   r.rideAt.copy(r.hips.bone.position)
   afoot(r, t, dt)
+  if (tuck > 0) bend(r.head, 0.35 * tuck, 0, 0, r.head.bone.quaternion)
   if (onFoot < 1) {
     r.bones.forEach((b, i) => b.quaternion.copy(_cq.copy(r.ride[i]).slerp(b.quaternion, onFoot)))
     r.hips.bone.position.lerpVectors(r.rideAt, r.hips.bone.position, onFoot)

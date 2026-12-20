@@ -9607,3 +9607,28 @@ Seb: the projects' logos on the minimap where there is one, and on the map on
       the dashes still say "out that way".
 
 Open, and Seb's: Sandra's bird, the only one that is a drawing rather than a reduction.
+
+## The second jump is a trick (20 December 2026)
+
+Seb: jump again while already in the air, and he does a trick.
+
+- [x] **Once each time he is in the air**, off a jump, a crest, Memojo's ramp or
+      Tablo's rail, on the water and on the sand. It pushes him up again as well
+      (`AIR_JUMP` 4.2 against the first jump's 5.2), so he goes to 2.3 m where one
+      jump is 1.5.
+- [x] **Steer sideways and it is a spin, that way round.** Otherwise they take turns:
+      a backflip, a kickflip (the board alone, over under his feet), a spin. With
+      the board under his arm it is the backflip.
+- [x] **He is always round before he is down** (`src/trick.ts`). What is left of the
+      trick is spread over what is left of the air, every frame, so a roller or an
+      island coming up under him only makes it quicker. `trick.check.ts` presses the
+      second jump at every moment of both jumps.
+- [x] **Drawn and not flown.** The man and the board turn; the heading, the camera,
+      the props and the rail read a craft that is flying straight.
+- [x] Reduced motion has the push and no trick.
+- [x] The hint on a computer says so. The one on a phone does not, because a third
+      line there puts it through the panel: it works, a second finger twice.
+
+Verified on a throwaway copy, stepped a sixtieth at a time: the three on the water,
+and the two on the sand. Open, and Seb's: how it feels; whether 2.3 m makes RAG Lab's
+drawers too easy, since he can now skip some; and the hint in French and Dutch.

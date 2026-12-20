@@ -148,6 +148,10 @@ Breaking one is allowed. Doing it without saying so is not.
   is pure arithmetic so that `beach.check.ts` can walk him onto the real island
   in node; it is a *floor* and not a fade, and the difference between those two
   words is a man on the beach against a man inside it.
+  Space again in the air is a second push and a trick (`src/trick.ts`): a spin
+  if he is being steered sideways, otherwise a backflip, a kickflip and a spin
+  in turn, and on foot the backflip. It turns the man and the board as drawn,
+  never the craft, and its pace is what is left of the air, read every frame.
   The project islands are not a wall for him either, since the props:
   he rides up their beaches on the board — `plateau()` in `world.ts` is the
   floor, the island mesh's own profile with the Scrabble plinth on top, and
@@ -498,6 +502,8 @@ src/sudoku.check.ts     31 clues, 50 open, one solution, every flicker slot
 src/beach.ts            coming ashore: the ramp between riding and walking, the
                         sand under his feet and the altitude floor over it —
                         pure arithmetic, no three, so the check runs in node
+src/trick.ts            the second jump: which trick, how long he has for it and
+                        how far round he is — pure, `trick.check.ts` beside it
 src/beach.check.ts      that, ridden onto the real isle on eight bearings
 src/isles.ts            the isle: an island that is a place and not a project,
                         the height function that is its shape, and `spawn()` —

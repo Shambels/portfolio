@@ -84,7 +84,7 @@ const en = {
   // is a person and not a hull, and he does it on the water and on the sand
   // alike. "Charge" rather than "boost" or "full sail": it is the word for
   // taking a wave hard, and it is what shift does to a craft this light.
-  worldControlsSurfer: 'WASD or arrows to surf · space to jump · shift to charge',
+  worldControlsSurfer: 'WASD or arrows to surf · space to jump, again in the air for a trick · shift to charge',
   worldControlsSurferTouch: 'Drag to surf · two fingers to jump',
   // A toggle button's label stays put and `aria-pressed` carries the state, so
   // this is one word rather than an on and an off in three languages.
@@ -160,7 +160,7 @@ const fr: Strings = {
   worldControlsTouch: 'Glissez pour voler · deux doigts pour monter',
   worldControlsBoat: 'ZQSD ou flèches pour naviguer · maj pour toute la voile',
   worldControlsBoatTouch: 'Glissez pour naviguer',
-  worldControlsSurfer: 'ZQSD ou flèches pour surfer · espace pour sauter · maj pour foncer',
+  worldControlsSurfer: 'ZQSD ou flèches pour surfer · espace pour sauter, encore en l’air pour une figure · maj pour foncer',
   worldControlsSurferTouch: 'Glissez pour surfer · deux doigts pour sauter',
   worldMap: 'Carte du monde',
   sound: 'Son',
@@ -224,7 +224,7 @@ const nl: Strings = {
   worldControlsTouch: 'Sleep om te vliegen · twee vingers om te stijgen',
   worldControlsBoat: 'WASD of pijltjes om te varen · shift voor volle zeilen',
   worldControlsBoatTouch: 'Sleep om te varen',
-  worldControlsSurfer: 'WASD of pijltjes om te surfen · spatie om te springen · shift om te knallen',
+  worldControlsSurfer: 'WASD of pijltjes om te surfen · spatie om te springen, nog eens in de lucht voor een trick · shift om te knallen',
   worldControlsSurferTouch: 'Sleep om te surfen · twee vingers om te springen',
   worldMap: 'Kaart van de wereld',
   sound: 'Geluid',
