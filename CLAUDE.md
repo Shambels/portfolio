@@ -998,7 +998,7 @@ new paragraphs on the board reader, and the whole of Tablo's page in all
 three languages — written French first — with its stage's cards, the whole of
 Pianow's page in all three (written English first, by Claude, from the app's
 README and docs), and the
-front page's `tagline` and `exploreWorld`, drafted by Claude in all three), and judging
+front page's `bio` and `exploreWorld`, drafted by Claude in all three), and judging
 the lighting, the post-processing chain, the sound mix, the stick's feel and now
 the isle's frame rate, its turquoise on the older islands and the saucer over
 its ridge, on real hardware — swiftshader has no opinion about frame rate, a null audio sink
