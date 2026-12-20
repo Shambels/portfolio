@@ -9320,3 +9320,26 @@ of them can go on its own.
       compression, and 3 to 8 more for the study being read. The
       prerendered pages have all their words with no script, and while the chunk
       is on its way those words stay where they are.
+- [x] **The glow is blurred at a quarter of the frame on a computer too**
+      (`Post.tsx`), as it was on a phone: 12 to 14% of the frame on swiftshader.
+      The one change of the seven that can be seen, and barely: a lamp's glow is
+      a little wider. At RAG Lab 0.04% of the pixels moved by more than 10 in 255.
+
+Audited and not done: the front page's drawing in a worker, the foam's noise only
+where there is foam, the stylesheet split by page, the landmarks' approach
+colours compiled ahead, a cap on the pixels of a large monitor, `/work`'s images
+as they are reached, and the rider's texture at half. Tried, for nothing: the
+shoreline baked into a texture, no ink, and the isle without its `alphaTest`.
+
+### Verified, on a throwaway install in Claude's container
+
+- [x] `tsc -b`, the seventeen checks and a build; a deep link to a study, one
+      opened from the index, from a card and in another language; with no script,
+      and with its prose never arriving; the front page into the world; the
+      models arriving in order; the compressed files out of a real nginx 1.24.
+
+### Open, and Seb's
+
+- **Copy `deploy/nginx.conf` to the server**, or the models stay uncompressed.
+- `?debug` on the MacBook and a phone: every percentage here is swiftshader's.
+- The glow, on a real screen: Tablo's lamps and Memojo's flash first.
