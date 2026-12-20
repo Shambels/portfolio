@@ -3863,11 +3863,13 @@ function ride(r: Rig, t: number, dt: number): void {
     const lead = a.side > 0
     const swing = Math.max(0, -ca * a.side)
     const inside = Math.max(0, ca * a.side)
-    const down = (lead ? 0.35 : 0.39) + bounce * (lead ? 1 : 0.8) - 0.20 * swing + 0.06 * inside
+    // Half a metre down, about the hips: at 0.35 the elbows were folded past
+  // 100° and the fists up at his chest, a guard and not a rest.
+  const down = (lead ? 0.50 : 0.52) + bounce * (lead ? 1 : 0.8) - 0.20 * swing + 0.06 * inside
       - 0.12 * air + 0.01 * flutter - 0.16 * wide + 0.08 * tuck
-    const ahead = (lead ? 0.22 : 0.15) + 0.03 * after + 0.05 * swing - 0.05 * inside + 0.04 * RIDE.push
+    const ahead = (lead ? 0.17 : 0.09) + 0.03 * after + 0.05 * swing - 0.05 * inside + 0.04 * RIDE.push
       + 0.10 * tuck
-    const out = (lead ? 0.10 : 0.07) + 0.15 * swing - 0.02 * inside + 0.10 * air + 0.25 * wide
+    const out = (lead ? 0.17 : 0.14) + 0.15 * swing - 0.02 * inside + 0.10 * air + 0.25 * wide
     const wrist = _aW.copy(shoulder).addScaledVector(_AY, -down).addScaledVector(_aF, ahead).addScaledVector(_aL, out)
     // The elbow back and a little out, as a hanging arm's is.
     const elbowAt = _aE.copy(shoulder).addScaledVector(_AY, -0.2).addScaledVector(_aF, -0.35).addScaledVector(_aL, 0.25)

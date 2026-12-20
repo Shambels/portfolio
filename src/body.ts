@@ -61,9 +61,9 @@ export const RIDING = {
   /** Upper arm off the trunk's down. */
   raise: [12, 62] as [number, number],
   /** Elbow bend. */
-  elbow: [35, 120] as [number, number],
-  /** A hand no higher than this under the shoulder it hangs from. */
-  drop: 0.12,
+  elbow: [35, 100] as [number, number],
+  /** A hand at least this far under the shoulder it hangs from: by the hips, not the chest. */
+  drop: 0.3,
   /** Head from the body's centre of mass, across the ground. */
   over: 0.32,
 }

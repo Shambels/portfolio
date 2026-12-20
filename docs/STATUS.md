@@ -9908,3 +9908,22 @@ Third round. All of `OPEN` is empty after it.
 - [x] **The bend of the back is shared.** 0.10 rad more of it at the chest and less in
       the small of the back (`LOWER`): lumbar 17–29°, chest 15–19°, neck 24–28°
       extended, no joint over 46% of it.
+
+## His body, measured: the arms let down (21 December 2026)
+
+Fourth round, against the reference rather than the limits: every check passed
+after the third, and beside the two clips his hands were still up at his chest with
+the elbows folded past 100°, a guard and not a rest.
+
+- [x] **The hands are about the hips** — half a metre under the shoulders and a little
+      wider (`down`, `ahead`, `out` in `ride()`): elbows 56–87° at trim, upper arms
+      15–53° off the trunk, as the clips have them. `RIDING` holds it now: an elbow at
+      trim folds no more than 100°, and a hand hangs at least 30 cm under its shoulder.
+
+Seen beside the references (`Claude outputs/` was not used; the sheets went to Seb in
+the conversation). What still differs, and is a judgement rather than a measure: he
+crouches deeper than either clip's rider at trim — the file's crouch, knees at 90–130°
+against their 60–100° — so he reads lower over the board; the clips' arms are livelier,
+a hand thrown forward or back for balance every second or so, where his move only with
+the water and the turn; and Video 1's back knee folds in toward the front foot, which
+`TOES` now argues against.
