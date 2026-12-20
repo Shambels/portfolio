@@ -64,6 +64,9 @@ export type Project = {
   /** What a search result and a browser tab say: the name, and what the thing
    *  is, for somebody who has never heard the name. Sixty characters or so. */
   pageTitle: string
+  /** The two lines under it there, which cut off at about 155 characters. The
+   *  summary is for somebody who is already on the page. */
+  description: string
   summary: string
   /** Where its prose is: the file, which `proseOf` turns into a component. */
   prose: string
@@ -188,6 +191,7 @@ function build(slug: string, locale: Locale): Project {
     locale,
     title: str(entry.fm.title, `${slug}.${entry.locale}.mdx`, 'title'),
     pageTitle: str(entry.fm.pageTitle, `${slug}.${entry.locale}.mdx`, 'pageTitle'),
+    description: str(entry.fm.description, `${slug}.${entry.locale}.mdx`, 'description'),
     summary: str(entry.fm.summary, `${slug}.${entry.locale}.mdx`, 'summary'),
     translated: entry.locale === locale,
     prose: `./content/projects/${slug}.${entry.locale}.mdx`,

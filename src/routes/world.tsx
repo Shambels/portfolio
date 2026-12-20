@@ -23,7 +23,7 @@ export default function World() {
       {/* Not the front page's title: `/{lang}` and this are two prerendered
           documents, and two documents that claim the same title are one of them
           wasted. */}
-      <Head title={t.worldPageTitle} description={t.bio} />
+      <Head title={t.worldPageTitle} description={t.worldDescription} />
 
       <section className="intro">
         <h1>{t.name}</h1>

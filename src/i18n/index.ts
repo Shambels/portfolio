@@ -34,7 +34,8 @@ const en = {
   workPageTitle: 'Apps, tools and websites by Sebastien Pinchetti',
   worldPageTitle: 'Explore my work in 3D — Sebastien Pinchetti',
   workIntro: "What I've built. For most, what I chose, what I rejected and what it cost; where the code isn't public, what the thing does.",
-  workDescription: 'Seven projects: a VS Code extension for working with data schemas, a smart photo library app, an assistant for electricians, a piano-learning app, a website for an artist, a Scrabble game analyser, and an OCR sudoku solver. And many more to come.',
+  workDescription: "Apps and developer tools: private photo search, a piano tutor, electrical diagrams, a Scrabble analyser, a VS Code extension, a RAG chatbot and more.",
+  worldDescription: "Surf, sail or fly between islands in your browser. Each one is a project: an iceberg, a piano you ride on, a staircase of filing drawers.",
 
   readCaseStudy: 'Read the case study',
   // The two ways out of a case study opened from the world, and both of them
@@ -132,7 +133,8 @@ const fr: Strings = {
   workPageTitle: 'Applications, outils et sites de Sebastien Pinchetti',
   worldPageTitle: 'Mes projets en 3D — Sebastien Pinchetti',
   workIntro: "Ce que j'ai construit. Pour chacun, les choix que j'ai fait et ce que ça a coûté ; quand le code n'est pas public, juste une description.",
-  workDescription: "Sept projets : une extension VS Code pour la gestion de schémas de données, une app de galerie photo intelligente, un assistant pour électriciens, une app d'apprentissage du piano, un site pour une artiste, un analyseur de parties de Scrabble et un solveur de sudoku par OCR. Et bien d'autres à venir.",
+  workDescription: "Des apps et des outils : recherche de photos privée, piano, schémas électriques, analyse de Scrabble, extension VS Code, chatbot RAG et d'autres.",
+  worldDescription: "Surfez, naviguez ou volez d'île en île dans votre navigateur. Chacune est un projet : un iceberg, un piano géant, un escalier de tiroirs.",
 
   readCaseStudy: "Lire l'étude de cas",
   closeStudy: "Fermer l'étude de cas",
@@ -193,7 +195,8 @@ const nl: Strings = {
   workPageTitle: 'Apps, tools en websites van Sebastien Pinchetti',
   worldPageTitle: 'Mijn werk in 3D — Sebastien Pinchetti',
   workIntro: 'Wat ik gebouwd heb. Voor de meeste: wat ik koos, wat ik verwierp en wat het kostte; waar de code niet openbaar is, wat het doet.',
-  workDescription: 'Zeven projecten: een VS Code-extensie om met dataschema’s te werken, een slimme fotogalerij-app, een assistent voor elektriciens, een app om piano te leren spelen, een website voor een kunstenares, een analysebord voor Scrabblepartijen en een sudoku-oplosser met OCR. En nog veel meer op komst.',
+  workDescription: "Apps en developertools: privé foto's zoeken, piano leren, elektrische schema's, Scrabble-analyse, een VS Code-extensie, een RAG-chatbot en meer.",
+  worldDescription: "Surf, vaar of vlieg van eiland naar eiland in je browser. Elk eiland is een project: een ijsberg, een reuzenpiano, een trap van archiefladen.",
 
   readCaseStudy: 'Lees de casestudy',
   closeStudy: 'Sluit de casestudy',
