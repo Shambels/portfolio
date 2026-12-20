@@ -341,8 +341,7 @@ src/Menu.tsx            the top chrome — a <details> in the top right of the
                         night and day, and the cross that closes a case study
                         the world opened (its arrow is in the other corner)
 src/routes/home.tsx     /{lang} — the front page: the mark, the name, one line,
-                        four links and the work by title (a build-time `loader`,
-                        so no MDX on the first route), on a beach made of
+                        four links, on a beach made of
                         characters; and the flight "3D world" makes through it
                         into the world (`--fly`, `--rise`, `.passage`)
 src/theme.ts            night and day: `data-theme` on <html>, written in the head

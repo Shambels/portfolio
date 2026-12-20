@@ -4,7 +4,7 @@ import { Grove } from '../Grove'
 import { Head } from '../Head'
 import { AboutMe } from '../JsonLd'
 import { Sea } from '../Sea'
-import { CONTACT, SOURCE_LOCALE, STRINGS, isLocale, type Locale } from '../i18n'
+import { CONTACT, STRINGS, type Locale } from '../i18n'
 import { HORIZON, ROWS, STILL, print } from '../waves'
 import { fetchWorld } from '../WorldGate'
 import type { Route } from './+types/home'
@@ -12,23 +12,10 @@ import logo48 from '../assets/logo/logo-48.webp?no-inline'
 import logo72 from '../assets/logo/logo-72.webp?no-inline'
 import logo87 from '../assets/logo/logo-87.webp?no-inline'
 
-/**
- * The work, by title, in world order — read at build time. A `loader` on a
- * prerendered route runs once per locale during the build and is stripped from
- * the client bundle, so the front page carries six titles and none of the MDX
- * that `content.ts` compiles in. Importing it here instead put the whole
- * content chunk (62 kB gz) on the first route, which nothing here
- * needs. Still the content directory, and nothing listing projects by hand.
- */
-export async function loader({ params }: Route.LoaderArgs) {
-  const { PROJECTS } = await import('../content')
-  const locale = isLocale(params.lang) ? params.lang : SOURCE_LOCALE
-  return {
-    work: PROJECTS[locale].map((p) => ({ slug: p.slug, title: p.title })),
-    // The sea, as it stands with no script: printed here because it is
-    // arithmetic with sines in it, and a browser's last digit is not node's.
-    still: print(301, STILL),
-  }
+/** The sea, as it stands with no script: printed at build time because it is
+ *  arithmetic with sines in it, and a browser's last digit is not node's. */
+export function loader() {
+  return { still: print(301, STILL) }
 }
 
 /** How long "3D world" holds the navigation back, so that the beach has time to
@@ -36,7 +23,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 const FLIGHT = 780
 
 /**
- * The front page: a name, one sentence, four links and the work by title, on a
+ * The front page: a name, one sentence, four links, on a
  * beach made of characters. The sea comes in and breaks (`Sea.tsx`), and round
  * it stand the palms, the clouds and somebody in a lounger (`Grove.tsx`).
  *
@@ -53,7 +40,7 @@ const FLIGHT = 780
  * is a link; with reduced motion nothing moves and nothing is flown through
  * (invariant 6).
  */
-export default function Home({ loaderData: { work, still } }: Route.ComponentProps) {
+export default function Home({ loaderData: { still } }: Route.ComponentProps) {
   const locale = useOutletContext<Locale>()
   const t = STRINGS[locale]
   const navigate = useNavigate()
@@ -141,15 +128,6 @@ export default function Home({ loaderData: { work, still } }: Route.ComponentPro
               <span aria-hidden="true"> →</span>
             </Link>
           </li>
-        </ul>
-
-        <h2 className="label">{t.homeWorkHeading}</h2>
-        <ul className="shelf">
-          {work.map(({ slug, title }) => (
-            <li key={slug}>
-              <Link to={`/${locale}/work/${slug}`}>{title}</Link>
-            </li>
-          ))}
         </ul>
       </div>
 
