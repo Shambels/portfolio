@@ -9883,3 +9883,28 @@ Second round, on the worst of what was left.
 
 Open: the hips, 10–13° off level at rest and up to 14° in a run; the front knee 13 cm
 off its toes in a right carve.
+
+## His body, measured: the hips and the knees (21 December 2026)
+
+Third round. All of `OPEN` is empty after it.
+
+- [x] **The hips are level on the board.** The line between his hip joints followed
+      the nose up and down at half its pitch, and sat 5° low at the front with the deck
+      flat — up to 13° off in a calm sea. What is left after the hips' bend is now
+      measured against gravity each frame and taken back out about the same axis, the
+      spine given back four fifths of it so the trunk does not swing with it (`level`
+      in `ride()`): 0° at trim. A turn fades it out, because a carve is the one thing
+      allowed to put a hip down.
+- [x] **And level enough on foot.** Motion capture drops a runner's hip 10–16° a
+      stride on a pelvis narrower than the actor's, which reads as a limp. `levelHips`
+      takes two thirds of the roll back out and gives it back to the thighs and the
+      spine, so the legs and the trunk are where the clip had them and the hip joints
+      move a centimetre: 0–5° now. Stepped at sixty frames a second, a planted foot
+      still moves 0.1–0.3 m/s walking, jogging and running.
+- [x] **The knees go over the toes.** The board's leg solve pointed each knee where the
+      sculpted crouch had it, and in a right carve the front one wandered 12–13 cm off
+      the plane of its own foot. `reach` now draws the pole toward the toes (`TOES`, on
+      the board only; on foot the clips place the knees): 2–8 cm.
+- [x] **The bend of the back is shared.** 0.10 rad more of it at the chest and less in
+      the small of the back (`LOWER`): lumbar 17–29°, chest 15–19°, neck 24–28°
+      extended, no joint over 46% of it.

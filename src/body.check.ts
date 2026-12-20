@@ -15,13 +15,7 @@ const RUNS = JSON.parse(readFileSync(new URL('./body.poses.json', import.meta.ur
  * one the riding pose has not been brought to yet; a fault anywhere else fails,
  * and so does one listed here that has gone, so that this list only shrinks.
  */
-const OPEN: Record<string, string[]> = {
-  parked: ['hips #° off level'],
-  cruising: ['hips #° off level'],
-  'carve right': ['knee F # cm off its toes'],
-  'jogging with the board': ['hips #° off level'],
-  'running with the board': ['hips #° off level'],
-}
+const OPEN: Record<string, string[]> = {}
 
 // --- The recorded poses. ---------------------------------------------------
 

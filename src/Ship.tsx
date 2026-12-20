@@ -3227,9 +3227,13 @@ function rigOf(scene: THREE.Object3D, animations: THREE.AnimationClip[]): Rig {
  * everything the hips do. On foot the clips place the legs and `ground` only
  * moves the feet the few centimetres the hillside asks.
  */
+/** How hard a knee on the board is drawn over its toes, against the pose's
+ *  own pole. Riding only: on foot the clips put the knees where people do. */
+const TOES = 0.6
+const _toe = new THREE.Vector3()
 function reach(leg: Leg, from: THREE.Matrix4, turn: THREE.Quaternion,
   ankle: THREE.Vector3 = leg.ankle, aim: THREE.Vector3 = leg.pole,
-  foot: THREE.Quaternion = leg.q3): void {
+  foot: THREE.Quaternion = leg.q3, toes = 0): void {
   const hip = _hip.copy(leg.at).applyMatrix4(from)
   const to = _to.subVectors(ankle, hip)
   const span = THREE.MathUtils.clamp(
@@ -3238,7 +3242,10 @@ function reach(leg: Leg, from: THREE.Matrix4, turn: THREE.Quaternion,
 
   const along = (span * span + leg.up * leg.up - leg.low * leg.low) / (2 * span)
   const out = Math.sqrt(Math.max(leg.up * leg.up - along * along, 0))
-  const pole = _pole.copy(aim)
+  // The knee goes where the sculpted pose pointed it, drawn toward where the
+  // toes point: a knee over its toes is a knee that can take weight, and the
+  // pose's own pole alone let the front one wander 12 cm off them in a carve.
+  const pole = _pole.copy(aim).addScaledVector(_toe.set(0, 1, 0).applyQuaternion(foot), toes)
   pole.addScaledVector(to, -pole.dot(to))
   if (pole.lengthSq() < 1e-8) pole.set(0, 1, 0).addScaledVector(to, -to.y)
   pole.normalize()
@@ -3651,6 +3658,9 @@ const TALL = 0.13
  * no joint of the back takes half of it (`body.ts`).
  */
 const ROUND = 0.3
+/** And this much of the small of the back's bend moved up to the chest, so
+ *  that the lumbar joint is not the one taking a third of a right angle. */
+const LOWER = 0.10
 const TALL_CRUISE = 0.05
 /** The pump: how often he works the board, a second, and how far his hips go. */
 const PUMP_RATE = 0.85
@@ -3671,6 +3681,49 @@ function glance(t: number): number {
   }
   const n = Math.floor(t / LOOK_FOR)
   return at(n) + (at(n + 1) - at(n)) * THREE.MathUtils.smoothstep(t / LOOK_FOR - n, 0.84, 1)
+}
+
+/**
+ * On foot: take `share` of the clip's pelvic roll back out. Motion capture has a
+ * runner's hip dropping 10–16° each stride, retargeted onto a pelvis narrower
+ * than the actor's, and from behind that read as a limp. The hips are turned
+ * about the way they face by what is left, and the thighs and the spine are
+ * given it back, so the legs and the trunk are where the clip had them and only
+ * the pelvis between them has moved: the hip joints by a centimetre.
+ */
+/** How much of a stride's pelvic roll goes: about two thirds, which leaves the
+ *  5° or so that a person running does drop a hip. */
+const LEVEL_AFOOT = 0.65
+const _lU = new THREE.Vector3()
+const _lF = new THREE.Vector3()
+const _lH = new THREE.Vector3()
+const _lQ = new THREE.Quaternion()
+const _lR = new THREE.Quaternion()
+const _lK: THREE.Quaternion[] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()]
+function levelHips(r: Rig, share: number): void {
+  if (share <= 0) return
+  r.root.getWorldQuaternion(_lQ).invert()
+  const up = _lU.copy(_AY).applyQuaternion(_lQ)
+  const [f, b] = r.legs
+  const line = _lH.setFromMatrixPosition(restOf(f!.thigh, r.root, _mat))
+    .sub(_lF.setFromMatrixPosition(restOf(b!.thigh, r.root, _mat)))
+  const tilt = Math.asin(THREE.MathUtils.clamp(line.dot(up) / line.length(), -1, 1))
+  restOf(r.hips.bone, r.root, _mat).decompose(_v, _lQ, _scale)
+  const facing = _lF.set(0, 0, 1).applyQuaternion(_lQ).projectOnPlane(up).normalize()
+  // Which way about `facing` lifts the front hip: the sign of (facing × line)·up.
+  const sign = Math.sign(_lH.crossVectors(facing, line).dot(up)) || 1
+  _lR.setFromAxisAngle(facing, -sign * tilt * share)
+  // The three that are to stay where they were, in board space, before.
+  const keep = [f!.thigh, b!.thigh, r.spine.bone]
+  keep.forEach((k, i) => restOf(k, r.root, _mat).decompose(_v, _lK[i]!, _scale))
+  // The hips turned about their own origin, in board space:
+  // local' = parent⁻¹ · R · parent · local.
+  restOf(r.hips.bone.parent!, r.root, _mat).decompose(_v, _cq, _scale)
+  r.hips.bone.quaternion.premultiply(_cq).premultiply(_lR).premultiply(_cq.invert())
+  // …and the rest given back: local = hips'⁻¹ · before.
+  restOf(r.hips.bone, r.root, _mat).decompose(_v, _lQ, _scale)
+  _lQ.invert()
+  keep.forEach((k, i) => k.quaternion.copy(_lK[i]!).premultiply(_lQ))
 }
 
 function ride(r: Rig, t: number, dt: number): void {
@@ -3726,8 +3779,31 @@ function ride(r: Rig, t: number, dt: number): void {
   // actually uses — and the rest is spread up the spine below. What is left of
   // `turn` is small on purpose: the lean into a carve is the only thing this
   // joint does that is a decision rather than a reflex.
-  bend(r.hips, -0.58 * slope + 0.13 * heave + 0.10 * slam + 0.03 * breath,
-    0.13 * c + 0.05 * press, -0.58 * tilt - 0.18 * bank)
+  const hipsX = -0.58 * slope + 0.13 * heave + 0.10 * slam + 0.03 * breath
+  const hipsY = 0.13 * c + 0.05 * press, hipsZ = -0.58 * tilt - 0.18 * bank
+  // And level. Taking out two thirds of the deck's pitch still left the line
+  // between his hip joints following the board's nose up and down, and 5° low
+  // at the front with the deck flat — the file's crouch, front knee higher than
+  // the back — so with the nose up he stood with one hip in his ribs. What is
+  // left after the bend is measured against gravity and taken back out about
+  // the same axis, all of it at trim and less of it the harder he turns: a carve
+  // is the one thing that is allowed to put a hip down (`body.ts`).
+  const level = (1 - Math.min(Math.abs(cc) * 1.4, 1)) * (1 - onFoot)
+  let even = 0
+  if (level > 0) {
+    r.root.getWorldQuaternion(_qa).invert()
+    const up = _aS.copy(_AY).applyQuaternion(_qa)
+    const off = (x: number) => {
+      bend(r.hips, x, hipsY, hipsZ)
+      _mat.multiplyMatrices(r.hipsFrom, _step.compose(r.hips.bone.position, r.hips.bone.quaternion, _ONE))
+      const [f, b] = r.legs
+      _aW.copy(f!.at).applyMatrix4(_mat).sub(_aE.copy(b!.at).applyMatrix4(_mat))
+      return Math.asin(THREE.MathUtils.clamp(_aW.dot(up) / _aW.length(), -1, 1))
+    }
+    const t0 = off(hipsX), rate = (off(hipsX + 0.05) - t0) / 0.05
+    if (Math.abs(rate) > 0.2) even = THREE.MathUtils.clamp(-t0 / rate, -0.5, 0.5) * level
+  }
+  bend(r.hips, hipsX + even, hipsY, hipsZ)
   // And the drop, which is everything that asks a person to get low: the deck
   // coming up at him, a landing, the wave's heel (which costs the legs slack
   // before it costs them anything else), a hard carve, then just going fast.
@@ -3745,10 +3821,10 @@ function ride(r: Rig, t: number, dt: number): void {
   // high rail; the twentieth left over is the wave still reaching him. Against
   // `bank` the same joints sum to 0.34, which is the other half of the idea: a
   // third of the carve resisted, two thirds ridden.
-  bend(r.spine, -0.18 * slope + 0.05 * heave + 0.10 * slam + 0.05 * s + 0.030 * breath + 0.28 * tuck - 0.10 * tall + 0.06 * press,
-    0.08 * cc - 0.05 * after, -0.18 * tilt - 0.07 * bank)
+  bend(r.spine, -0.18 * slope - 0.8 * even + 0.05 * heave + 0.10 * slam + 0.05 * s + 0.030 * breath + 0.28 * tuck - 0.10 * tall + 0.06 * press,
+    0.08 * cc - 0.05 * after, -0.18 * tilt - 0.07 * bank - LOWER)
   bend(r.chest, -0.11 * slope + 0.06 * slam + 0.040 * breath + 0.18 * tuck - 0.06 * tall,
-    0.11 * cc - 0.05 * after, -0.11 * tilt - 0.05 * bank + ROUND)
+    0.11 * cc - 0.05 * after, -0.11 * tilt - 0.05 * bank + ROUND + LOWER)
   bend(r.neck, -0.03 * slope + 0.03 * slam - 0.04 * air,
     0.06 * c, -0.03 * tilt - 0.02 * bank - 0.4 * ROUND)
   // The head leads the turn and levels itself against everything else. It is
@@ -3805,7 +3881,7 @@ function ride(r: Rig, t: number, dt: number): void {
   _mat.multiplyMatrices(r.hipsFrom,
     _step.compose(r.hips.bone.position, r.hips.bone.quaternion, _ONE))
   _qt.copy(r.hipsTurn).multiply(r.hips.bone.quaternion)
-  for (const l of r.legs) reach(l, _mat, _qt)
+  for (const l of r.legs) reach(l, _mat, _qt, l.ankle, l.pole, l.q3, TOES)
 
   if (onFoot <= 0) return
   // On foot: the board's pose kept, the clips' pose built, and the one
@@ -3813,6 +3889,7 @@ function ride(r: Rig, t: number, dt: number): void {
   r.bones.forEach((b, i) => r.ride[i].copy(b.quaternion))
   r.rideAt.copy(r.hips.bone.position)
   afoot(r, t, dt)
+  levelHips(r, LEVEL_AFOOT)
   // His head goes first into a turn, and has a look round when he is standing.
   const turn = 0.30 * c + 0.45 * gaze
   // About the neck's own length: board space's up is not his, standing.
