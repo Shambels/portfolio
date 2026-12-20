@@ -7,11 +7,11 @@ import { useInput } from './useInput'
 import { panFrom, steer, stepPan, swing, wide, type Pan } from './camera'
 import { PART, swell } from './Scenery'
 import {
-  BEACH, FOOT_DROP, WALK_SPEED, altitude, ashore, carried, follow, scarp,
+  BEACH, FOOT_DROP, STEP, WALK_SPEED, altitude, ashore, carried, follow, scarp,
 } from './beach'
 import {
-  BERG_AT, BERG_R, FLASH, GROUND, HITS, LANDMARKS, SPLASH, VIEW, VISTAS, climb, ground, iceAt, landmarkAt, landmarkOf,
-  landmarkYaw, moorRadius, offshore, overBerg, plateau, spawn, vistaAt,
+  BERG_AT, BERG_R, FLASH, GROUND, HITS, LANDMARKS, SPLASH, VIEW, VISTAS, climb, footing, ground, iceAt, landmarkAt,
+  landmarkOf, landmarkYaw, moorRadius, offshore, overBerg, plateau, spawn, stride, vistaAt,
 } from './world'
 import { GRIND, LIT, RIDING, catchRail, startGrind, stepGrind, type Grind } from './tablo'
 import { HELD, keyAt, stepKeys } from './pianow'
@@ -229,6 +229,11 @@ const CRAFT_WATER = {
  */
 const JUMP = 5.2
 /**
+ * A drop he falls rather than steps down, on a project island: a drawer's
+ * edge, the plinth's. Less than this is a slope, and `follow` takes it.
+ */
+const LEDGE = 0.12
+/**
  * And the gravity the land hop falls under. Stylised like `GRAV` and a shade
  * heavier, because a hop with no water under it has nothing to catch it and the
  * failure mode here is a float that reads as a moon jump: 5.2 up against 14
@@ -246,13 +251,17 @@ const HOP_G = 14
  * it he is still *riding*: the water's own vertical keeps running (`bed` is
  * simply the higher of the two surfaces, and gravity is what acts over it,
  * the way it does in the air), so a jump is the same jump and a landing the
- * same landing, and nothing about the change of mode at the isle's beach is
- * read here, because `ground()` is still the isles' and is zero on a plateau.
- * That is the whole reason he does not get off and walk: the beach code
- * never learns these islands exist.
+ * same landing.
+ *
+ * And then he gets off and walks, as he does on the isles: `stride()` in
+ * `world.ts` is the height the beach code reads, and on a project island it
+ * is `plateau()` — except where the island is the board's: the berg's ice
+ * shore, Memojo's ramp and its run-up, and the ground round Tablo's rail.
+ * On foot his floor is `footing()`, every deck the board rides; a step up to
+ * `STEP` he takes, a higher one he jumps, and a ledge he falls off.
  *
  * What is on them is `plateau.ts`'s: the tiles and the furniture the board
- * knocks about, and the mine, which is a wall he bounces off.
+ * — or the man carrying it — knocks about, and the mine, which is a wall.
  */
 /** How far over a plateau the hull's origin rides — the keel a hair clear of
  *  the grass, the fins in it, which nobody sees. In the water the origin is
@@ -990,12 +999,16 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     // beach's own second and a quarter: a hull in the air over the sand lands
     // when its arc meets it, and the pickup has to be done by then — so it is
     // given the time the fall has left, out of last frame's arc.
-    const groundHere = ground(g.position.x, g.position.z)
+    const groundHere = footing(g.position.x, g.position.z)
     const drop = Math.max(hull.current - (groundHere - FOOT_DROP), 0)
     const within = walks && flew.current
       ? (hullVel.current + Math.sqrt(hullVel.current * hullVel.current + 2 * GRAV * drop)) / GRAV
       : BEACH
-    beached.current = walks ? ashore(beached.current, groundHere, dt, REDUCED, within) : 0
+    // What he walks on is `footing`, and whether he does is `stride`: the
+    // same thing, but for the parts of the project islands the board keeps —
+    // and the rail, wherever he is on it.
+    const strideHere = grind.current ? 0 : stride(g.position.x, g.position.z)
+    beached.current = walks ? ashore(beached.current, strideHere, dt, REDUCED, within) : 0
     const afoot = beached.current
     if (afoot <= 0) overSand.current = false
 
@@ -1176,7 +1189,12 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       // the doorway at the back of the strand instead of walking over the top
       // of it.
       if (walks && afoot > 0.5) {
-        const slid = scarp(wasX, wasZ, g.position.x, g.position.z, ground)
+        // On a project island the floor has edges, and he is reckoned from his
+        // soles plus a step: up a plinth, up a key, and onto a drawer only
+        // from the air.
+        const plat = plateau(wasX, wasZ) > ground(wasX, wasZ)
+        const slid = scarp(wasX, wasZ, g.position.x, g.position.z, plat ? footing : ground,
+          plat ? Math.max(0, groundY.current + hop.current - footing(wasX, wasZ)) + STEP : 0)
         g.position.x = slid.x
         g.position.z = slid.z
       }
@@ -1207,8 +1225,9 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       // every craft — a tile floating in the lagoon keeps floating while the
       // visitor is in the boat — and *hitting* for the board, riding, and
       // for the saucer, which hovers low enough over them now to run into a
-      // table and to take the tiles (`BEAM` in `plateau.ts`). A man on foot
-      // never reaches one, and the boat cannot get there. The mine's wall
+      // table and to take the tiles (`BEAM` in `plateau.ts`) — and for him
+      // on foot, the board under his arm, since he walks the islands too.
+      // The boat cannot get there. The mine's wall
       // writes the position and the velocity straight back.
       const ufo = model === 'saucer'
       const b = ufo ? _saucer : _board
@@ -1228,7 +1247,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       for (const set of PROP_SETS.values()) {
         const wasVx = b.vx
         const wasVz = b.vz
-        stepProps(set, dt, b, ufo || (walks && afoot < 0.5 && !grind.current), terrain, HITS, ufo ? _beam : null, ZAPS)
+        stepProps(set, dt, b, ufo || (walks && !grind.current), terrain, HITS, ufo ? _beam : null, ZAPS)
         // The board off the berg's mountain: what the wall took out of his
         // velocity is what it put into the berg, which rolls along it.
         if (BERG_AT && set.slug === BERG_AT.slug && !REDUCED) {
@@ -1260,7 +1279,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       // RAG Lab's drawers: out of the way of them, where he cannot get onto
       // them (`blocked`). Not a wall in the set above, because they move, and
       // because what he does next is jump from where he was stopped.
-      if (RAG_AT && ragNear.current && !floats === ufo && (ufo || (walks && afoot < 0.5))) {
+      if (RAG_AT && ragNear.current && (ufo || walks)) {
         const { cx, cz, c, s: sn } = RAG_AT
         const dx = b.x - cx
         const dz = b.z - cz
@@ -1437,7 +1456,10 @@ const RISE = 10
     // How high he is over the plateau, which is what decides whether one of
     // RAG Lab's drawers is under him or over him. Last frame's height, and
     // written before anything below reads a floor.
-    FOOT.y = model === 'surfer' ? hull.current - GROUND - SIT : 1e9
+    // On foot it is his soles, not the hull's keel.
+    FOOT.y = model !== 'surfer' ? 1e9
+      : beached.current > 0.5 ? groundY.current + hop.current - GROUND
+        : hull.current - GROUND - SIT
     let ride = 0
     let roll = 0
     let heel = 0
@@ -1470,7 +1492,7 @@ const RISE = 10
         // not falling from wherever the last one was.
         reset.current = false
         hull.current = Math.max(surface, bed)
-        groundY.current = ground(g.position.x, g.position.z)
+        groundY.current = footing(g.position.x, g.position.z)
         hop.current = hopVel.current = 0
         hullVel.current = 0
         lastSurface.current = surface
@@ -1484,7 +1506,9 @@ const RISE = 10
       const surfVel = THREE.MathUtils.clamp((surface - lastSurface.current) / dt, -SURF_MAX, SURF_MAX)
       lastSurface.current = surface
 
-      const flying = hull.current > Math.max(surface, bed) + SKIN
+      // Never, on foot on an island: the hull is under his arm then, and his
+      // air is the hop's.
+      const flying = !(walks && dry && afoot >= 0.5) && hull.current > Math.max(surface, bed) + SKIN
       // Off the top of a crest: the kick that turns a hop into a jump. A
       // crest's, and not a beach's — riding up onto an island is a climb.
       if (flying && !flew.current && hullVel.current > water.popMin && !dry) {
@@ -1558,7 +1582,13 @@ const RISE = 10
       // it is applied at the floor and nowhere else, so it can only ever act
       // on a board that is actually on the deck.
       const up = walks ? climb(g.position.x, g.position.z, vel.current.x, vel.current.z) : 0
-      if (dry) {
+      if (dry && walks && afoot >= 0.5) {
+        // On foot on an island the hull is the board under his arm, and it
+        // stays on the floor under him: his vertical is the hop's, and one
+        // landing is one landing.
+        hull.current = bed
+        hullVel.current = 0
+      } else if (dry) {
         if (hull.current < bed) {
           // The floor, and a landing on it is spent here — the fall is
           // stopped dead, so there is no next frame to read it off. No foam:
@@ -1633,7 +1663,7 @@ const RISE = 10
       // he lands to the same rule. Riding on from the sea is an arrival, and
       // an arrival at speed is a shove of its own: the faster he comes up the
       // shore, the harder the berg dips at the edge he came up.
-      const standing = walks && afoot < 0.5 && dry && hull.current <= bed + 0.02
+      const standing = walks && dry && (afoot < 0.5 ? hull.current <= bed + 0.02 : hop.current <= 0)
       const there = standing && overBerg(g.position.x, g.position.z)
       if (there && !onBerg.current && BERG_AT && !REDUCED) {
         kick(g.position.x - BERG_AT.pos[0], g.position.z - BERG_AT.pos[2],
@@ -1643,7 +1673,7 @@ const RISE = 10
       // a hop on the ice is still on the berg, or every landing would double.
       if (there) onBerg.current = true
       else if (!dry || !overBerg(g.position.x, g.position.z)) onBerg.current = false
-      iced.current = standing && iceAt(g.position.x, g.position.z)
+      iced.current = standing && afoot < 0.5 && iceAt(g.position.x, g.position.z)
       bergLoad.current = there
 
       wet.current += ((flying ? 0 : 1) - wet.current) * (1 - Math.exp(-(flying ? DRY : WET) * dt))
@@ -1673,9 +1703,20 @@ const RISE = 10
         // speed is a step, and the stair has no steps in it — the treads are
         // the mesh's, his feet are on the smooth line under them, and
         // `stair.check.ts` holds that line to under 3 cm a frame at a walk.
-        groundY.current = caveS.current !== null
-          ? stairAt(caveS.current).y
-          : follow(groundY.current, ground(g.position.x, g.position.z), dt)
+        //
+        // On a project island the floor has edges the isles do not, so up
+        // is a step and off one is a fall: in the air his height is kept and
+        // the hop is measured from whatever is under him now, and walked off
+        // a ledge he drops off it under the hop's gravity.
+        const fl = footing(g.position.x, g.position.z)
+        if (caveS.current !== null) groundY.current = stairAt(caveS.current).y
+        else if (plateau(g.position.x, g.position.z) > ground(g.position.x, g.position.z) &&
+          (hop.current > 0 || hopVel.current !== 0 || groundY.current - fl > LEDGE)) {
+          hop.current += groundY.current - fl
+          groundY.current = fl
+          // Come up onto a ledge on the way up: still on the way up.
+          if (hop.current < 0 && hopVel.current > 0) hop.current = 0
+        } else groundY.current = follow(groundY.current, fl, dt)
 
         // The hop, and this is the only place in the world that integrates
         // gravity for something that is not water. Landing is spent the way the
@@ -1807,10 +1848,10 @@ const RISE = 10
       const e = 0.6
       const gx = g.position.x
       const gz = g.position.z
-      RIDE.rise = (afoot * (ground(gx + sy * e, gz + cy * e) -
-        ground(gx - sy * e, gz - cy * e))) / (2 * e)
-      RIDE.cant = (afoot * (ground(gx + cy * e, gz - sy * e) -
-        ground(gx - cy * e, gz + sy * e))) / (2 * e)
+      RIDE.rise = (afoot * (footing(gx + sy * e, gz + cy * e) -
+        footing(gx - sy * e, gz - cy * e))) / (2 * e)
+      RIDE.cant = (afoot * (footing(gx + cy * e, gz - sy * e) -
+        footing(gx - cy * e, gz + sy * e))) / (2 * e)
     } else RIDE.rise = RIDE.cant = 0
 
     body.current.rotation.z = bank + roll
@@ -1826,15 +1867,16 @@ const RISE = 10
     SHIP.vel.copy(vel.current)
     // Pianow's keys. The one under the board goes down and stays down while
     // he is on it; arriving on one strikes it — riding onto it as hard as he
-    // is going, and landing on it from a jump harder. In the air, on the
-    // rail, on foot or in the boat, nothing is under him.
+    // is going, and landing on it from a jump harder. On foot it is the key
+    // his soles are on; in the air, on the rail or in the boat, nothing is.
     if (PIANOW_KEYS) {
       const { cx, cz, c, s: sn } = PIANOW_KEYS
       const dx = g.position.x - cx
       const dz = g.position.z - cz
       const floor = plateau(g.position.x, g.position.z)
       const on = floats
-        ? walks && afoot < 0.5 && !grind.current && hull.current - floor <= KEY_ON
+        ? walks && !grind.current && (afoot < 0.5 ? hull.current - floor <= KEY_ON
+          : hop.current <= 0 && groundY.current - floor <= KEY_ON - SIT)
         : SHIP.pos.y - floor <= KEY_HOVER
       const under = on ? keyAt(dx * c - dz * sn, dx * sn + dz * c) : -1
       const wasHeld = HELD.key
@@ -1853,7 +1895,9 @@ const RISE = 10
       const dz = g.position.z - cz
       ragNear.current = Math.hypot(dx, dz) < r + RAG_ASK + (ragNear.current ? RAG_LEAVE : 0) + (model === 'boat' ? r : 0)
       const floor = plateau(g.position.x, g.position.z)
-      const on = floats ? walks && afoot < 0.5 && hull.current - floor <= SIT + 0.02 : SHIP.pos.y - floor <= KEY_HOVER
+      const on = floats
+        ? walks && (afoot < 0.5 ? hull.current - floor <= SIT + 0.02 : hop.current <= 0 && groundY.current - floor <= 0.05)
+        : SHIP.pos.y - floor <= KEY_HOVER
       stepRag(dt, ragNear.current, dx * c - dz * sn, dx * sn + dz * c, on, HITS, REDUCED)
     }
     // What is under the saucer, and how far: the beam reaches it and the

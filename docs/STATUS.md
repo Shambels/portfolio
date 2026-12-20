@@ -9760,3 +9760,36 @@ Seb: the hair a shade darker, with a very few grey ones starting to show.
       of it: picked a centimetre at a time along the lit strands, so a grey one is a short
       length of a strand, one in twenty-five on the crown and one in three at the temples
       (`GREYING`), where it starts.
+
+## He walks the project islands (20 December 2026)
+
+Seb: the surfer on foot on the smaller islands, as on the isles — except the
+PolarSense ice, Memojo's ramp and the way up to it, and Tablo's rails.
+
+- [x] **`stride()` in `world.ts` is what `ashore()` reads now**, and on the isles it is
+      `ground()` exactly, so the beach he first got off on is unchanged. On a project
+      island it is `plateau()`, and the same 1.25 s ramp picks the board up once he is
+      up the beach.
+- [x] **Where the board stays down**, `stride()` is zero: the berg's ice shore
+      (`iceAt`), so he walks only the ground in round the mountain; Memojo's deck and
+      the corridor from its foot to the sea, 1.2 m wider each side and widening half a
+      metre a metre down the beach (`rampRun` in `plateau.ts`); and within 2 m of
+      Tablo's rail in plan (`railDistance` in `tablo.ts`, `BOARD_ONLY`) — and on the
+      rail itself, wherever. Walking into one puts the board down.
+- [x] **On foot his floor is `footing()`**: every deck the board rides — plinths,
+      keys, drawers. The project islands have edges the isles do not, so `scarp` takes a
+      `lift`: a step of `STEP` (0.25 m) he takes, so the plinths and the white keys are
+      walked; the black keys and every drawer are a hop, so the cabinet is still a
+      staircase you jump. In the air his height is kept over whatever is under him,
+      and off a ledge over `LEDGE` (12 cm) he falls under the hop's gravity.
+- [x] **The hull is pinned under him on foot** (`bed`), so a ledge is one landing and
+      not two; `FOOT` is his soles, so RAG Lab's drawers are under or over him as they
+      are for the board, and `blocked` stops him at one; the props and the walls — the
+      mountain, the tripod, the appliances, the fallboard — take him as they take the
+      board; Pianow's keys play under his feet and RAG Lab cites the drawer he stands on.
+- [x] Held: `rampRun` in `plateau.check.ts`, `railDistance` in `tablo.check.ts`, the
+      step in `beach.check.ts`. `npx tsc -b` and `npm run check` pass.
+
+Not seen on hardware, and Seb's: whether 2 m round the rail leaves enough of Tablo's
+island to walk, whether a walk-in onto the tiles is kicking them too far (the board's
+capsule is what hits them, at walking pace), and the shape of the ramp's funnel.

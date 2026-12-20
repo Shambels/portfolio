@@ -176,6 +176,16 @@ export function altitude(water: number, sand: number, land: number, airborne = f
 export const MAX_CLIMB = Math.tan((60 * Math.PI) / 180)
 
 /**
+ * The tallest step he takes without jumping, on a project island — where the
+ * floor has edges the isles do not. Sqrubs' and the Sudoku Solver's plinths,
+ * 21 cm, go up it, and Pianow's case and white keys, 12 and 24; the black
+ * keys, 30 over the whites, are a hop, and so is every one of RAG Lab's
+ * drawers — 45 cm the lowest, 26 a column — so the cabinet stays a staircase
+ * you jump.
+ */
+export const STEP = 0.25
+
+/**
  * A step he is trying to take, with the part of it that climbs a wall taken
  * out — so he slides along the foot of a cliff instead of walking up it.
  *
@@ -187,16 +197,21 @@ export const MAX_CLIMB = Math.tan((60 * Math.PI) / 180)
  * `ground` is passed in rather than imported, so this file stays what it is —
  * arithmetic with no `three` and no island in it, which is what lets the check
  * walk a man up the real one in node.
+ *
+ * `lift` is how far over the ground at `fx, fz` his soles are allowed to be
+ * reckoned from: nothing on the isles, and on a project island a step's
+ * height plus however high a hop has him — so he steps up onto a plinth, and
+ * jumps onto a drawer he could not walk onto.
  */
 export function scarp(
   fx: number, fz: number, tx: number, tz: number,
-  ground: (x: number, z: number) => number,
+  ground: (x: number, z: number) => number, lift = 0,
 ): { x: number; z: number } {
   const mx = tx - fx
   const mz = tz - fz
   const run = Math.hypot(mx, mz)
   if (run < 1e-6) return { x: tx, z: tz }
-  const here = ground(fx, fz)
+  const here = ground(fx, fz) + lift
   if (ground(tx, tz) - here <= run * MAX_CLIMB) return { x: tx, z: tz }
 
   // The slope's own uphill direction, and his step with that component removed.

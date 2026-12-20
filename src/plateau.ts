@@ -158,6 +158,20 @@ export const RAMPS: Record<string, Ramp | undefined> = {
   ramp: { x: -1.05, half: 1.15, foot: 4.1, lip: 0.2, h: 1.55, ease: 0.28 },
 }
 
+/**
+ * Is a landmark-local XZ on a ramp's run-up — the deck, and the corridor from
+ * its foot out to the sea, `margin` wider each side and widening half a metre
+ * a metre past the foot, so a board coming up the beach on the slant is in it?
+ * Where the surfer keeps his board (`stride` in `world.ts`): a man on foot
+ * gets nothing from a ramp, and a board that had to be put down first gets
+ * up it at a walk.
+ */
+export function rampRun(shape: string, lx: number, lz: number, margin: number): boolean {
+  const r = RAMPS[shape]
+  if (!r || lz < r.lip - margin) return false
+  return Math.abs(lx - r.x) <= r.half + margin + Math.max(0, lz - r.foot) * 0.5
+}
+
 /** Height of the run at `t` along it, 0 at the foot and 1 at the lip, for a
  *  slope that ramps in over `s` and is flat-out after it. The integral of that
  *  slope, normalised so the lip is exactly 1. */

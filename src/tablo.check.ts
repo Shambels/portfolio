@@ -26,7 +26,7 @@ import {
 } from './plateau.ts'
 import {
   APPLIANCES, CIRCUITS, EDGES, FILLET, FIXTURES, GANTRY, HOLD, HOUSE, ISLAND_WALLS, NODES, OUTS, POINTS, RAIL, RCDS,
-  ROOMS, GRIND, catchRail, chooseOut, heightAt, layout, litAt, pointAt, startGrind, stepGrind,
+  ROOMS, GRIND, catchRail, chooseOut, heightAt, layout, litAt, pointAt, railDistance, startGrind, stepGrind,
 } from './tablo.ts'
 
 const DT = 1 / 120
@@ -272,6 +272,17 @@ function meshesFromGlb(path: string): { name: string; pos: Float32Array }[] {
     for (const [qx, qy, qz] of pts) d = Math.min(d, Math.hypot(x - qx!, (y - (qy! - RAIL.r)) * 1, z - qz!))
     assert.ok(d < RAIL.r * 1.6 + 0.2, `a conductor vertex is ${d.toFixed(2)} off the rail`)
   }
+}
+
+// ------------------------------------------------ where he keeps his board
+// `stride` in `world.ts` keeps him riding within `BOARD_ONLY.rail` of the rail,
+// in plan, off this: zero on every node and every sample of every edge, the
+// feed's own offset from the island's middle, and nothing out past the loop.
+{
+  for (const n of NODES) assert.ok(railDistance(n.x, n.z) < 1e-9, `${n.name} is not on the rail`)
+  for (const e of EDGES) e.xs.forEach((x, i) => assert.ok(railDistance(x, e.zs[i]!) < 1e-9, 'a rail sample is off the rail'))
+  assert.ok(Math.abs(railDistance(1, 0) - 1) < 1e-9, 'a metre beside the return is not a metre from the rail')
+  assert.ok(railDistance(0, 12) > 5 && railDistance(14, 0) > 4, 'the rail reaches past the loop')
 }
 
 // --------------------------------------------------------- the sheet's house

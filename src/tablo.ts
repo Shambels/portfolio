@@ -323,6 +323,25 @@ export function catchRail(x: number, z: number, yPrev: number, yNow: number): { 
   return best
 }
 
+/**
+ * How far a landmark-local `x, z` is from the nearest rail, in plan. What keeps
+ * the surfer on his board round the circuit (`stride` in `world.ts`): a man on
+ * foot cannot catch a rail, so the ground near one is ground he rides.
+ */
+export function railDistance(x: number, z: number): number {
+  let best = Infinity
+  for (const e of EDGES) {
+    for (let i = 1; i < e.xs.length; i++) {
+      const ax = e.xs[i - 1]!, az = e.zs[i - 1]!
+      const dx = e.xs[i]! - ax, dz = e.zs[i]! - az
+      const l2 = dx * dx + dz * dz
+      const u = l2 > 0 ? Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / l2, 0), 1) : 0
+      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u))
+    }
+  }
+  return best
+}
+
 /** On the rail: which edge, how far along, and how fast. */
 export type Grind = { edge: number; s: number; v: number }
 

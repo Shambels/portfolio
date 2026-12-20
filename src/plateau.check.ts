@@ -25,7 +25,7 @@ import {
   BOARD, DECKS, GROUND, LENSES, PRINTS, PROFILE, PROP_SETS, RAMPS, RIDER_MASS, TIDY_AFTER,
   TIDY_FOR, WALLED,
   BEAM, deckAt, displaced, footprint, hull2d, inFront, inShot, inside, makeProp, makeSet, printAt, profileAt,
-  rampLift, rim, seedOf, stepProps,
+  rampLift, rampRun, rim, seedOf, stepProps,
   type Beam, type Board, type Hit, type Poly, type Terrain, type Zap,
 } from './plateau.ts'
 import { PANEL } from './sudoku.ts'
@@ -760,6 +760,16 @@ function ride(withRamp: boolean) {
 }
 
 {
+  // The run-up, where he keeps his board (`stride` in `world.ts`): the deck
+  // and the corridor from its foot to the sea, widening past the foot, and
+  // nothing behind the lip, beside the deck, or on an island with no ramp.
+  const m = 1.2
+  assert.ok(rampRun('ramp', RAMP.x, (RAMP.foot + RAMP.lip) / 2, m), 'the deck is not on the run-up')
+  assert.ok(rampRun('ramp', RAMP.x + RAMP.half + m, RAMP.foot, m), 'the run-up is not margin wide at the foot')
+  assert.ok(!rampRun('ramp', RAMP.x + RAMP.half + m + 0.05, RAMP.foot, m), 'the run-up is wider than its margin at the foot')
+  assert.ok(rampRun('ramp', RAMP.x - RAMP.half - m - 1.9, RAMP.foot + 4, m), 'the run-up does not widen to the beach')
+  assert.ok(!rampRun('ramp', RAMP.x, RAMP.lip - m - 0.05, m), 'the run-up reaches behind the lip')
+  assert.ok(!rampRun('board', 0, 0, m), 'an island with no ramp has a run-up')
   // The registry is the interface `Ship.tsx` reads; it starts empty here.
   assert.equal(PROP_SETS.size, 0)
 }

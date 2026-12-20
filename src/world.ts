@@ -1,6 +1,7 @@
 import { PROJECTS } from './content'
-import { ISLES, RIM_MAX, isleHeight, isleShore, pushOut } from './isles'
-import { GROUND, deckAt, fractionAt, profileAt, profileOf, rampLift, rim, seedOf, type Hit } from './plateau'
+import { ISLES, RIM_MAX, ground, isleHeight, isleShore, pushOut } from './isles'
+import { GROUND, RAMPS, deckAt, fractionAt, profileAt, profileOf, rampLift, rampRun, rim, seedOf, type Hit } from './plateau'
+import { railDistance } from './tablo'
 import { APRON, FLOATS, apronWeight, bergLift, bergProfile, onIce } from './berg'
 import { SOURCE_LOCALE } from './i18n/locales'
 
@@ -185,6 +186,49 @@ export function overBerg(x: number, z: number): boolean {
   const dx = x - l.pos[0]
   const dz = z - l.pos[2]
   return fractionAt(BERG_R, seedOf(l.slug), dx, dz) < 1 + APRON.width * apronAt(dx, dz)
+}
+
+/**
+ * The ground a man on foot stands on, in world Y: the isles', and the project
+ * islands' wherever they stand higher — the plateau, the plinths, Pianow's keys
+ * and RAG Lab's drawers, every deck the board rides. `ground()` alone was his
+ * floor while the isles were the only land he got off his board on.
+ */
+export const footing = (x: number, z: number) => Math.max(ground(x, z), plateau(x, z))
+
+/**
+ * Where on a project island he keeps his board, in metres: within `rail` of
+ * Tablo's rail in plan, since only a board catches it, and within `ramp` of
+ * Memojo's run-up, since a ramp met at a walk throws nobody. The berg's ice
+ * shore is the third, and it is `iceAt`.
+ */
+export const BOARD_ONLY = { rail: 2, ramp: 1.2 }
+
+/**
+ * The height `ashore` in `beach.ts` reads, which decides whether he walks:
+ * `footing` above the water, except where the board stays down — the ice
+ * shore, the ramp's run-up and the rail — where it is the isles' ground, which
+ * is zero there. On the isles it is `ground()` exactly, so the beach he first
+ * got off on is the beach it was.
+ */
+export function stride(x: number, z: number): number {
+  const g = ground(x, z)
+  const p = plateau(x, z)
+  if (p <= g) return g
+  if (iceAt(x, z)) return g
+  for (const l of LANDMARKS) {
+    const ramp = RAMPS[l.landmark] !== undefined
+    if (l.landmark !== 'tablo' && !ramp) continue
+    const dx = x - l.pos[0]
+    const dz = z - l.pos[2]
+    const R = l.radius * ISLAND_SPREAD * 1.25
+    if (dx * dx + dz * dz > R * R) continue
+    const rot = landmarkYaw(l)
+    const lx = dx * Math.cos(rot) - dz * Math.sin(rot)
+    const lz = dx * Math.sin(rot) + dz * Math.cos(rot)
+    if (ramp ? rampRun(l.landmark, lx, lz, BOARD_ONLY.ramp) : railDistance(lx, lz) < BOARD_ONLY.rail) return g
+  }
+  return p
 }
 
 /**

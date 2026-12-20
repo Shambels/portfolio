@@ -160,9 +160,15 @@ Breaking one is allowed. Doing it without saying so is not.
   The project islands are not a wall for him either, since the props:
   he rides up their beaches on the board — `plateau()` in `world.ts` is the
   floor, the island mesh's own profile with the Scrabble plinth on top, and
-  gravity over it is what the buoyancy spring is under the sea — and he never
-  gets off, because `ashore()` reads the isles' `ground()`, which is zero
-  there. `offshore` is the boat's now, and still takes its argument.
+  gravity over it is what the buoyancy spring is under the sea — and, since
+  "He walks the project islands", he gets off there too: `ashore()` reads
+  `stride()` in `world.ts`, which is the plateau's height except where the
+  island is the board's — the berg's ice shore, Memojo's ramp and its run-up
+  (`rampRun`), and within `BOARD_ONLY.rail` of Tablo's rail (`railDistance`).
+  On foot his floor is `footing()`, every deck included; he steps up `STEP`
+  (0.25) and jumps the rest, falls off a ledge over `LEDGE`, and the props
+  and walls take him as they take the board. On the isles both are `ground()`
+  exactly. `offshore` is the boat's now, and still takes its argument.
 - Still no engine for what stands on those islands. `src/plateau.ts` is the
   tiles and the studio furniture as discs in their landmark's space, the
   board as a capsule, one impulse per contact with a friction share for spin,
@@ -787,8 +793,9 @@ number it changed with it.
 
 The surfer rides the three project islands. Up the beach onto the plateau on
 the board, over the Scrabble plinth, off the far side into the sea, and a
-jump anywhere on the way — no walking, because the beach code reads the
-isles' ground and these are not isles. What is on them moves: every tile
+jump anywhere on the way — and on foot once he is up, as on the isles,
+except on the berg's ice, Memojo's run-up and round Tablo's rail, which are
+the board's. What is on them moves: every tile
 and the studio's three pieces are loose props the board knocks the way it
 hit them, with spin off a clipped edge, a row handed down a row, a drop off
 the plinth, a float in the lagoon, a wooden clack when sound is on, and a
