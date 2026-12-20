@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three/webgpu'
@@ -32,6 +32,9 @@ import sudokuUrl from './models/sudoku.glb?url'
 import tabloUrl from './models/tablo.glb?url'
 import pianowUrl from './models/pianow.glb?url'
 import ragUrl from './models/rag.glb?url'
+import surferUrl from './models/surfer.glb?url'
+import surfboardUrl from './models/surfboard.glb?url'
+import palmUrl from './models/palm.glb?url'
 
 /**
  * The five landmarks: a mine, an easel, a Scrabble board, a ramp with a camera
@@ -1620,7 +1623,20 @@ function fits(g: THREE.Group | null, l: Landmark, tag: string) {
   )
 }
 
+/** Holds a landmark's file back until the three that are in front of the visitor
+ *  are in: him, his board and the palms over him. The same cached files their
+ *  own components read, so nothing is asked for twice. */
+function AfterSpawn({ children }: { children: ReactNode }) {
+  useGLTF(surferUrl)
+  useGLTF(surfboardUrl)
+  useGLTF(palmUrl)
+  return children
+}
+
 export function Landmarks({ near }: { near: string | null }) {
+  // The one a deep link opened on does not wait. Read once: a landmark that
+  // changed its mind would unmount, and take its loose props with it.
+  const [opened] = useState(near)
   const [cold, hot] = useMemo(() => [makeMats(false), makeMats(true)], [])
   useFrame((state, dt) => {
     // The sudoku's settle: one number both ways, like `RIDE.land` — up while
@@ -1702,6 +1718,11 @@ export function Landmarks({ near }: { near: string | null }) {
         // and what stands in its place while the model is on the wire — one
         // fallback, not two, and nothing pops in from empty.
         const blockout = <group ref={(g) => { fits(g, l, 'blockout') }}>{BUILD[l.landmark]?.(m)}</group>
+        const detailed = (url: string) => (
+          <group ref={(g) => { fits(g, l, 'model') }}>
+            <Detailed url={url} m={m} l={l} />
+          </group>
+        )
         const floats = l.landmark === FLOATS
         const body = (
           // Turned to face the world's centre, which is where the visitor comes
@@ -1712,9 +1733,7 @@ export function Landmarks({ near }: { near: string | null }) {
           <group key={l.slug} position={floats ? undefined : l.pos} rotation-y={landmarkYaw(l)}>
             {url ? (
               <Suspense fallback={blockout}>
-                <group ref={(g) => { fits(g, l, 'model') }}>
-                  <Detailed url={url} m={m} l={l} />
-                </group>
+                {l.slug === opened ? detailed(url) : <AfterSpawn>{detailed(url)}</AfterSpawn>}
               </Suspense>
             ) : (
               blockout

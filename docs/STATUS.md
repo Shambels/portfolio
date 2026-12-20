@@ -9309,3 +9309,7 @@ of them can go on its own.
 - [x] **The world starts loading at the link** (`fetchWorld` in `WorldGate.tsx`):
       on hover, on focus, or with the finger down, where it used to wait for the
       flight to end. Nothing is fetched by a visitor who does not go near it.
+- [x] **The rider's files come first** (`AfterSpawn` in `Landmarks.tsx`). Twelve
+      files used to start together, and he is the largest and the one thing in
+      front of the visitor. The eight landmarks wait for him, his board and the
+      palms, as their blockouts; the one a deep link opened on does not wait.
