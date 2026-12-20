@@ -4217,7 +4217,9 @@ main {
   overflow: hidden;
   pointer-events: none;
   user-select: none;
-  contain: strict;
+  /* And no `contain`. With layout or paint containment on it, Firefox put the
+     sea in front of `.grove` whenever something else on the page was painted
+     again, a link hovered, and the man in the lounger went under the water. */
 }
 
 .sea canvas {

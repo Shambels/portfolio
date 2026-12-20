@@ -9424,3 +9424,17 @@ for what a search opens. What it does not look at, one commit each:
       most of that (`--sea-h`), so the page is one screen on a phone 360 wide too,
       where it scrolled before. The case studies lose a link each from the front
       page: the index, the sitemap and each other are what leads to them now.
+
+### The man in the lounger went under, in Firefox (20 December 2026)
+
+- [x] **`.sea` has no `contain` any more.** Hovering a link on the front page in
+      Firefox made the man, his chair and the part of the board in front of the
+      sea flicker, and sometimes stay gone until the next hover. They were drawn,
+      and the sea was drawn over them: Firefox keeps the page's drawing order from
+      one frame to the next and patches what changed, and with `contain: strict`
+      on the sea it patched the two canvases in the wrong order. Seen in Firefox
+      162 under Xvfb, off the screen and not off WebDriver, whose screenshots
+      paint the page afresh and show nothing wrong: 66 captures of 320 while links
+      were hovered, none with `layout.display-list.retain` off, none without
+      `contain`. A different `z-index` for each did not help. Nothing is lost: the
+      box has a fixed size and `overflow: hidden`.
