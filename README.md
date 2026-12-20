@@ -285,7 +285,8 @@ then `listen 443 ssl default_server;` and the snakeoil pair in the catch-all.
 ```
 
 It runs `npm run build` (which type-checks first, so a broken build never
-reaches the server), `chmod -R a+rX build/client` (files in `public/` are mode
+reaches the server), writes a `.gz` beside every script, page and model for
+`gzip_static` to send, `chmod -R a+rX build/client` (files in `public/` are mode
 600 in the repo and `rsync -a` preserves that, which nginx serves as a 403),
 rsyncs with `--delete` so stale hashed assets are removed, then curls eight URLs
 and fails loudly if the routing is wrong. No sudo: step 2 gave `deploy` ownership
@@ -349,6 +350,7 @@ caching, plus the one path on this domain that is not this app:
 | `location = /` | 302 to `/en`. No `Accept-Language` negotiation — `hreflang` tells crawlers the rest |
 | `try_files $uri $uri/index.html` | `/en/work/sqrubs` serves that folder's `index.html`, with no trailing-slash redirect |
 | `error_page 404 /404.html` | the prerendered English 404, served with a real 404 status |
+| `gzip_static` | sends the `.gz` that `deploy.sh` left beside a file, models included |
 | `/assets/` | `immutable`, one year — filenames are content-hashed |
 | `/sudoku/` | `root /var/www/demos` — the demo, deployed from its own repository, `no-cache` because its filenames are not hashed |
 | everything else | `no-cache`, so a deploy is visible on the next reload |
