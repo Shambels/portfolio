@@ -9454,3 +9454,5 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
       shadow on them are the same on a computer, where there are enough pixels to
       see a fold in. That a phone does something more to them than draw them
       small was looked for and not found.
+- [x] **A far landmark has no outline** on a phone (`FAR` in `Ink.tsx`): past 60
+      units, looked at twice a second. A quarter of the spawn's draw calls.

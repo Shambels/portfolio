@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
+import { PHONE } from './device'
 import { INK } from './toon'
 
 /** A mesh that can take an outline: lit, opaque, one-sided, not skinned or
@@ -17,6 +18,12 @@ function inkable(o: THREE.Object3D): o is THREE.Mesh {
   return !mat.transparent && mat.side === THREE.FrontSide
 }
 
+/** How far off a phone stops drawing an outline, from the camera to whatever
+ *  the mesh belongs to. Past it a line is a fraction of a pixel and a whole
+ *  second draw of the mesh: thirty of the spawn's hundred and twenty. */
+const FAR = 110
+const _at = new THREE.Vector3()
+
 /**
  * Inks every inkable mesh under it, including the ones whose model arrives
  * later: models load behind `Suspense`, so it looks again every half second
@@ -26,7 +33,8 @@ function inkable(o: THREE.Object3D): o is THREE.Mesh {
 export function Ink({ children }: { children: ReactNode }) {
   const group = useRef<THREE.Group>(null!)
   const next = useRef(0)
-  useFrame(() => {
+  const edges = useRef<THREE.Mesh[]>([])
+  useFrame(({ camera }) => {
     const now = performance.now()
     if (now < next.current) return
     next.current = now + 500
@@ -38,6 +46,11 @@ export function Ink({ children }: { children: ReactNode }) {
       edge.raycast = () => {}
       m.userData.inked = true
       m.add(edge)
+      edges.current.push(edge)
+    }
+    if (PHONE) {
+      edges.current = edges.current.filter((e) => e.parent)
+      for (const e of edges.current) e.visible = _at.setFromMatrixPosition(e.matrixWorld).distanceTo(camera.position) < FAR
     }
   })
   return <group ref={group}>{children}</group>
