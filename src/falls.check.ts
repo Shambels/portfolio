@@ -8,7 +8,7 @@
  *   node src/fall.check.ts
  */
 import assert from 'node:assert/strict'
-import { FALL, FALL_BEARING, AXIS, fallAt, fallBlocks, fallFoot, fallFootWidth, fallLip, TOP } from './falls.ts'
+import { FALL, FALL_BEARING, AXIS, fallAt, fallBlocks, fallFoot, fallFootWidth, fallLip, fallTop } from './falls.ts'
 import { ISLES, isleHeight } from './isles.ts'
 import { stairDoor, stairExit } from './stairs.ts'
 
@@ -39,7 +39,7 @@ const pad = stairExit()
   let worst = 0
   for (let k = Math.ceil(FALL.settle * 20) + 1; k <= 20; k++) {
     const p = fallLip(k / 20)
-    worst = Math.max(worst, Math.abs(g(p.x, p.z) - TOP))
+    worst = Math.max(worst, Math.abs(g(p.x, p.z) - fallTop()))
   }
   assert.ok(worst < 0.55, `the lip stands ${worst.toFixed(2)} m off the rim somewhere`)
 }
@@ -125,7 +125,7 @@ const pad = stairExit()
   assert.ok(clear > 40, `only ${clear} lines of sight reach the doorway at all — the test is not testing`)
   assert.equal(seen, 0,
     `${seen} of ${clear} lines of sight see the doorway past the fall: ${misses.join('; ')}`)
-  console.log(`fall: ok — ${(TOP - FALL.base).toFixed(1)} m from the landing pad, ` +
+  console.log(`fall: ok — ${(fallTop() - FALL.base).toFixed(1)} m from the landing pad, ` +
     `${fallFootWidth().toFixed(1)} m of foot, ` +
     `${clear} clear lines of sight to the doorway and every one of them cut`)
 }

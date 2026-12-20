@@ -9479,7 +9479,7 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
       rider is 0.65 and 1.05 MB of boat is 0.46, before compression.
 - [x] **Reaching a landmark no longer stops the world on a phone** (`Warm.tsx`). Its
       shaders were built on the frame it was first drawn, and the highlighted set
-      on the frame it was reached. All of them are built while the visitor rides,
+      on the frame it was reached. All of them are built out of sight,
       once the models are in, and so is the page the card is on. On WebGPU with
       the processor held to a quarter, the longest the thread was held on
       arriving went from 130 to 555 ms, at six of the eight, to 190 at the most.
@@ -9512,3 +9512,19 @@ processor held to a quarter, straight to `/en/world`: the canvas first drawn at
 - [x] **The rider's files start with the world's code** (`WorldGate`). They were
       asked for by the scene once it was running. A `<link rel=preload>` each, by
       hand, because React's own `preload()` does nothing until React has started.
+- [x] **On a phone he comes first** (`Later`, in `Warm.tsx`). The sea, his isle and
+      him; then the other isle, the islands, the landmarks and the spray, mounted
+      one at a time out of sight, their shaders built there, and shown together.
+      For a second or two the horizon is empty. A link to a landmark waits for
+      nothing. Two things it found on the way: the isle's waterfall measured its
+      rim some thousands of times while the page loaded (`falls.ts`, kept now),
+      and the print's lamp is gone on a phone, because one more light in the
+      scene rebuilds every lit shader in it.
+
+Same phone, same line, old build and new: the rider on the screen at 4.1 s and
+then 3.4, straight to the address; 5.6 s and then 3.7 from the front page's
+button. Nothing over 110 ms on arriving at any of the eight. A computer's
+frame is the same to the pixel, and the 44 pages' HTML too.
+
+Open: all of it on a real iPhone, and Safari on a Mac, which should have had the
+black textures as well.

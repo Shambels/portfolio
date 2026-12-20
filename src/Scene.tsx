@@ -4,6 +4,7 @@ import { Ship } from './Ship'
 import { Scenery } from './Scenery'
 import { Islands } from './Islands'
 import { Isle } from './Isle'
+import { ISLES } from './isles'
 import { Landmarks } from './Landmarks'
 import { Particles } from './Particles'
 import { Sound } from './Sound'
@@ -14,10 +15,14 @@ import { Profiler } from './Profiler'
 import { Resolution, ratioNow } from './Resolution'
 import { Ink } from './Ink'
 import { straight } from './straight'
-import { Warm } from './Warm'
+import { Later } from './Warm'
 import type { Sea, ShipModel } from './WorldGate'
 
 extend(THREE as never)
+
+/** The isle the world begins on (`spawn` in `isles.ts`), and the others. */
+const HOME = ISLES.slice(0, 1)
+const AWAY = ISLES.slice(1)
 
 /**
  * The world. Mounted once by `WorldGate` from the root layout and never
@@ -47,6 +52,20 @@ export default function Scene({
   onNear: (slug: string | null) => void
   onBackend: (backend: string) => void
 }) {
+  const islands = (
+    <group visible={!off('islands')}>
+      <Islands />
+    </group>
+  )
+  const spray = off('spray') ? null : <Particles />
+  const landmarks = (
+    <group visible={!off('landmarks')}>
+      <Ink>
+        <Landmarks near={slug} />
+      </Ink>
+    </group>
+  )
+
   return (
     <Canvas
       frameloop={active ? 'always' : 'never'}
@@ -105,19 +124,20 @@ export default function Scene({
           palette rather than either end of it — see `.stage` in `index.css`. */}
       <color attach="background" args={['#106e80']} />
       <Scenery sea={sea} />
-      {/* The `visible` groups are `?debug&off=…` (`device.ts`): hidden rather
+      {/* On a phone, the isle he starts on and him, and then the rest (`Later`).
+          On a computer, everything.
+
+          The `visible` groups are `?debug&off=…` (`device.ts`): hidden rather
           than unmounted, so what is timed without them is the drawing and
           not a world with less in it. Always true otherwise. */}
-      <group visible={!off('islands')}>
-        <Islands />
-      </group>
+      {POST && islands}
       {/* The isle carries no project, so nothing here is passed to it and
           nothing is read back: it is ground, trees and a coastline. */}
       {/* `Ink` outlines what is under it in the anime look (`Ink.tsx`), and
           is a plain group otherwise. */}
       <group visible={!off('isle')}>
         <Ink>
-          <Isle />
+          {POST ? <Isle /> : <Isle isles={HOME} />}
         </Ink>
       </group>
       <Ink>
@@ -126,18 +146,23 @@ export default function Scene({
       {/* Reads the ship's position, so it is mounted after it. The one part
           `off` unmounts: nothing reads the spray back, and most of what it
           costs is its compute pass, which hiding would not stop. */}
-      {!off('spray') && <Particles />}
-      <group visible={!off('landmarks')}>
-        <Ink>
-          <Landmarks near={slug} />
-        </Ink>
-      </group>
+      {POST && spray}
+      {POST ? landmarks : (
+        <Later now={!!slug}>
+          {spray}
+          {islands}
+          <group visible={!off('isle')}>
+            <Ink>
+              <Isle isles={AWAY} />
+            </Ink>
+          </group>
+          {landmarks}
+        </Later>
+      )}
       {/* Reads the ship too, and rides this frame loop rather than one of its own. */}
       <Sound on={sound && active} />
       {/* The chain on a computer, a plain render on a phone (`POST`). */}
       {POST ? <Post /> : <Direct />}
-      {/* And builds the shaders ahead where it is the second of those. */}
-      {!POST && <Warm />}
       {/* Lowers the pixel ratio when the frame rate falls; holds otherwise. */}
       <Resolution />
       {debug && <Debug />}

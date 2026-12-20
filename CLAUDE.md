@@ -589,7 +589,8 @@ src/Resolution.tsx      the pixel ratio, stepping down when the frame rate falls
 src/texture.ts          a model's texture as bytes where the browser hands over an
                         `<img>`, which Safari's WebGPU drops in silence
 src/gltf.ts             `useGLTF`: three's own loader with meshopt, instead of drei's
-src/Warm.tsx            a phone's shaders, built while riding and not on arriving
+src/Warm.tsx            `Later` — on a phone, everything but the sea, his isle and him:
+                        mounted after him, out of sight, its shaders built there
 src/straight.ts         a phone's frame, straight to the canvas: the tone mapping and
                         the sRGB at the end of every material, so three keeps no
                         buffer of its own

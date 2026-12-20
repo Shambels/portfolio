@@ -521,7 +521,13 @@ export function stairNearest(x: number, z: number, y?: number): number {
   return best
 }
 
+/** Further from the spire than any of the rail is, or the walk down from it. */
+const NOWHERE_NEAR = 60
+
 export function atDoor(x: number, z: number, yaw: number, y: number): 'mouth' | 'exit' | null {
+  // Asked every frame he is on foot, and he starts on foot, on the other isle:
+  // the answer there does not want the stair built to be given.
+  if (Math.hypot(x - AXIS.x, z - AXIS.z) > NOWHERE_NEAR) return null
   // Measured against the nearest point of the RAIL and not against its two
   // ends, which is the difference between a door and a doorknob. A man walked
   // at the back of the alcove from twelve degrees off the square is stopped by

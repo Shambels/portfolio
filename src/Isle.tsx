@@ -157,7 +157,7 @@ const SHRUB = vec3(0.13, 0.3, 0.12)
  * what shows is the tunnel's own mesh. It puts the whole island on the
  * alpha-tested path, and buys a hole that moves when the stair moves.
  */
-function materials() {
+function materials(doors: boolean) {
   const slope = oneMinus(clamp(normalWorld.y, 0, 1))
   const y = positionWorld.y
   const blotch = vertexStage(fractal(positionWorld.mul(0.045), 3))
@@ -178,8 +178,12 @@ function materials() {
   const hole = (d: { x: number; y: number; z: number }) =>
     smoothstep(PORTAL - 0.35, PORTAL,
       positionWorld.distance(vec3(d.x, d.y + PORTAL * 0.35, d.z)))
-  land.opacityNode = hole(stairDoor()).mul(hole(stairPortal()))
-  land.alphaTest = 0.5
+  // Only where there is a door: finding the two means building the stair, and a
+  // phone draws the isle without one first (`Later`).
+  if (doors) {
+    land.opacityNode = hole(stairDoor()).mul(hole(stairPortal()))
+    land.alphaTest = 0.5
+  }
 
   // Two tones up the trunk, ring and gap.
   const bark = new THREE.MeshBasicNodeMaterial()
@@ -361,16 +365,18 @@ function Planting({ plan, m }: { plan: Plan; m: Mats }) {
   )
 }
 
-export function Isle() {
+/** `isles` is which of them, and never changes: a phone makes the one he starts
+ *  on first and the other after (`Later`). */
+export function Isle({ isles = ISLES }: { isles?: IsleData[] }) {
   const { meshes, m, plans } = useMemo(() => ({
-    meshes: ISLES.map(terrain),
-    plans: ISLES.map(plant),
-    m: materials(),
-  }), [])
+    meshes: isles.map(terrain),
+    plans: isles.map(plant),
+    m: materials(isles.some((i) => i.id === STAIR.isle)),
+  }), [isles])
 
   return (
     <>
-      {ISLES.map((isle, i) => (
+      {isles.map((isle, i) => (
         <group key={isle.id}>
           {/* The ground is not suspended on the model: the island exists from
               the first frame and the trees arrive when the file does. The mesh

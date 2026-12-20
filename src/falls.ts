@@ -94,19 +94,25 @@ export const AXIS = {
   z: ISLE.pos[1] - Math.sin(BEARING) * (ISLE.spire?.off ?? 0),
 }
 
-/** The pad, which is also the lip's near edge: the stair's own last step. */
-const PAD = (() => {
+/** The pad, which is also the lip's near edge: the stair's own last step. Worked
+ *  out when it is first asked for and not when this file loads: it takes the
+ *  whole stair, and that was a third of a second of a phone's start-up, for an
+ *  island on the far side of the world. */
+let _pad: { phi: number; r: number; y: number } | undefined
+function pad() {
+  if (_pad) return _pad
   const p = stairExit()
   const a = wrap(Math.atan2(p.z - AXIS.z, p.x - AXIS.x) - BEARING)
-  return { phi: a, r: Math.hypot(p.x - AXIS.x, p.z - AXIS.z), y: p.y }
-})()
+  return (_pad = { phi: a, r: Math.hypot(p.x - AXIS.x, p.z - AXIS.z), y: p.y })
+}
 
-export const TOP = PAD.y
-const DROP = TOP - FALL.base
+/** The height of the lip, and how far it is from there to the water. */
+export const fallTop = () => pad().y
+const drop = () => fallTop() - FALL.base
 
 /** Bearing along the lip, `v` from 0 at the pad to 1 at the far edge, and how
  *  much wider the curtain has got by then. */
-const lipNear = (d: number) => PAD.phi - FALL.tuck * d
+const lipNear = (d: number) => pad().phi - FALL.tuck * d
 const lipFar = (d: number) => FALL.to - FALL.spread * d
 const lipPhi = (v: number, d = 0) => BEARING + mix(lipNear(d), lipFar(d), v)
 
@@ -117,9 +123,20 @@ const lipPhi = (v: number, d = 0) => BEARING + mix(lipNear(d), lipFar(d), v)
  */
 export function fallLip(v: number) {
   const phi = lipPhi(v)
-  const rim = radiusAtHeight(phi, TOP)
-  const r = mix(PAD.r, rim, S(0, FALL.settle, v))
-  return { phi, r, x: AXIS.x + Math.cos(phi) * r, y: TOP, z: AXIS.z + Math.sin(phi) * r }
+  const rim = radiusAtHeight(phi, fallTop())
+  const r = mix(pad().r, rim, S(0, FALL.settle, v))
+  return { phi, r, x: AXIS.x + Math.cos(phi) * r, y: fallTop(), z: AXIS.z + Math.sin(phi) * r }
+}
+
+/** The rim's radius under each `v` asked for. It is a search, out from the axis
+ *  in fifteen-centimetre steps, and it does not depend on `d`: without this the
+ *  sheet made the same forty-odd searches again on every one of its rows, which
+ *  was half a second of a phone's first five. */
+const rims = new Map<number, number>()
+function rimAt(v: number): number {
+  let r = rims.get(v)
+  if (r === undefined) rims.set(v, (r = radiusAtHeight(lipPhi(v), fallTop())))
+  return r
 }
 
 /** A point on the curtain: `v` across it, `d` from 0 at the lip to 1 at the
@@ -128,12 +145,12 @@ export function fallAt(v: number, d: number) {
   const phi = lipPhi(v, d)
   // The lip's radius is taken at the same `v` without the spread, so the sheet
   // widens without the whole of it sliding round the hill.
-  const rim = radiusAtHeight(lipPhi(v), TOP)
-  const r0 = mix(PAD.r, rim, S(0, FALL.settle, v))
+  const rim = rimAt(v)
+  const r0 = mix(pad().r, rim, S(0, FALL.settle, v))
   const r = r0 + FALL.reach * Math.sqrt(Math.max(0, d))
   return {
     x: AXIS.x + Math.cos(phi) * r,
-    y: TOP - DROP * d,
+    y: fallTop() - drop() * d,
     z: AXIS.z + Math.sin(phi) * r,
     r,
     phi,
@@ -150,7 +167,7 @@ export function fallAt(v: number, d: number) {
  * radius the water is at.
  */
 export function fallDepth(x: number, y: number, z: number): number | null {
-  const d = (TOP - y) / DROP
+  const d = (fallTop() - y) / drop()
   if (d < 0 || d > 1) return null
   const dx = x - AXIS.x
   const dz = z - AXIS.z
@@ -159,8 +176,8 @@ export function fallDepth(x: number, y: number, z: number): number | null {
   const f = lipFar(d)
   const v = (phi - n) / (f - n)
   if (v < 0 || v > 1) return null
-  const rim = radiusAtHeight(lipPhi(v), TOP)
-  const r0 = mix(PAD.r, rim, S(0, FALL.settle, v))
+  const rim = radiusAtHeight(lipPhi(v), fallTop())
+  const r0 = mix(pad().r, rim, S(0, FALL.settle, v))
   return Math.hypot(dx, dz) - (r0 + FALL.reach * Math.sqrt(d))
 }
 

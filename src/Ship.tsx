@@ -29,6 +29,7 @@ import { PHONE, TURN as TURN_AROUND, off } from './device'
 import surferFull from './models/surfer.glb?url'
 import surferPhone from './models/surfer.phone.glb?url'
 import surfboardUrl from './models/surfboard.glb?url'
+export { surfboardUrl }
 import pirateFull from './models/pirate_ship.glb?url'
 import piratePhone from './models/pirate_ship.phone.glb?url'
 

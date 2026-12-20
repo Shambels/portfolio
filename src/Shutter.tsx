@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three/webgpu'
 import { useFrame, useThree } from '@react-three/fiber'
+import { POST } from './device'
 import { glow, toScreen } from './straight'
 import {
   color, dot, float, floor, frontFacing, hash, length, mix, smoothstep, step, texture, uniform, uv, vec2, vec3,
@@ -396,7 +397,10 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
           which is what the first photograph this ever took came back with. */}
       <perspectiveCamera ref={cam} fov={(lens.frame * 2 * 180) / Math.PI} aspect={1}
         near={0.1} far={1400} position={pose.at} quaternion={pose.look} />
-      <pointLight ref={lamp} position={pose.at} color="#eaf4ff" intensity={0} distance={26} decay={2} />
+      {/* Not on a phone: a light is in every lit material's shader whether it is
+          on or not, so it was paid for in all of them, all the time, for a
+          tenth of a second of flash. The beam and the burst are still there. */}
+      {POST && <pointLight ref={lamp} position={pose.at} color="#eaf4ff" intensity={0} distance={26} decay={2} />}
       <mesh ref={cone} geometry={burst.g} material={burst.m}
         position={pose.mid} quaternion={pose.along} />
       {/* Drawn from the first frame at no height at all — zero-area, so it
