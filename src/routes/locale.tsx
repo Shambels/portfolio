@@ -30,15 +30,22 @@ export default function LocaleLayout() {
   if (!isLocale(lang)) return <NotFound />
   const t = STRINGS[lang]
   const study = slugOf(pathname)
+  // The 404 is served at every address that is not a page, and asks not to be
+  // indexed: it is nobody's canonical.
+  const found = pathname !== `/${lang}/404`
 
   return (
     <>
       {/* React 19 hoists these into <head>. */}
-      <link rel="canonical" href={SITE_URL + pathname} />
-      {LOCALES.map((l) => (
-        <link key={l} rel="alternate" hrefLang={l} href={SITE_URL + withLocale(pathname, l)} />
-      ))}
-      <link rel="alternate" hrefLang="x-default" href={SITE_URL + withLocale(pathname, SOURCE_LOCALE)} />
+      {found && (
+        <>
+          <link rel="canonical" href={SITE_URL + pathname} />
+          {LOCALES.map((l) => (
+            <link key={l} rel="alternate" hrefLang={l} href={SITE_URL + withLocale(pathname, l)} />
+          ))}
+          <link rel="alternate" hrefLang="x-default" href={SITE_URL + withLocale(pathname, SOURCE_LOCALE)} />
+        </>
+      )}
 
       {/* Invariant 5, first in the tab order. With the world showing there is no
           "content" further down the page to skip to — the panel is the page —
