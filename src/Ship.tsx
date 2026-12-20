@@ -3529,6 +3529,59 @@ function untwist(r: Rig): void {
  * `REDUCED` reaches in here, because everything else is a response to something
  * the visitor did and stopping *those* would be a rider who ignores the sea.
  */
+/**
+ * What gives him weight. Everything in `RIDE` arrives at every joint on the
+ * same frame, and a body where it does is a body in one piece: a turn is
+ * started by the hips, the chest comes after, and the arms come last, go past
+ * and settle. So the turn goes down him through three springs, each looser than
+ * the one above, and the knees have one of their own, which is what makes a
+ * landing sink, come back up a little high and then be over.
+ *
+ * `[where it is, how fast it is going]`, stepped toward its target. `give` is
+ * the damping ratio: 1 arrives and stops, 0.3 swings twice. Nothing overshoots
+ * for a visitor who asked for less motion (invariant 6).
+ */
+type Sway = [at: number, v: number]
+const BODY: Record<'chest' | 'arms' | 'knees' | 'crouch', Sway> = {
+  chest: [0, 0], arms: [0, 0], knees: [0, 0], crouch: [0, 0],
+}
+function follow1(s: Sway, to: number, rate: number, give: number, dt: number): number {
+  // In steps short enough for the stiffest of them on a slow frame.
+  const n = Math.ceil(dt / 0.02)
+  const h = dt / n
+  for (let i = 0; i < n; i++) {
+    s[1] += ((to - s[0]) * rate * rate - 2 * (REDUCED ? 1 : give) * rate * s[1]) * h
+    s[0] += s[1] * h
+  }
+  return s[0]
+}
+
+/** How much taller he stands on a board that is going nowhere than in the
+ *  crouch the file has, in metres, and at cruise. A charge, a carve and a
+ *  landing take him back down to it: a man does not hold a squat to wait. */
+const TALL = 0.13
+const TALL_CRUISE = 0.05
+/** The pump: how often he works the board, a second, and how far his hips go. */
+const PUMP_RATE = 0.85
+const PUMP = 0.034
+
+/**
+ * Looking about: where his head has got to, -1 to 1. Holds and quick turns and
+ * not a sine, because that is how a head moves: it goes to a thing and stays on
+ * it. A new one every `LOOK_FOR` seconds, off the clock and nothing else.
+ */
+const LOOK_FOR = 2.6
+function glance(t: number): number {
+  const at = (n: number) => {
+    const x = Math.sin(n * 127.1) * 43758.5453
+    const u = x - Math.floor(x)
+    // Two in five are straight ahead.
+    return u < 0.4 ? 0 : ((u - 0.4) / 0.6) * 2 - 1
+  }
+  const n = Math.floor(t / LOOK_FOR)
+  return at(n) + (at(n + 1) - at(n)) * THREE.MathUtils.smoothstep(t / LOOK_FOR - n, 0.84, 1)
+}
+
 function ride(r: Rig, t: number, dt: number): void {
   const onFoot = RIDE.land
   const pick = Math.sin(Math.PI * onFoot)
@@ -3558,21 +3611,40 @@ function ride(r: Rig, t: number, dt: number): void {
   const drift = Math.sin(t * 0.71) * idle
   const flutter = Math.sin(t * 1.43) * idle
 
+  // The turn as the chest has it, and as the arms do.
+  const cc = follow1(BODY.chest, c, 9, 0.7, dt)
+  const ca = follow1(BODY.arms, c, 6.5, 0.34, dt)
+  const give = follow1(BODY.knees, 0.075 * heave + 0.10 * slam, 15, 0.42, dt)
+  // How low: all the way up at rest, all the way down at a charge or a carve.
+  const low = follow1(BODY.crouch, Math.min(Math.max(
+    THREE.MathUtils.smoothstep(RIDE.speed, 0.15, 0.9) * (1 - TALL_CRUISE / TALL) +
+    THREE.MathUtils.smoothstep(RIDE.speed, 1.2, 2) * (TALL_CRUISE / TALL),
+    Math.abs(c) * s, air * 0.5), 1), 4, 0.8, dt)
+  const tall = (1 - low) * (1 - TRICK.tuck)
+  // The pump, which is cruising's: under way, on the water, going straight.
+  const pumping = idle * grip * THREE.MathUtils.smoothstep(RIDE.speed, 0.45, 0.95) *
+    (1 - THREE.MathUtils.smoothstep(RIDE.speed, 1.3, 2)) * (1 - Math.min(Math.abs(c) * 1.6, 1)) * (1 - RIDE.dry)
+  const beat = t * PUMP_RATE * Math.PI * 2
+  const press = Math.sin(beat) * pumping
+  const after = Math.sin(beat - 0.9) * pumping
+  // And at rest he has a look round.
+  const gaze = glance(t) * idle * (1 - THREE.MathUtils.smoothstep(Math.max(RIDE.speed, Math.abs(c)), 0.1, 0.5))
+
   // The hips, and they carry the ride. Two thirds of the wave's heel comes back
   // out here — the joint with the most travel under it and the one a person
   // actually uses — and the rest is spread up the spine below. What is left of
   // `turn` is small on purpose: the lean into a carve is the only thing this
   // joint does that is a decision rather than a reflex.
   bend(r.hips, -0.58 * slope + 0.13 * heave + 0.10 * slam + 0.03 * breath,
-    0.10 * c, -0.58 * tilt - 0.18 * bank)
+    0.13 * c + 0.05 * press, -0.58 * tilt - 0.18 * bank)
   // And the drop, which is everything that asks a person to get low: the deck
   // coming up at him, a landing, the wave's heel (which costs the legs slack
   // before it costs them anything else), a hard carve, then just going fast.
   r.hips.bone.position.copy(r.hipsHome).add(_v.set(
     0.060 * c + 0.012 * sway,
-    -0.075 * heave - 0.100 * slam - 0.050 * Math.abs(tilt) - 0.045 * s * Math.abs(c)
+    TALL * tall - PUMP * press - give - 0.050 * Math.abs(tilt) - 0.045 * s * Math.abs(c)
       - 0.020 * s + 0.030 * air + 0.006 * breath - 0.14 * tuck,
-    -0.035 * RIDE.push + 0.010 * drift,
+    -0.035 * RIDE.push + 0.010 * drift + 0.022 * after,
   ).applyQuaternion(r.hipsInto))
 
   // The rest of the subtraction, thinning as it goes up. By the head it sums to
@@ -3582,17 +3654,17 @@ function ride(r: Rig, t: number, dt: number): void {
   // high rail; the twentieth left over is the wave still reaching him. Against
   // `bank` the same joints sum to 0.34, which is the other half of the idea: a
   // third of the carve resisted, two thirds ridden.
-  bend(r.spine, -0.18 * slope + 0.05 * heave + 0.10 * slam + 0.05 * s + 0.030 * breath + 0.28 * tuck,
-    0.07 * c, -0.18 * tilt - 0.07 * bank)
-  bend(r.chest, -0.11 * slope + 0.06 * slam + 0.040 * breath + 0.18 * tuck,
-    0.08 * c, -0.11 * tilt - 0.05 * bank)
+  bend(r.spine, -0.18 * slope + 0.05 * heave + 0.10 * slam + 0.05 * s + 0.030 * breath + 0.28 * tuck - 0.10 * tall + 0.06 * press,
+    0.08 * cc - 0.05 * after, -0.18 * tilt - 0.07 * bank)
+  bend(r.chest, -0.11 * slope + 0.06 * slam + 0.040 * breath + 0.18 * tuck - 0.06 * tall,
+    0.11 * cc - 0.05 * after, -0.11 * tilt - 0.05 * bank)
   bend(r.neck, -0.03 * slope + 0.03 * slam - 0.04 * air,
     0.06 * c, -0.03 * tilt - 0.02 * bank)
   // The head leads the turn and levels itself against everything else. It is
   // the cue that most reliably reads as alive at this size, and it is the one
   // joint whose share of `turn` was not cut.
   bend(r.head, -0.05 * slope + 0.05 * slam - 0.10 * air + 0.04 * drift,
-    0.22 * c + 0.05 * drift, -0.05 * tilt - 0.02 * bank + 0.03 * sway)
+    0.26 * c + 0.05 * drift + 0.42 * gaze, -0.05 * tilt - 0.02 * bank + 0.03 * sway)
 
   for (const a of r.arms) {
     /**
@@ -3625,12 +3697,12 @@ function ride(r: Rig, t: number, dt: number): void {
      * axis raises one and drops the other, and it has to be the mirror of the
      * roll beside it or airborne comes out as one arm up and one arm down.
      */
-    const up = Math.max(0, -c * a.side)
+    const up = Math.max(0, -ca * a.side)
     bend(a.upper,
       -0.10 * air * a.side + 0.05 * RIDE.push - 0.10 * slope,
-      0.05 * c * a.side - 0.10 * up * a.side,
-      -0.10 * c - 0.08 * tilt + a.side * (0.55 * up + 0.20 * air - 0.10 * slam + 0.05 * flutter + wide))
-    fold(a.fore, a.elbow, 0.30 * up + 0.06 * Math.abs(c) + 0.20 * slam + 0.16 * air + 0.03 * flutter)
+      0.05 * ca * a.side - 0.10 * up * a.side + 0.07 * after,
+      -0.10 * ca - 0.08 * tilt + a.side * (0.55 * up + 0.20 * air - 1.1 * give + 0.05 * flutter + wide - 0.30 * tall + 0.05 * after * a.side))
+    fold(a.fore, a.elbow, 0.30 * up + 0.06 * Math.abs(ca) + 0.20 * slam + 0.16 * air + 0.03 * flutter + 0.22 * tall + 0.06 * after)
     fold(a.hand, a.wrist, 0.10 * up + 0.14 * slam)
   }
 
@@ -3648,7 +3720,12 @@ function ride(r: Rig, t: number, dt: number): void {
   r.bones.forEach((b, i) => r.ride[i].copy(b.quaternion))
   r.rideAt.copy(r.hips.bone.position)
   afoot(r, t, dt)
+  // His head goes first into a turn, and has a look round when he is standing.
+  const turn = 0.30 * c + 0.45 * gaze
+  // About the neck's own length: board space's up is not his, standing.
   if (tuck > 0) bend(r.head, 0.35 * tuck, 0, 0, r.head.bone.quaternion)
+  r.neck.bone.quaternion.multiply(_q.setFromAxisAngle(_AY, 0.4 * turn))
+  r.head.bone.quaternion.multiply(_q.setFromAxisAngle(_AY, 0.6 * turn))
   if (onFoot < 1) {
     r.bones.forEach((b, i) => b.quaternion.copy(_cq.copy(r.ride[i]).slerp(b.quaternion, onFoot)))
     r.hips.bone.position.lerpVectors(r.rideAt, r.hips.bone.position, onFoot)
