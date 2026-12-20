@@ -586,6 +586,8 @@ src/noiseBake.ts        that tile: improved Perlin, periodic, baked to bytes —
                         run by `noise.worker.ts`
 src/Resolution.tsx      the pixel ratio, stepping down when the frame rate falls, and
                         kept where it was put
+src/texture.ts          a model's texture as bytes where the browser hands over an
+                        `<img>`, which Safari's WebGPU drops in silence
 src/Warm.tsx            a phone's shaders, built while riding and not on arriving
 src/straight.ts         a phone's frame, straight to the canvas: the tone mapping and
                         the sRGB at the end of every material, so three keeps no

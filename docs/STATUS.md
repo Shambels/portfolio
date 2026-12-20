@@ -9452,8 +9452,14 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
 - [x] **The rider and the boat are legible** (`lit` and `OUTLINE` in `Ship.tsx`):
       their darks lifted and their outline half as thick. Their textures and the
       shadow on them are the same on a computer, where there are enough pixels to
-      see a fold in. That a phone does something more to them than draw them
-      small was looked for and not found.
+      see a fold in. This was not why they were black: see below.
+- [x] **They were black because their textures never arrived** (`asBytes` in
+      `texture.ts`). Two screenshots off Seb's iPhone: the board is green and was
+      black, and the cuff on his ankle, which has no texture, was the right
+      yellow. Safari, and every browser on an iPhone, gets a glb's picture as an
+      `<img>`, WebKit's WebGPU will not copy one into a texture, and three
+      catches that and says nothing. It goes over as bytes there now. Safari on a
+      Mac takes the same road and should have had the same bug.
 - [x] **A far landmark has no outline** on a phone (`FAR` in `Ink.tsx`): past 110
       units, looked at twice a second. One draw call in ten at the spawn, more
       out among the islands.

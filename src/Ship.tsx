@@ -22,6 +22,7 @@ import {
 } from './plateau'
 import { STAIR_LATERAL, atDoor, stairAt, stairLength, stairNearest, stairStepOff } from './stairs'
 import { glow } from './straight'
+import { asBytes } from './texture'
 import { THIN_INK } from './toon'
 import type { ShipModel } from './WorldGate'
 import { PHONE, TURN as TURN_AROUND, off } from './device'
@@ -2494,7 +2495,8 @@ function Surfer({ visible, onRider }: { visible: boolean; onRider: () => void })
  * light on it is `toon.ts`'s cel bands, like every standard material here.
  */
 const lit = (loaded: THREE.Material, dark = true): THREE.MeshStandardNodeMaterial => {
-  const map = (loaded as THREE.Material & { map?: THREE.Texture | null }).map ?? null
+  const own = (loaded as THREE.Material & { map?: THREE.Texture | null }).map ?? null
+  const map = own && asBytes(own)
   if (import.meta.env.DEV && !map) throw new Error(`${loaded.name}: no basecolour — rebuild it with its tools/ script`)
   const mat = new THREE.MeshStandardNodeMaterial({ map, roughness: 0.55, metalness: 0 })
   // A phone draws him four centimetres tall, from behind, in a suit that is
