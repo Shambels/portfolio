@@ -9387,3 +9387,8 @@ for what a search opens. What it does not look at, one commit each:
 - [x] **Structured data** (`JsonLd.tsx`): the person and the site on the front
       page, the trail and the project on a case study, as an application where it
       is one (`app`, in the English frontmatter).
+- [x] **The front page says where he is and what he works with**, in one more
+      sentence, and one trade in three languages: it was a software developer in
+      English and a web developer in French and Dutch. Still one screen on a
+      laptop, the gaps paying for the lines; on a phone 360 wide it scrolls by a
+      few lines more than it did.

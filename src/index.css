@@ -4112,7 +4112,7 @@ main {
   align-self: center;
   display: grid;
   justify-items: center;
-  max-width: 36rem;
+  max-width: 41rem;
   padding-block-end: var(--lh);
 }
 
@@ -4123,6 +4123,7 @@ main {
 }
 
 .intro h1 {
+  max-width: 36rem; /* two lines, on a screen wide enough for one */
   font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
   letter-spacing: -0.02em;
   line-height: 1.02;
@@ -4130,11 +4131,12 @@ main {
 }
 
 .tagline {
-  max-width: 30rem;
+  max-width: 41rem;
   color: var(--paper-dim);
   font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.1875rem);
-  line-height: 1.6;
-  margin-block-end: calc(var(--lh) * 1.5);
+  line-height: 1.5;
+  margin-block-end: var(--lh);
+  text-wrap: balance;
 }
 
 /* The role, as a small label over the line rather than a second sentence. */
@@ -4156,7 +4158,7 @@ main {
   padding: 0;
   list-style: none;
   font-weight: 540;
-  margin-block-end: calc(var(--lh) * 1.75);
+  margin-block-end: calc(var(--lh) * 1.25);
 }
 
 /* An underline that draws itself across on hover, in the sun's gold. */
