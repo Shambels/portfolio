@@ -173,6 +173,8 @@ export function Grove() {
     let W = 1, H = 1, page = 1, seaH = 1
     /** A cell: what is in it, its character, how bright, and what was drawn. */
     let what = new Uint8Array(0), say = what, lit = what, was = new Int32Array(0)
+    /** The cells he is in, with what is in them: he only moves in the flight. */
+    let kept: [number, number, number, number][] | null = null
     let raf = 0, last = 0, t = 20, seen = true
 
     const size = () => {
@@ -200,6 +202,7 @@ export function Grove() {
       lit = new Uint8Array(n)
       was = new Int32Array(n)
       ink.size(cw, ch)
+      kept = null
     }
 
     /** Draws shapes, in CSS pixels, `k` times as near as they stand, and hands
@@ -299,6 +302,11 @@ export function Grove() {
 
       // ---- and him, on the sea's own sand, which he goes with: a character at
       // a time as it fades (`.sea` in the stylesheet)
+      if (fly === 0 && kept) {
+        for (const [i, w, glyph, level] of kept) { what[i] = w; say[i] = glyph; lit[i] = level }
+        return
+      }
+      const his = new Set<number>()
       const stays = (i: number) => hash(i, 5) < (1 - fly) * 2.2
       const tall = Math.min(0.88 * seaH, (phone ? 0.5 : 0.3) * W)
       const u3 = tall / FIGURE.h
@@ -314,7 +322,11 @@ export function Grove() {
           pen.ellipse(x, y, rx, ry, turn * rad, 0, 7)
           pen.fill()
         }
-      }, (i, c) => { if (stays(i)) put(i, SHADE, blank, c) })
+      }, (i, c) => {
+        if (!stays(i)) return
+        put(i, SHADE, blank, c)
+        his.add(i)
+      })
       pass(k3, rise, () => {
         stand()
         // The colour says what it is: green the board's, red his, neither the
@@ -342,7 +354,9 @@ export function Grove() {
         const rim = part(i - 1) !== me ? 1 : part(i - cols) !== me ? 0.8 : 0
         put(i, [SEAT, PLANK, MAN][me]!, rim ? pick(body, 0.4 + 0.5 * c * rim) : body[2 + Math.floor(hash(i, 3) * 3)]!,
           rim ? 0.4 + 0.6 * rim : 0.12 + 0.2 * hash(i, 9))
+        his.add(i)
       })
+      kept = fly === 0 ? [...his].map((i) => [i, what[i]!, say[i]!, lit[i]!]) : null
     }
 
     const draw = () => {

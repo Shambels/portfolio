@@ -7,7 +7,8 @@ import { AIR, CELL, DISC, GLYPHS, GROUND, LEVELS, MIDDAY, ROWS, STILL, SUNSET, T
  * The front page's sea, moving: `waves.ts` says which character is in each cell
  * and how bright, and this puts them on a 2D canvas, out of a sheet with every
  * character in every colour drawn once. Twenty frames a second, which is what
- * characters want: any faster and they shimmer instead of changing.
+ * characters want: any faster and they shimmer instead of changing. Only the
+ * cells that changed are drawn again, about a quarter of them.
  *
  * It stops when the tab is hidden or the sea is off the screen. Under reduced
  * motion it is one frame, and with no script it is the `<pre>`, the same frame
@@ -73,6 +74,8 @@ export function Sea({ still }: { still: string }) {
     const ink = sheet(GLYPHS, LEVELS, HOURS)
     let g = grid(1)
     let cw = 1, ch = 1, left = 0, top = 0
+    /** What was drawn in each cell. */
+    let was = new Int32Array(0)
     let raf = 0
     let seen = true
     let last = 0
@@ -91,22 +94,27 @@ export function Sea({ still }: { still: string }) {
       const c = cells(w, h, ROWS, CELL)
       ;({ cw, ch, left } = c)
       g = grid(c.cols)
+      was = new Int32Array(g.glyph.length)
       top = h - ROWS * ch
       ink.size(cw, ch)
     }
 
     const draw = () => {
       const day = ink.hour()
-      ink.at(day)
+      const all = ink.at(day)
       paint(g, t, up * (SUNSET + (MIDDAY - SUNSET) * day))
-      ctx.clearRect(0, 0, cv.width, cv.height)
       const blank = GLYPHS.indexOf(' ')
       for (let r = 0, i = 0; r < ROWS; r++) {
         for (let c = 0; c < g.cols; c++, i++) {
           const k = g.glyph[i]!
           const on = g.on[i]!
-          if (k === blank && on === AIR) continue
-          ctx.drawImage(ink.canvas, k * cw, ((on * TINTS.length + g.tint[i]!) * LEVELS + g.level[i]!) * ch, cw, ch, left + c * cw, top + r * ch, cw, ch)
+          const row = (on * TINTS.length + g.tint[i]!) * LEVELS + g.level[i]!
+          const is = k === blank && on === AIR ? 0 : 1 + ((row << 8) | k)
+          if (is === was[i] && (!all || !is)) continue
+          was[i] = is
+          const x = left + c * cw, y = top + r * ch
+          ctx.clearRect(x, y, cw, ch)
+          if (is) ctx.drawImage(ink.canvas, k * cw, row * ch, cw, ch, x, y, cw, ch)
         }
       }
     }

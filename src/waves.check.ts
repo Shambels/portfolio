@@ -8,7 +8,7 @@
  * screen's frame costs a fraction of the time it has.
  */
 import assert from 'node:assert/strict'
-import { AIR, DISC, GLYPHS, GROUND, HORIZON, LEVELS, PERIOD, ROWS, STILL, TINTS, WAVE, crestAt, edgeAt, grid, paint, print } from './waves.ts'
+import { AIR, DISC, GLYPHS, GROUND, HORIZON, LEVELS, PERIOD, ROWS, STILL, TINTS, WANDER, WAVE, crestAt, edgeAt, grid, paint, print } from './waves.ts'
 
 const FOAM = TINTS.indexOf('foam'), SUN = TINTS.indexOf('sun'), SAND = TINTS.indexOf('sand')
 const COLS = 241
@@ -24,6 +24,13 @@ assert.ok(a.level.every((l) => l < LEVELS) && a.glyph.every((g) => g < GLYPHS.le
 const still = print(COLS, STILL).split('\n')
 assert.equal(still.length, ROWS)
 assert.ok(still.every((l) => l.length <= COLS) && !/[^\x20-\x7e]/.test(still.join('')), 'not plain ASCII')
+
+// `paint` leaves out waves by how far a crest can stray from its line.
+for (let n = -40; n < 40; n++) {
+  for (let x = -90; x < 90; x += 0.7) {
+    assert.ok(Math.abs(crestAt(n, x, 9) - (n * WAVE.every - 9 * WAVE.speed)) <= WANDER, `wave ${n} strays further than WANDER`)
+  }
+}
 
 // A narrower page is the middle of a wider one.
 const wide = grid(361)
