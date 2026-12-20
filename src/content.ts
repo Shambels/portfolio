@@ -1,5 +1,5 @@
 import type { MDXProps } from 'mdx/types'
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
 import { LOCALES, SOURCE_LOCALE, isLocale, type Locale } from './i18n/locales'
 
 /**
@@ -62,7 +62,8 @@ export type Project = {
   locale: Locale
   title: string
   summary: string
-  Body: ComponentType<MDXProps>
+  /** Where its prose is: the file, which `proseOf` turns into a component. */
+  prose: string
   /** False when this locale has no file yet and English is standing in. */
   translated: boolean
   /** The project's signature — `{slug}.svg` beside its MDX, inlined by the flat
@@ -79,9 +80,17 @@ export type Project = {
   plate?: Plate
 }
 
-type Module = { default: ComponentType<MDXProps>; frontmatter: unknown }
+type Prose = ComponentType<MDXProps>
 
-const modules = import.meta.glob<Module>('./content/projects/*.mdx', { eager: true })
+/**
+ * Every file is read twice, as two modules. `?meta` is only there to make the
+ * second one: its frontmatter is all that is taken from it, so its prose is
+ * shaken out of the bundle, and what every page carries is three languages of
+ * titles and summaries. The prose is a chunk a file, fetched by the page that
+ * prints it (`loadProse`).
+ */
+const metas = import.meta.glob<unknown>('./content/projects/*.mdx', { query: '?meta', import: 'frontmatter', eager: true })
+const prose = import.meta.glob<Prose>('./content/projects/*.mdx', { import: 'default' })
 
 /** Raw markup, not a URL: the index inlines it, so its own `<style>` can animate
  *  it off the entry's hover and it paints with no request. ~6 kB gz for five. */
@@ -104,16 +113,15 @@ function plateOf(slug: string): Plate | undefined {
   return plate.base || plate.light ? plate : undefined
 }
 
-type Entry = { slug: string; locale: Locale; fm: Record<string, unknown>; Body: ComponentType<MDXProps> }
+type Entry = { slug: string; locale: Locale; fm: Record<string, unknown> }
 
 /** The one cast at the loader boundary: MDX cannot type its own frontmatter. */
-const entries: Entry[] = Object.entries(modules).map(([path, mod]) => {
+const entries: Entry[] = Object.entries(metas).map(([path, fm]) => {
   const file = path.slice(path.lastIndexOf('/') + 1)
   const [slug, locale] = file.split('.')
   if (!slug || !isLocale(locale)) throw new Error(`${file}: expected {slug}.{en|fr|nl}.mdx`)
-  const fm = mod.frontmatter
   if (typeof fm !== 'object' || fm === null) throw new Error(`${file}: missing frontmatter`)
-  return { slug, locale, fm: fm as Record<string, unknown>, Body: mod.default }
+  return { slug, locale, fm: fm as Record<string, unknown> }
 })
 
 const byKey = new Map(entries.map((e) => [`${e.slug}.${e.locale}`, e]))
@@ -177,8 +185,8 @@ function build(slug: string, locale: Locale): Project {
     locale,
     title: str(entry.fm.title, `${slug}.${entry.locale}.mdx`, 'title'),
     summary: str(entry.fm.summary, `${slug}.${entry.locale}.mdx`, 'summary'),
-    Body: entry.Body,
     translated: entry.locale === locale,
+    prose: `./content/projects/${slug}.${entry.locale}.mdx`,
     sig: sigs[`./content/projects/${slug}.svg`],
     plate: plateOf(slug),
   }
@@ -268,4 +276,28 @@ export function pagesOf(p: Project) {
 
 export function getProject(locale: Locale, slug: string | undefined): Project | undefined {
   return PROJECTS[locale].find((p) => p.slug === slug)
+}
+
+const ready = new Map<string, Prose>()
+const waiting = new Map<string, Prose>()
+
+/** Fetches a case study's prose, so that `proseOf` has it at once. */
+export async function loadProse(p: Project): Promise<void> {
+  if (!ready.has(p.prose)) ready.set(p.prose, await prose[p.prose]!())
+}
+
+/**
+ * A case study's prose, as the component to print. The build and a click have
+ * both loaded it by the time they get here. The page the visitor arrives on has
+ * not, and gets one that suspends: React leaves the prerendered page as it is
+ * until the file is in, so nothing is blank and nothing moves. A file that
+ * never comes is waited for, for the same reason: the words are on the page.
+ */
+export function proseOf(p: Project): Prose {
+  const have = ready.get(p.prose)
+  if (have && !waiting.has(p.prose)) return have
+  let later = waiting.get(p.prose)
+  if (!later) waiting.set(p.prose, (later = lazy(() =>
+    prose[p.prose]!().then((Body) => ({ default: Body }), () => new Promise<never>(() => {})))))
+  return later
 }

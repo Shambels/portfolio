@@ -82,7 +82,7 @@ let capable: boolean | undefined
  * 6 gave it a thumb stick (`src/stick.ts`), so the renderer is the only
  * question left and a phone is asked exactly what a laptop is.
  */
-function canRenderWorld(): boolean {
+export function canRenderWorld(): boolean {
   if (capable !== undefined) return capable
   // WebGL2, not `navigator.gpu`, even though `WebGPURenderer` prefers WebGPU:
   // the property existing is not the adapter working, and three's own fallback

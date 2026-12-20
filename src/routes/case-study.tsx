@@ -1,8 +1,9 @@
 import type { ComponentType } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router'
-import { getProject, linksOf, pagesOf, type Plate } from '../content'
-import { STRINGS, type Locale } from '../i18n'
-import { useWorld } from '../WorldGate'
+import { getProject, linksOf, loadProse, pagesOf, proseOf, type Plate } from '../content'
+import { STRINGS, isLocale, type Locale } from '../i18n'
+import { canRenderWorld, useWorld } from '../WorldGate'
+import type { Route } from './+types/case-study'
 import NotFound from './not-found'
 import { Atelier } from '../Atelier'
 import { Backtrack } from '../Backtrack'
@@ -28,6 +29,27 @@ const STAGE: Record<string, ComponentType<{ plate: Plate; locale: Locale }>> = {
   tablo: Survey,
   keys: Score,
   rag: Recall,
+}
+
+const projectAt = ({ lang, slug }: { lang: string; slug: string }) =>
+  isLocale(lang) ? getProject(lang, slug) : undefined
+
+/** At build time, so that the page is printed with its words in it. Stripped
+ *  from the client, like the front page's. */
+export async function loader({ params }: Route.LoaderArgs) {
+  const project = projectAt(params)
+  if (project) await loadProse(project)
+  return null
+}
+
+/** On a click, before the page turns. Behind a card in the world there is no
+ *  prose to wait for, so it is only sent for: the card's one link is to it. */
+export async function clientLoader({ params, request }: Route.ClientLoaderArgs) {
+  const project = projectAt(params)
+  if (!project) return null
+  const coming = loadProse(project).catch(() => {})
+  if (new URL(request.url).searchParams.has('read') || !canRenderWorld()) await coming
+  return null
 }
 
 /**
@@ -108,6 +130,7 @@ export default function CaseStudy() {
     </a>
   ))
 
+  const Prose = proseOf(project)
   const Stage = project.plate && STAGE[project.landmark]
   const article = (
     <article className="prose">
@@ -123,7 +146,10 @@ export default function CaseStudy() {
         </p>
       </header>
 
-      <project.Body />
+      {/* Suspends with no boundary of its own, on purpose: with one, React
+          prints a long case study outside the page and moves it in with a
+          script, and the page has to have its words without. */}
+      <Prose />
 
       <p className="back">
         {/* The same way back as the arrow in the corner (`locale.tsx`): to

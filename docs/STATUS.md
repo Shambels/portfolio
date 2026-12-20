@@ -9313,3 +9313,10 @@ of them can go on its own.
       files used to start together, and he is the largest and the one thing in
       front of the visitor. The eight landmarks wait for him, his board and the
       palms, as their blockouts; the one a deep link opened on does not wait.
+- [x] **A page carries its own prose** (`loadProse` and `proseOf` in `content.ts`).
+      One chunk held every case study in three languages, and the world and the
+      index both loaded it for the titles. It holds the frontmatter now, and the
+      prose is a chunk a file: 104 kB on the wire before, 18 after at the same
+      compression, and 3 to 8 more for the study being read. The
+      prerendered pages have all their words with no script, and while the chunk
+      is on its way those words stay where they are.

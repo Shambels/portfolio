@@ -448,7 +448,8 @@ src/Backtrack.tsx       the Sudoku Solver's stage: the scroll is the search —
                         (`enumerate()`), a photo read, a photo refused. The one
                         stage with a script: it scrubs 8,950 moves
 src/routes/not-found.tsx   /{lang}/404 — copied to build/client/404.html
-src/content.ts          every MDX file, keyed by slug and locale
+src/content.ts          every MDX file, keyed by slug and locale: the frontmatter
+                        in one chunk, the prose a chunk a file (`loadProse`)
 src/i18n/               locales.ts (routing + isWorldPath) + index.ts (strings) + a check
 src/WorldGate.tsx       mounts the canvas once, decides where it shows, owns the
                         HUD and the sound state the menu toggles
