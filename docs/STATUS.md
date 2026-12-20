@@ -9397,3 +9397,5 @@ for what a search opens. What it does not look at, one commit each:
       showing. Same sections, same number of them, because the stages play one act
       a heading. And each ends on two others (`related`, English frontmatter).
 - [x] **`www` redirects** (`deploy/nginx.conf`) rather than serving a second copy.
+- [x] **`/index.html` redirects to `/en`.** It was the router's empty fallback,
+      answered with a 200.
