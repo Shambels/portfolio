@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three/webgpu'
 import { useFrame, useThree } from '@react-three/fiber'
+import { glow, toScreen } from './straight'
 import {
   color, dot, float, floor, frontFacing, hash, length, mix, smoothstep, step, texture, uniform, uv, vec2, vec3,
 } from 'three/tsl'
@@ -235,10 +236,10 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
   // it: the glow round the lens is the lens's own, and this is the beam.
   const burst = useMemo(() => {
     const g = new THREE.ConeGeometry(Math.tan(Math.acos(lens.cos)) * CONE_LEN, CONE_LEN, 28, 1, true)
-    const m = new THREE.MeshBasicNodeMaterial({
+    const m = glow(new THREE.MeshBasicNodeMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
-    })
+    }))
     m.colorNode = color('#eaf4ff')
     // `uv().y` runs 0 at the base to 1 at the tip on a cone, which is 0 at the
     // far end and 1 at the glass — the fall-off, without reading a position.
@@ -373,9 +374,11 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
       // Narrow cast at a library boundary, as in `Post.tsx`: r3f types `gl` as a
       // WebGLRenderer and `Scene.tsx` hands it a WebGPURenderer.
       const r = gl as unknown as THREE.Renderer
+      toScreen.value = 0
       r.setRenderTarget(ufo ? lo : rt)
       r.render(scene, c)
       r.setRenderTarget(null)
+      toScreen.value = 1
     })
     if (ufo) {
       c.quaternion.copy(pose.look)

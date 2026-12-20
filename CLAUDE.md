@@ -586,6 +586,9 @@ src/noiseBake.ts        that tile: improved Perlin, periodic, baked to bytes —
                         run by `noise.worker.ts`
 src/Resolution.tsx      the pixel ratio, stepping down when the frame rate falls, and
                         kept where it was put
+src/straight.ts         a phone's frame, straight to the canvas: the tone mapping and
+                        the sRGB at the end of every material, so three keeps no
+                        buffer of its own
 src/toon.ts             the world's light: cel bands — `toon()`, `band()` — and
                         `CelLightingModel`, which every standard material uses
 src/Ink.tsx             the outlines — every lit mesh under it, inked

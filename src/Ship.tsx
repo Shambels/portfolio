@@ -21,6 +21,7 @@ import {
   BOARD, PROP_SETS, RIDER_MASS, inFront, inShot, stepProps, type Beam, type Board, type Terrain, type Zap,
 } from './plateau'
 import { STAIR_LATERAL, atDoor, stairAt, stairLength, stairNearest, stairStepOff } from './stairs'
+import { glow } from './straight'
 import { THIN_INK } from './toon'
 import type { ShipModel } from './WorldGate'
 import { PHONE, TURN as TURN_AROUND, off } from './device'
@@ -1911,14 +1912,18 @@ function Saucer({ visible }: { visible: boolean }) {
   const { hull, dome, glass, beam, cone } = useMemo(() => {
     const hull = new THREE.MeshStandardNodeMaterial({ color: '#cfd8e3', roughness: 0.35, metalness: 0.6 })
 
-    const glass = new THREE.MeshPhysicalNodeMaterial({
-      color: '#8ee8ff', roughness: 0.05, transmission: 0.9, thickness: 0.3, transparent: true,
-    })
+    // Glass that bends what is behind it copies the frame so far to read it
+    // back, every frame. A phone's is tinted and see-through, and that is all.
+    const glass = PHONE
+      ? new THREE.MeshStandardNodeMaterial({ color: '#8ee8ff', roughness: 0.05, transparent: true, opacity: 0.9 })
+      : new THREE.MeshPhysicalNodeMaterial({
+        color: '#8ee8ff', roughness: 0.05, transmission: 0.9, thickness: 0.3, transparent: true,
+      })
 
-    const beam = new THREE.MeshBasicNodeMaterial({
+    const beam = glow(new THREE.MeshBasicNodeMaterial({
       color: new THREE.Color('#7dd3fc'), transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-    })
+    }))
     // Brightest where it leaves the hull, fading toward the ground. The cone
     // is a unit long, apex at 0 and base at -1, and stretched to the ground
     // every frame — so the fade is along the beam whatever its length.
@@ -1988,10 +1993,10 @@ function Glow({ visible }: { visible: boolean }) {
   const { geo, mat, strength } = useMemo(() => {
     const geo = new THREE.PlaneGeometry(GLOW_R * 2, GLOW_R * 2, GLOW_N, GLOW_N).rotateX(-Math.PI / 2)
     const strength = uniform(1)
-    const mat = new THREE.MeshBasicNodeMaterial({
+    const mat = glow(new THREE.MeshBasicNodeMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    })
+    }))
     const r = uv().sub(0.5).length().mul(2)
     const t = time.mul(REDUCED ? 0 : 1)
     const pool = oneMinus(smoothstep(0, 1, r)).pow(2)

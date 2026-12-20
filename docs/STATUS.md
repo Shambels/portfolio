@@ -9454,10 +9454,15 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
       shadow on them are the same on a computer, where there are enough pixels to
       see a fold in. That a phone does something more to them than draw them
       small was looked for and not found.
-- [x] **A far landmark has no outline** on a phone (`FAR` in `Ink.tsx`): past 60
+- [x] **A far landmark has no outline** on a phone (`FAR` in `Ink.tsx`): past 90
       units, looked at twice a second. A quarter of the spawn's draw calls.
 - [x] **A phone's sea is fine only round the craft** (`phoneSea` in
       `Scenery.tsx`): a quarter of the triangles, and the same water under the
       hull. It was proposed as a mesh half as fine everywhere, which would have
       put three vertices on a crest and the boat beside its own wave.
 - [x] **The world's panels are solid on a phone** (`index.css`), not blurred glass.
+- [x] **The phone's frame goes straight to the canvas** (`straight.ts`). It was meant
+      to since Phase 3 and did not: with tone mapping left to it, three draws into
+      a half-float multisampled target of its own and copies that across. Every
+      material does its own tone mapping there now. And the saucer's dome is
+      tinted and not refracting on a phone, which was another copy of the frame.

@@ -13,6 +13,7 @@ import { POST, PROFILE, off } from './device'
 import { Profiler } from './Profiler'
 import { Resolution, ratioNow } from './Resolution'
 import { Ink } from './Ink'
+import { straight } from './straight'
 import type { Sea, ShipModel } from './WorldGate'
 
 extend(THREE as never)
@@ -70,6 +71,9 @@ export default function Scene({
       // And a window past 4.4 million pixels gets what fits in that. All three
       // are `pixelRatio` in `device.ts`, and `Resolution` keeps it.
       dpr={ratioNow()}
+      // Or r3f puts the tone mapping and the sRGB back on it (`straight.ts`).
+      flat={!POST}
+      linear={!POST}
       gl={(props) => {
         // No MSAA. r3f asks for `antialias: true` by default, and a
         // WebGPURenderer passes its sample count on to every `pass()` that does
@@ -88,6 +92,7 @@ export default function Scene({
         // every pass. Where the device has none (WebGL2, most phones today)
         // three turns them back off and the readout says so.
         const r = new THREE.WebGPURenderer({ ...props, antialias: !POST && !off('msaa'), trackTimestamp: PROFILE } as never)
+        if (!POST) straight(r)
         return r.init().then(() => {
           onBackend((r.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2')
           return r

@@ -34,6 +34,7 @@ import pianowUrl from './models/pianow.glb?url'
 import ragUrl from './models/rag.glb?url'
 import surferUrl from './models/surfer.glb?url'
 import surfboardUrl from './models/surfboard.glb?url'
+import { glow } from './straight'
 import palmUrl from './models/palm.glb?url'
 
 /**
@@ -426,10 +427,10 @@ function makeHolo() {
   // read by every node material's lighting setup and typed only on the
   // standard one — a narrow cast at the library boundary.
   const light = (emissive: THREE.Node) => {
-    const m = new THREE.MeshBasicNodeMaterial({
+    const m = glow(new THREE.MeshBasicNodeMaterial({
       color: 0x000000, transparent: true, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide,
-    })
+    }))
     ;(m as unknown as { emissiveNode: THREE.Node }).emissiveNode = emissive
     return m
   }
