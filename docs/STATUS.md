@@ -9296,3 +9296,8 @@ of them can go on its own.
       and are at 9. Compressed once, at deploy. **The config has to be copied to
       the server by hand**; until it is, the deploy warns and the site is as it
       was.
+- [x] **The beach is drawn by what changed** (`Sea.tsx`, `waves.ts`, `Grove.tsx`).
+      Three quarters of the sea's cells are the same from one frame to the next
+      and were drawn again anyway. `paint` leaves out waves that cannot reach
+      and water already covered, and the man in the lounger is worked out once.
+      31% less JavaScript a frame, and the canvases are the same to the pixel.

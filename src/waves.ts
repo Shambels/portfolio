@@ -93,6 +93,9 @@ const DROPS = [...".'`*o:"].map((c) => index.get(c)!)
  *  everybody was waiting for. */
 export const size = (n: number) => (((n % 3) + 3) % 3 === 0 ? 1 : 0.55 + 0.25 * hash(n, 7))
 
+/** How far a crest can wander off its ruled line: `crestAt`'s two sines. */
+export const WANDER = 3.2
+
 /** Where wave `n`'s crest is, `t` seconds in, along the line `x`: not a ruled
  *  line but one that bows and comes in by parts. */
 export const crestAt = (n: number, x: number, t: number) =>
@@ -130,6 +133,10 @@ const DEPTHS = (() => {
   for (let z = WAVE.near; z < 170; z *= z < 22 ? 1.018 : 1.045) out.push(z)
   return Float64Array.from(out)
 })()
+
+/** The highest row the water at each depth can reach: `swellAt` at its most,
+ *  with the ripple on it. What already covers that covers this depth. */
+const HIGHEST = DEPTHS.map((z) => Math.max(0, Math.ceil(HORIZON + (FOCAL * (EYE - WAVE.tall * 1.2 - 0.08)) / z)))
 
 /** The sun: its radius in rows, and how far up it has come. */
 const SUN_R = 8
@@ -180,6 +187,7 @@ export function paint(g: Grid, t: number, sun = 1): void {
     let floor = ROWS
     for (let k = 0; k < DEPTHS.length && floor > 0; k++) {
       const z = DEPTHS[k]!
+      if (HIGHEST[k]! >= floor) continue
       const x = ray * z
       const edge = z < WAVE.shore + 1 ? edgeAt(x, t) : 0
 
@@ -188,6 +196,10 @@ export function paint(g: Grid, t: number, sun = 1): void {
       if (z > edge) {
         const n0 = Math.floor((z + t * WAVE.speed) / WAVE.every)
         for (let n = n0 - 1; n <= n0 + 1; n++) {
+          // Out of reach wherever along its line the crest is, which is most of
+          // them, and said without working out where that is.
+          const ruled = z - (n * WAVE.every - t * WAVE.speed)
+          if (ruled < -6.01 - WANDER || ruled > 9.01 + WANDER) continue
           const at = crestAt(n, x, t)
           const d = z - at
           if (d < -6 || d > 9) continue
