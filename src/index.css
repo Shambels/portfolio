@@ -1062,7 +1062,7 @@ main:has(.atlas) {
     padding: 4.5rem 1rem 2rem;
   }
 
-  /* Small, in the corner, over everything but the menu. Letters only: at this
+  /* Small, in the corner, over everything but the menu. No names: at this
      size a name is a smudge, and the ledger beside it says every one. */
   .chart {
     position: fixed;
@@ -1158,15 +1158,21 @@ main:has(.atlas) {
   stroke-width: 0.15;
 }
 
+/* Round a logo the disc is only its rim, and the rim is what lights. */
+.isle .disc[data-logo] {
+  fill: none;
+  stroke-width: calc(0.15 + var(--lit) * 0.5);
+}
+
 .isle .letter {
-  font: 600 2.3px var(--sans);
+  font: 600 4.6px var(--sans);
   fill: color-mix(in srgb, var(--ink) calc(var(--lit) * 100%), var(--paper));
   text-anchor: middle;
   dominant-baseline: central;
 }
 
 .isle .letter[data-wide] {
-  font-size: 1.9px;
+  font-size: 3.8px;
 }
 
 .isle .name {
@@ -3704,7 +3710,7 @@ canvas {
   overflow: hidden;
 }
 
-/* The isle's coastline, in the sand the letter discs are drawn in. The SVG's
+/* The isle's coastline, in the sand the discs are drawn in. The SVG's
    viewBox is the window in world units and `MiniMap` moves it every frame;
    the stroke is one pixel whatever the scale. */
 .map .coast {
@@ -3717,7 +3723,7 @@ canvas {
   stroke-width: 1;
 }
 
-/* One island, one letter, one link. Positioned and sized in percentages by
+/* One island, one logo or letter, one link. Positioned and sized in percentages by
    `MiniMap`, from the same frontmatter the scene is built from — with a floor,
    because at this zoom an island is about 25 px across and a thumb wants more than
    that. `DISC_MIN` in `MiniMap` is this floor as a fraction of the box. */
@@ -3745,6 +3751,22 @@ canvas {
 .map .isle[data-wide] {
   font-size: 0.68rem;
   letter-spacing: -0.01em;
+}
+
+/* The project's own logo, where it has one: the whole disc on a small island, and
+   standing in the middle of a big one. */
+.map .isle img {
+  display: block;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  transition: scale 140ms ease, opacity 140ms ease;
+}
+
+/* Small enough for the dashes to show round it. */
+.map .isle[data-far] img {
+  scale: 0.78;
+  opacity: 0.8;
 }
 
 /* Out of the window, and held on the edge in the direction it lies: drawn

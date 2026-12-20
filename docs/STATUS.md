@@ -9586,3 +9586,24 @@ On the emulated phone, straight to the address: he was on the screen at 3.3 to
 was, and its frame is the same to the pixel.
 
 Open: the iPhone. Seb's eye on the picture, and on whether the wait is too long.
+
+## Logos on the two maps (20 December 2026)
+
+Seb: the projects' logos on the minimap where there is one, and on the map on
+`/work` too.
+
+- [x] **`{slug}.logo.svg` beside the MDX** (`logo` in `content.ts`), and nothing else
+      to say: both maps draw it where it is and `LABEL` where it is not. Six have
+      one. The Sudoku Solver and RAG Lab have no logo anywhere, so they keep SU and R.
+- [x] **Redrawn, not shrunk.** Each is its own project's icon on a disc, drawn for
+      20-odd pixels: Sqrubs' is traced and Tablo's is its own small icon; Pianow
+      lost two notches, PolarSense four of its nine bars, Memojo's line is two and
+      a half times as heavy. Arts by Sandra's is fine ink over watercolour and was
+      nothing at that size, so it is the wing, one stroke of bird and three colours.
+      4.6 kB for the six, written into the bundle as data URLs.
+- [x] **The chart's discs are bigger**: 4.6 units for 2.6, which is 20 pixels on the
+      chart in the corner where it was 11. The two letters left are drawn up with them.
+- [x] On the minimap an island held at the edge has its logo smaller and fainter, so
+      the dashes still say "out that way".
+
+Open, and Seb's: Sandra's bird, the only one that is a drawing rather than a reduction.

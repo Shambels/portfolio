@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<!-- PolarSense's icon: the iceberg that is a bar chart, snow over the waterline and
+     ice under it. Nine bars in the original, five here, or they run together. -->
+<defs><linearGradient id="u" x1="0" y1="17" x2="0" y2="29" gradientUnits="userSpaceOnUse"><stop stop-color="#56dcf8"/><stop offset="1" stop-color="#0b86c8"/></linearGradient></defs>
+<circle cx="16" cy="16" r="16" fill="#0a203e"/>
+<path fill="none" stroke="#f2faff" stroke-width="2.9" d="M8.2 13.6V10.4M12.1 13.6V7M16 13.6V3.4M19.9 13.6V6.4M23.8 13.6V10"/>
+<path fill="none" stroke="#a9e7fb" stroke-width="1.2" d="M3 14.9H29"/>
+<path fill="none" stroke="url(#u)" stroke-width="2.9" d="M8.2 16.2V20.4M12.1 16.2V24.6M16 16.2V28.8M19.9 16.2V25.4M23.8 16.2V21"/>
+</svg>

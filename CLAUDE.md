@@ -101,6 +101,8 @@ Breaking one is allowed. Doing it without saying so is not.
    *Bent thrice:* and a plate, `{slug}.base.avif` and `{slug}.light.avif`, for
    the index's stage; what draws into one is keyed on `landmark` like the
    world's `BUILD` (`OVERLAY` in `work.tsx`). "The index is a stage".
+   *Bent four times:* and its logo, `{slug}.logo.svg`, a disc drawn for twenty
+   pixels, which both maps draw instead of the slug's letters.
 8. **All input goes through `useInput()`.** The one permitted early abstraction,
    and it paid: Phase 6's touch controls are a thumb stick written into the same
    `move` vector, and the flight controller, the spray and the sound did not
@@ -457,7 +459,8 @@ src/i18n/               locales.ts (routing + isWorldPath) + index.ts (strings) 
 src/WorldGate.tsx       mounts the canvas once, decides where it shows, owns the
                         HUD and the sound state the menu toggles
 src/MiniMap.tsx         the world's index since the panel went away — a top view
-                        in the corner, a letter per project, the ship's arrow
+                        in the corner, a logo per project or its letter, the
+                        ship's arrow
 src/Scene.tsx           the <Canvas> and everything in it
 src/Scenery.tsx         sky, sun, ocean, clouds — all TSL, no assets
 src/Post.tsx            the render pipeline — FXAA, and bloom off emissive only;

@@ -7,11 +7,11 @@ import { SOURCE_LOCALE, STRINGS, type Locale } from './i18n'
 /**
  * The world's index, since the world stopped showing one: a top view in the
  * bottom right, centred on the character and moving with it — the isle's own
- * coastline, a letter on each project island, and the character's arrow
+ * coastline, a logo on each project island (a letter where there is none), and the character's arrow
  * turning in the middle. A project outside the window is held on the box's
  * edge in the direction it lies, so the map is also the way to it.
  *
- * DOM, not canvas — invariant 2, and the letters are links, which is how
+ * DOM, not canvas — invariant 2, and the discs are links, which is how
  * invariant 5 survives the panel going away. Lazy-loaded beside `Scene` so the
  * flat site never pays for it, and it reads `VIEW` (plain numbers in
  * `world.ts`) rather than `SHIP` (a `Vector3` in the canvas chunk): a value
@@ -35,7 +35,7 @@ const SPAN = 120
 const reach = (p: { radius: number }) => p.radius * ISLAND_SPREAD
 
 /**
- * A letter disc is never drawn smaller than `.map .isle`'s `min-width` in the
+ * A disc is never drawn smaller than `.map .isle`'s `min-width` in the
  * CSS — a tap target, not a scale — so this is that floor as a radius in
  * fractions of the box, taken at the phone's map width, where it is largest.
  * Only the edge hold reads it; the disc's own size is the island's.
@@ -176,7 +176,7 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
             data-wide={(LABEL.get(p.slug)?.length ?? 1) > 1 || undefined}
             style={{ left: at.left, top: at.top, width: size(p), height: size(p) }}
           >
-            {LABEL.get(p.slug)}
+            {p.logo ? <img src={p.logo} alt="" draggable={false} /> : LABEL.get(p.slug)}
           </Link>
         )
       })}

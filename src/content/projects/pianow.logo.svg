@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<!-- Pianow's icon, with the two outer notches gone and the rest wider: at 24 pixels
+     five of them close up. The keyboard, tilted, and the note coming down on it. -->
+<circle cx="16" cy="16" r="16" fill="#ffc53d"/>
+<g transform="translate(16 19) rotate(-9)">
+<path fill="#141a2e" d="M-8-7H-5.6V-1a1.3 1.3 0 0 0 2.6 0V-7H3V-1a1.3 1.3 0 0 0 2.6 0V-7H8a3 3 0 0 1 3 3V4A3 3 0 0 1 8 7H-8a3 3 0 0 1-3-3V-4a3 3 0 0 1 3-3Z"/>
+</g>
+<path stroke="#ff5a3c" stroke-width="2.7" stroke-linecap="round" d="M17.8 3.6 16 9.4"/>
+</svg>

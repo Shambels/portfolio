@@ -82,6 +82,10 @@ export type Project = {
    *  index as a drawing of what the thing does. Optional: a project without one
    *  gets an entry without a panel. Language-neutral, so one file per slug. */
   sig?: string
+  /** The project's own logo — `{slug}.logo.svg` beside the MDX, a disc redrawn
+   *  to be read at 20-odd pixels, which is what the minimap and the index's
+   *  chart have for it. Optional: a project without one keeps its `LABEL`. */
+  logo?: string
   /** The flat index's stage picture — `{slug}.light.avif` beside the MDX, and
    *  `{slug}.base.avif` where there is hardware under the light, cut by
    *  `tools/plate.py` out of a generated source. Optional, and a project
@@ -106,7 +110,11 @@ const prose = import.meta.glob<Prose>('./content/projects/*.mdx', { import: 'def
 
 /** Raw markup, not a URL: the index inlines it, so its own `<style>` can animate
  *  it off the entry's hover and it paints with no request. ~6 kB gz for five. */
-const sigs = import.meta.glob<string>('./content/projects/*.svg', { query: '?raw', import: 'default', eager: true })
+const sigs = import.meta.glob<string>(['./content/projects/*.svg', '!./content/projects/*.logo.svg'], { query: '?raw', import: 'default', eager: true })
+
+/** A URL, because it is drawn in an `<img>` and an `<image>`: its ids cannot then
+ *  meet another's. ~1 kB each, so the build writes them in as data URLs. */
+const logos = import.meta.glob<string>('./content/projects/*.logo.svg', { query: '?url', import: 'default', eager: true })
 
 const plates = import.meta.glob<string>('./content/projects/*.avif', { query: '?url', import: 'default', eager: true })
 
@@ -206,6 +214,7 @@ function build(slug: string, locale: Locale): Project {
     translated: entry.locale === locale,
     prose: `./content/projects/${slug}.${entry.locale}.mdx`,
     sig: sigs[`./content/projects/${slug}.svg`],
+    logo: logos[`./content/projects/${slug}.logo.svg`],
     plate: plateOf(slug),
   }
 }
@@ -215,7 +224,8 @@ export const PROJECTS = Object.fromEntries(
 ) as Record<Locale, Project[]>
 
 /**
- * What a project's disc says, on the minimap and on the index's chart. The slug
+ * What a project's disc says, on the minimap and on the index's chart, where the
+ * project has no `logo` to put there instead. The slug
  * and not the title: it is the one name a project has that is the same in all
  * three locales, so "Arts by Sandra" is an A in Dutch too and a letter can never
  * collide with itself.

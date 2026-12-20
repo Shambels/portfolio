@@ -58,12 +58,16 @@ const SPREAD = 1.9
  */
 const STRETCH = 2.5
 
+/** The disc on each island, as a radius in the chart's units: as wide as the
+ *  smallest island, less a rim of it. On the chart in the corner, 20 pixels. */
+const DISC = 4.6
+
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /**
  * The archipelago from above, in world units: +x right, +z down, which is what
  * the SVG's own axes already are and what the minimap draws. Each island at its
- * `pos` over `STRETCH`, its coast at `radius * SPREAD * mapScale`, the minimap's letter on it, and the
+ * `pos` over `STRETCH`, its coast at `radius * SPREAD * mapScale`, the minimap's logo or letter on it, and the
  * route between them in `order`. A label sits on the side of its island that
  * faces away from the middle of the group, so no two meet over the water.
  *
@@ -186,10 +190,14 @@ function Chart({ projects }: { projects: Project[] }) {
             >
               <circle className="shoal" cx={x} cy={z} r={r + 1.6} />
               <circle className="land" cx={x} cy={z} r={r} />
-              <circle className="disc" cx={x} cy={z} r={2.6} />
-              <text className="letter" x={x} y={z} data-wide={(LABEL.get(p.slug)?.length ?? 1) > 1 || undefined}>
-                {LABEL.get(p.slug)}
-              </text>
+              {/* The ring after the logo, so that what lights is drawn over its edge. */}
+              {p.logo && <image href={p.logo} x={x - DISC} y={z - DISC} width={DISC * 2} height={DISC * 2} />}
+              <circle className="disc" data-logo={!!p.logo || undefined} cx={x} cy={z} r={DISC} />
+              {!p.logo && (
+                <text className="letter" x={x} y={z} data-wide={(LABEL.get(p.slug)?.length ?? 1) > 1 || undefined}>
+                  {LABEL.get(p.slug)}
+                </text>
+              )}
               <text className="name" x={x} y={above ? z - r - 2.2 : z + r + 3.4}>
                 {`${pad(p.order)} ${p.title}`}
               </text>

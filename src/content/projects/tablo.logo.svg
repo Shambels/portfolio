@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<!-- Tablo's small icon, cut to a disc: the Belgian socket with its earth pin. -->
+<circle cx="16" cy="16" r="16" fill="#1b1d21"/>
+<circle cx="16" cy="16.4" r="12.6" fill="#eceae5"/>
+<circle cx="11" cy="17.6" r="2.8" fill="#1b1d21"/>
+<circle cx="21" cy="17.6" r="2.8" fill="#1b1d21"/>
+<rect x="14.2" y="5.2" width="3.6" height="6.2" rx=".9" fill="#e0a400"/>
+</svg>
