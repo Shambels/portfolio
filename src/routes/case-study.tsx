@@ -48,7 +48,7 @@ export async function clientLoader({ params, request }: Route.ClientLoaderArgs) 
   const project = projectAt(params)
   if (!project) return null
   const coming = loadProse(project).catch(() => {})
-  if (new URL(request.url).searchParams.has('read') || !canRenderWorld()) await coming
+  if (!new URL(request.url).searchParams.has('world') || !canRenderWorld()) await coming
   return null
 }
 
@@ -57,9 +57,9 @@ export async function clientLoader({ params, request }: Route.ClientLoaderArgs) 
  * world is showing behind it.
  *
  * Flying into a landmark pushes this URL, and what opens is a card: enough to
- * know what the thing is, and one link out to the prose. Reading the prose is
- * `?read`, which is also what the flat index links to and what the prerendered
- * document is — so the case study is complete HTML with no JavaScript, with no
+ * know what the thing is, and one link out to the prose. The card is
+ * `?world`. The plain URL is the prose, which is what the flat index links to,
+ * what a search result opens and what the prerendered document is — so the case study is complete HTML with no JavaScript, with no
  * WebGL, and one click away with both.
  */
 export default function CaseStudy() {
@@ -108,10 +108,10 @@ export default function CaseStudy() {
 
               `state` is the other half. It says this document was opened from
               the world, which is what puts the cross and the arrow at the top
-              of it: the flat index links carry `?read` too, and a case study
+              of it: the flat index links to the same URL, and a case study
               reached from there has no panel to shrink back into. */}
           <Link
-            to={`/${locale}/work/${project.slug}?read`}
+            to={`/${locale}/work/${project.slug}`}
             className="more"
             viewTransition
             state={{ world: true }}

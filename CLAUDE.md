@@ -86,7 +86,8 @@ Breaking one is allowed. Doing it without saying so is not.
 4. **The site works fully with WebGL unavailable and with JS off.** The world is
    an enhancement over a complete site.
 5. **Every landmark is reachable without walking to it** — skip link first in tab
-   order, full keyboard path, direct URL.
+   order, full keyboard path, direct URL (`/{lang}/work/{slug}?world`; without
+   the query it is the article, which is the canonical page).
 6. **`prefers-reduced-motion` is honoured everywhere** — no idle motion, no
    camera sway, instant transitions.
 7. **Content is data.** A new project is a new MDX file plus a model. Never new

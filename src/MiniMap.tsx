@@ -168,7 +168,7 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
               else discs.current.delete(p.slug)
             }}
             className="isle"
-            to={`/${locale}/work/${p.slug}`}
+            to={`/${locale}/work/${p.slug}?world`}
             aria-current={p.slug === slug ? 'page' : undefined}
             aria-label={p.title}
             title={p.title}

@@ -37,22 +37,22 @@ assert.equal(canonicalPath('/en/work'), '/en/work')
 // landmark closes the panel it just opened.
 assert.equal(isWorldPath('/en/world'), true)
 assert.equal(isWorldPath('/nl/world/'), true)
-assert.equal(isWorldPath('/fr/work/sqrubs'), true)
+assert.equal(isWorldPath('/fr/work/sqrubs', '?world'), true)
 assert.equal(isWorldPath('/en'), false) // the front page — characters, not the canvas
-assert.equal(isWorldPath('/en/work'), false) // the flat index the skip link points at
+assert.equal(isWorldPath('/en/work', '?world'), false) // the flat index the skip link points at
 assert.equal(isWorldPath('/en/404'), false)
-assert.equal(isWorldPath('/en/work/a/b'), false)
+assert.equal(isWorldPath('/en/work/a/b', '?world'), false)
 assert.equal(isWorldPath('/en/world/anything'), false)
 assert.equal(isWorldPath('/de'), false)
 assert.equal(isWorldPath('/'), false)
 assert.equal(isWorldPath('/world'), false) // not a locale
 
-// `?read` is the way out, from any world path and only from a world path.
-assert.equal(isWorldPath('/en/work/sqrubs', '?read'), false)
-assert.equal(isWorldPath('/en/work/sqrubs', '?read=1&debug'), false)
-assert.equal(isWorldPath('/en/world', '?read'), false)
-assert.equal(isWorldPath('/en/work/sqrubs', '?debug'), true)
-assert.equal(isWorldPath('/en/work/sqrubs', ''), true)
+// The plain URL of a case study is the article; `?world` is the card.
+assert.equal(isWorldPath('/en/work/sqrubs'), false)
+assert.equal(isWorldPath('/en/work/sqrubs', '?debug'), false)
+assert.equal(isWorldPath('/en/work/sqrubs', '?world&debug'), true)
+assert.equal(isWorldPath('/en/work/sqrubs', '?read'), false) // links from before
+assert.equal(isWorldPath('/en', '?world'), false)
 
 assert.equal(slugOf('/en/work/sqrubs'), 'sqrubs')
 assert.equal(slugOf('/fr/work/sqrubs/'), 'sqrubs')

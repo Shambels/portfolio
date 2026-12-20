@@ -77,10 +77,9 @@ export function Menu() {
                 {l.toUpperCase()}
               </span>
             ) : (
-              // The query and the state go with it: `?read` is what makes a
-              // case study the page rather than the world (`isWorldPath`), so
-              // without it, switching language on one flew the visitor to its
-              // island; and a case study the world opened keeps its way back.
+              // The query and the state go with it: `?world` is what makes a
+              // case study the card rather than the page (`isWorldPath`), so
+              // without it, switching language on a card left the world; and a case study the world opened keeps its way back.
               <Link key={l} to={{ pathname: withLocale(pathname, l), search: location.search }} state={location.state}
                 hrefLang={l}>
                 {l.toUpperCase()}

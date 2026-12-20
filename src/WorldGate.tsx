@@ -152,12 +152,12 @@ export function WorldGate({ children }: { children: ReactNode }) {
   const slug = active ? slugOf(pathname) : null
   const debug = new URLSearchParams(search).has('debug')
 
-  // The case study the panel grew into. `?read` is what turns the world off
-  // (`isWorldPath`), so this is never true at the same time as `active` — it is
+  // The case study the panel grew into. Its URL has no `?world`, so no world
+  // (`isWorldPath`), and so this is never true at the same time as `active` — it is
   // the one state that has a world to go back to and no world showing.
   //
   // A flag in the history entry rather than a guess about where the visitor came
-  // from. The flat index's links carry `?read` too, and a document reached from
+  // from. The flat index's links are the same URL, and a document reached from
   // there, or from a URL somebody sent, is a page: nothing to close, and no
   // panel behind it to shrink into. History state survives a reload, the back
   // button and a restored tab, which is exactly as long as the claim stays true.
@@ -190,7 +190,7 @@ export function WorldGate({ children }: { children: ReactNode }) {
     (hit: string | null) => {
       if (hit) {
         pushed.current = true
-        navigate(`/${locale}/work/${hit}`)
+        navigate(`/${locale}/work/${hit}?world`)
         return
       }
       // Walking away pops back, so a lap of the world does not leave a history

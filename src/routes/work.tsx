@@ -14,7 +14,7 @@ import { STRINGS, type Locale } from '../i18n'
 
 /**
  * The flat index — where the skip link lands, and the one route that is a
- * reading surface whatever the visitor's hardware. Its links carry `?read` so
+ * reading surface whatever the visitor's hardware. Its links are plain, so
  * that stays true one click later: see `isWorldPath` in `src/i18n/locales.ts`.
  *
  * A stage down the left third, a ledger beside it, and a small chart of the
@@ -219,7 +219,7 @@ function Chart({ projects }: { projects: Project[] }) {
  */
 function Entry({ p, locale }: { p: Project; locale: Locale }) {
   const t = STRINGS[locale]
-  const to = `/${locale}/work/${p.slug}?read`
+  const to = `/${locale}/work/${p.slug}`
   const growing = useViewTransitionState(to)
 
   return (

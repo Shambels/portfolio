@@ -9358,3 +9358,14 @@ shoreline baked into a texture, no ink, and the isle without its `alphaTest`.
 - `?debug` on the MacBook and a phone: every percentage here is swiftshader's.
 - The glow, on a real screen: Tablo's lamps and Memojo's flash first.
 - The world on a large monitor: `MOST_PIXELS` in `device.ts` is how soft.
+
+## Found by a search (20 December 2026)
+
+Lighthouse gave the SEO 100, which is a score for the tags a page has and not
+for what a search opens. What it does not look at, one commit each:
+
+- [x] **A case study's plain URL is the article.** It was the card in the world,
+      with the article on `?read`: the canonical URL had 3,000 words in its HTML
+      and 55 once the script had run. The card is `?world` now (`isWorldPath`),
+      and an old `?read` link still opens the article. What changes: a shared
+      `/en/work/sqrubs` opens the words, and `?world` is what flies there.
