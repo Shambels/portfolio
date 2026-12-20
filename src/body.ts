@@ -18,7 +18,7 @@
  */
 
 export type V3 = [number, number, number]
-export type Pose = Record<string, V3> & { board?: number[] }
+export type Pose = Record<string, V3> & { board?: number[]; ground?: V3 }
 
 /** What a body can do. Angles in degrees, lengths in metres. */
 export const HUMAN = {
@@ -38,12 +38,16 @@ export const HUMAN = {
   clear: 0.075,
   /** Two knees this near are in each other. */
   knees: 0.09,
-  /** Over the ankles' height on the deck: a knee, hip or hand lower is in the board. */
-  deck: 0.04,
+  /** Over the ankles' height on the deck: a knee, hip or hand lower is in the
+   *  board. An ankle joint is 8 cm over its sole and a knee is 5 cm of flesh
+   *  round its own, so a knee's centre 3 cm under the ankles' is touching. */
+  deck: -0.03,
   /** Limbs agree left with right, and with themselves, to this. */
   limb: 0.004,
-  /** A planted foot moves this far a second over what it stands on. */
+  /** A planted foot moves this far a second over what it stands on, at most… */
   slide: 0.35,
+  /** …after the centimetre a foot takes to settle as it comes down, on sand. */
+  settle: 0.01,
   /** A knee this far out of the plane of its own leg and foot is not over its toes. */
   track: 0.11,
 }
@@ -157,7 +161,15 @@ export function measure(p: Pose) {
     m[`track${s}`] = Math.abs(dot(off, plane))
     m[`legLen${s}`] = len(thigh) + len(shin)
   }
-  for (const s of Object.values(SIDES)) { const a = j(`leg${s}_foot`); m[`footX${s}`] = a[0]; m[`footY${s}`] = a[1]; m[`footZ${s}`] = a[2] }
+  // Where each foot meets the ground: the ball of it, 12 cm down the foot from
+  // the ankle. Not the ankle, which rises and rolls forward over a planted foot
+  // as the heel comes up — that is a step, and the ball is what does not move.
+  for (const s of Object.values(SIDES)) {
+    const a = add(j(`leg${s}_foot`), mul(unit(j(`leg${s}_foot_y`)), 0.12))
+    m[`footX${s}`] = a[0]; m[`footY${s}`] = a[1]; m[`footZ${s}`] = a[2]
+    // And its height off the ground under it, where the pose says.
+    if (p.ground) m[`footH${s}`] = a[1] - p.ground[s === 'F' ? 0 : 1]
+  }
   m.kneeGap = len(sub(j('legF_shin'), j('legB_shin')))
 
   // Centre of mass, Dempster's shares, and the head over it across the ground.
@@ -256,10 +268,13 @@ export function runFaults(ms: Measures[]): string[] {
  * A planted foot that slides, between a pose and the frame after it, `dt`
  * apart. On the board both feet are planted, and what they must not move over
  * is the deck, so it is read in the board's frame. On the ground the planted
- * foot is the lower one while it is not rising or falling, and the ground does
- * not move.
+ * foot is the lower one, on the ground — within 2.5 cm of `floor`, the lowest
+ * the ball of that foot gets in the run — and not rising or falling; the ground
+ * does not move. (Per foot, because the two balls are not the same height off
+ * their soles to the centimetre, and the threshold is about that.)
  */
-export function slides(a: Measures, b: Measures, dt: number, { riding = false } = {}): string[] {
+export function slides(a: Measures, b: Measures, dt: number,
+  { riding = false, floor = { F: -Infinity, B: -Infinity } as Record<string, number> } = {}): string[] {
   const f: string[] = []
   if (!(dt > 0)) return f
   for (const s of ['F', 'B']) {
@@ -268,13 +283,19 @@ export function slides(a: Measures, b: Measures, dt: number, { riding = false } 
       if (a[`ankleX${s}`] === undefined || b[`ankleX${s}`] === undefined) continue
       d = Math.hypot(b[`ankleX${s}`]! - a[`ankleX${s}`]!, b[`ankleZ${s}`]! - a[`ankleZ${s}`]!)
     } else {
+      // Two frames further apart than a thirtieth straddle a footfall — the
+      // foot coming in and the foot stood still are one pair — and say nothing.
+      if (dt > 1 / 30) continue
       const o = s === 'F' ? 'B' : 'F'
       const lower = a[`footY${s}`]! < a[`footY${o}`]! - 0.02
       const still = Math.abs(b[`footY${s}`]! - a[`footY${s}`]!) / dt < 0.15
-      if (!lower || !still) continue
+      // And on the ground: a run has a moment with both feet in the air, and
+      // then the lower one is only lower.
+      const down = (m: Measures) => m[`footH${s}`] === undefined || m[`footH${s}`]! < floor[s]! + 0.025
+      if (!lower || !still || !down(a) || !down(b)) continue
       d = Math.hypot(b[`footX${s}`]! - a[`footX${s}`]!, b[`footZ${s}`]! - a[`footZ${s}`]!)
     }
-    if (d / dt > HUMAN.slide) f.push(`foot ${s} slides ${(d / dt).toFixed(2)} m/s ${riding ? 'on the deck' : 'on the ground'}`)
+    if (d > HUMAN.slide * dt + HUMAN.settle) f.push(`foot ${s} slides ${(d / dt).toFixed(2)} m/s ${riding ? 'on the deck' : 'on the ground'}`)
   }
   return f
 }

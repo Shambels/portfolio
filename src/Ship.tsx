@@ -3641,6 +3641,16 @@ function follow1(s: Sway, to: number, rate: number, give: number, dt: number): n
  *  crouch the file has, in metres, and at cruise. A charge, a carve and a
  *  landing take him back down to it: a man does not hold a squat to wait. */
 const TALL = 0.13
+/**
+ * The upper back's round, in radians forward at the chest, and given back over
+ * the neck and the head so that he still looks where he looked. The file's
+ * crouch came with the whole bend in the small of the back and the chest a
+ * few degrees *hollow* over it — a back arched like a man lifting with it —
+ * where both of Seb's reference clips have it rounded over the board. With it
+ * the chest is 9–13° forward of the spine at trim and the bend is shared out:
+ * no joint of the back takes half of it (`body.ts`).
+ */
+const ROUND = 0.3
 const TALL_CRUISE = 0.05
 /** The pump: how often he works the board, a second, and how far his hips go. */
 const PUMP_RATE = 0.85
@@ -3738,14 +3748,14 @@ function ride(r: Rig, t: number, dt: number): void {
   bend(r.spine, -0.18 * slope + 0.05 * heave + 0.10 * slam + 0.05 * s + 0.030 * breath + 0.28 * tuck - 0.10 * tall + 0.06 * press,
     0.08 * cc - 0.05 * after, -0.18 * tilt - 0.07 * bank)
   bend(r.chest, -0.11 * slope + 0.06 * slam + 0.040 * breath + 0.18 * tuck - 0.06 * tall,
-    0.11 * cc - 0.05 * after, -0.11 * tilt - 0.05 * bank)
+    0.11 * cc - 0.05 * after, -0.11 * tilt - 0.05 * bank + ROUND)
   bend(r.neck, -0.03 * slope + 0.03 * slam - 0.04 * air,
-    0.06 * c, -0.03 * tilt - 0.02 * bank)
+    0.06 * c, -0.03 * tilt - 0.02 * bank - 0.4 * ROUND)
   // The head leads the turn and levels itself against everything else. It is
   // the cue that most reliably reads as alive at this size, and it is the one
   // joint whose share of `turn` was not cut.
   bend(r.head, -0.05 * slope + 0.05 * slam - 0.10 * air + 0.04 * drift,
-    0.26 * c + 0.05 * drift + 0.42 * gaze, -0.05 * tilt - 0.02 * bank + 0.03 * sway)
+    0.26 * c + 0.05 * drift + 0.42 * gaze, -0.05 * tilt - 0.02 * bank + 0.03 * sway - 0.6 * ROUND)
 
   // The arms. They hang: from the shoulders, under their own weight, the
   // elbows soft and the hands about the hips and a little in front — which is
@@ -3845,6 +3855,13 @@ function poseOf(r: Rig): Pose {
     a.upper.bone.getWorldQuaternion(_qa)
     p[`hinge${a.side > 0 ? 'F' : 'B'}`] = a.elbow.clone().applyQuaternion(_qa).toArray()
   }
+  // And the ground under the ball of each foot (`measure` reads the same point).
+  const under = (n: 'legF_foot' | 'legB_foot') => {
+    const [x, , z] = p[n]!, [dx, , dz] = p[`${n}_y`]!
+    const k = 0.12 / (Math.hypot(dx!, p[`${n}_y`]![1]!, dz!) || 1)
+    return stride(x! + dx! * k, z! + dz! * k)
+  }
+  p.ground = [under('legF_foot'), under('legB_foot'), 0]
   const pose = p as unknown as Pose
   if (SEEN.board) {
     SEEN.board.updateWorldMatrix(true, false)

@@ -9854,3 +9854,32 @@ Open after this round, by the measures: the upper back is hollow (−2 to −7°
 chest, where the clips have it rounded) in every riding pose; the hips are 11–13° off
 level parked, cruising and landing; the front knee is up to 13 cm off its toes in a
 right carve; the hips swing 9–13° jogging and running.
+
+## His body, measured: the upper back (21 December 2026)
+
+Second round, on the worst of what was left.
+
+- [x] **The upper back is rounded** (`ROUND` in `Ship.tsx`, 0.3 rad forward at the
+      chest). The crouch the file came with had all its bend in the small of the back
+      and the chest 2–7° *hollow* over it, which is what Seb saw: a back arched like a
+      man lifting with it, where both reference clips have it curled over the board.
+      The chest is 9–14° forward of the spine at trim now, the trunk 28–47° over, and
+      the neck and head give back what the chest took so that he still looks where he
+      looked; the neck is 25–28° extended over it, the way a surfer's is looking down
+      the line. No joint of the back has more than 46% of its bend.
+- [x] **What measures him was made honest in three places.** A foot is where its ball
+      is, 12 cm down from the ankle, since the ankle rises and rolls forward over a
+      planted foot as the heel comes up; the ground under it is `stride()`'s, so a foot
+      on a slope is planted at its own height; and a pair of frames more than a
+      thirtieth apart is not asked whether a foot slid on the sand, since such a pair
+      has the foot coming in and the foot stood still in it. In software here the world
+      draws at about twenty frames a second, so that question is answered by stepping
+      it at sixty instead: walking, jogging and running, the planted ball moves 0.1–0.3
+      m/s, and a foot settles by at most a centimetre as it comes down (`settle`).
+      On Seb's machine `tools/poses.py` records at the frame rate, and asks it itself.
+- [x] **A hinge is a bend worth the name**: the share is only asked of a back with more
+      than 15° at one joint — a man standing straight has ten of lordosis and next to
+      nothing above it — and a knee over its toes only of a leg with weight on it.
+
+Open: the hips, 10–13° off level at rest and up to 14° in a run; the front knee 13 cm
+off its toes in a right carve.

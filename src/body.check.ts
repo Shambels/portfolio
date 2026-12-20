@@ -16,10 +16,9 @@ const RUNS = JSON.parse(readFileSync(new URL('./body.poses.json', import.meta.ur
  * and so does one listed here that has gone, so that this list only shrinks.
  */
 const OPEN: Record<string, string[]> = {
-  parked: ['upper back #°, hollow and not rounded', 'hips #° off level'],
-  cruising: ['hips #° off level', 'upper back #°, hollow and not rounded'],
-  'carve right': ['upper back #°, hollow and not rounded', 'knee F # cm off its toes'],
-  'jump and landing': ['upper back #°, hollow and not rounded', 'hips #° off level'],
+  parked: ['hips #° off level'],
+  cruising: ['hips #° off level'],
+  'carve right': ['knee F # cm off its toes'],
   'jogging with the board': ['hips #° off level'],
   'running with the board': ['hips #° off level'],
 }
@@ -35,9 +34,12 @@ for (const run of RUNS) {
   assert.ok(run.frames.length >= 8, `${run.motion}: ${run.frames.length} poses, want 8`)
   const found = (seen[run.motion] = new Set<string>())
   const ms = run.frames.map((f) => measure(f.pose))
+  const next = run.frames.map((f) => measure(f.next))
+  const lowest = (k: string) => Math.min(...[...ms, ...next].map((m) => m[k]!))
+  const floor = { F: lowest('footHF'), B: lowest('footHB') }
   for (const [i, f] of run.frames.entries()) {
     for (const x of faults(ms[i]!, f.doing)) found.add(strip(x))
-    for (const x of slides(ms[i]!, measure(f.next), f.dt, f.doing)) found.add(strip(x))
+    for (const x of slides(ms[i]!, next[i]!, f.dt, { ...f.doing, floor })) found.add(strip(x))
   }
   for (const x of runFaults(ms)) found.add(strip(x))
   // What each motion is, so that a recording of the wrong thing fails here.
@@ -45,7 +47,10 @@ for (const run of RUNS) {
   const riding = !run.motion.includes('board')
   assert.ok(d.every((x) => x.riding === riding), `${run.motion}: ${riding ? 'not riding' : 'not on foot'} throughout`)
   if (run.motion.startsWith('carve')) assert.ok(d.filter((x) => x.turning).length >= 6, `${run.motion}: not turning`)
-  if (run.motion === 'jump and landing') assert.ok(d.some((x) => x.aloft) && !d.at(-1)!.aloft, 'the jump: never up, or never down')
+  if (run.motion === 'jump and landing') {
+    const up = d.findIndex((x) => x.aloft)
+    assert.ok(up >= 0 && d.slice(up).some((x) => !x.aloft), 'the jump: never up, or never down')
+  }
 }
 const extra: string[] = [], gone: string[] = []
 for (const m of MOTIONS) {

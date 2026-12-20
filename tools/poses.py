@@ -50,8 +50,13 @@ def round_pose(p):
 def main() -> None:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=ARGS)
-        page = browser.new_page(viewport={"width": 480, "height": 360})
-        page.goto(f"{URL}/en/world")
+        context = browser.new_context(viewport={"width": 120, "height": 90})
+        # A calm sea: a roller under him is a jump nobody asked for.
+        context.add_init_script("localStorage.setItem('pinchs.sea', 'calm')")
+        page = context.new_page()
+        # The parts of the frame that cost and that he is not: so that two frames
+        # running are a sixtieth apart and not a tenth, even in software.
+        page.goto(f"{URL}/en/world?debug&off=post,water,dome,spray,landmarks,isle,islands,adapt")
         page.wait_for_function("() => window.__pose && window.__put", timeout=120_000)
         page.wait_for_selector(".curtain", state="detached", timeout=60_000)
         sand = page.evaluate(
