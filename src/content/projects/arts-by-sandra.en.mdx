@@ -5,6 +5,7 @@ description: "The site of a Brussels artist who teaches, sells her work and rent
 slug: arts-by-sandra
 year: 2026
 stack: [Laravel, Blade, Tailwind CSS, Alpine.js, nginx]
+related: [tablo, memojo]
 site: https://artsbysandra.be/
 summary: A website for an artist who teaches, sells work and rents her studio — three different conversations, funnelled into one form she can actually answer.
 landmark: easel
@@ -16,7 +17,7 @@ mapScale: 0.7
 waypoint: [27, -10.5]
 ---
 
-## The problem
+## Three businesses, the same three questions
 
 Sandra teaches drawing and printmaking, sells her own work, and rents out her
 studio. Three different businesses, and the same sentence about all of them:
@@ -29,7 +30,7 @@ website in the abstract. She wanted the schedule and the price of a Tuesday clas
 to be readable without her typing them again, and she wanted to stop losing
 enquiries in a DM folder.
 
-## What I chose
+## Laravel, three languages and one contact form
 
 Laravel, with server-rendered Blade templates, Tailwind, and Alpine for the small
 amount of interactivity a brochure site honestly needs. Locale is a route prefix
@@ -43,7 +44,7 @@ studio rate and an artwork all end in the same place, with the subject already
 decided, so Sandra opens one inbox and knows what she is reading before she reads
 it.
 
-## What I rejected
+## Why not Squarespace, a static site or a shop
 
 **Squarespace and Wix.** They would have produced a perfectly good brochure site
 faster than I did, and I would recommend one to a lot of people. Two things ruled
@@ -72,7 +73,7 @@ about this piece_ link; the studio page names the day and half-day rates and sen
 you to the same form. If either turns out to be the bottleneck, the funnel already
 tells us which one.
 
-## What it cost
+## What it cost: waiting for the content
 
 The site is deployed and most of it still says _content to complete_. The classes,
 the artworks and the studio rates on it are seeded demonstration data. That
@@ -96,7 +97,7 @@ to the thing it was about. It is a small migration, deliberately deferred, and I
 would rather write it when there is a real question behind it than guess at the
 shape now.
 
-## The outcome
+## Six pages live, in three languages
 
 Live at artsbysandra.be: six pages across three locales, eighteen routes, server
 rendered, no client-side framework, and a single form standing in for the shop and

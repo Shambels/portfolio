@@ -6,7 +6,7 @@ slug: sqrubs
 summary: Un plateau d'analyse de Scrabble multiplateforme qui lit une position sur une capture d'écran ou une photo, trouve tous les coups légaux et les classe — fait pour vous montrer ce que vous avez raté, pas pour jouer votre tour à votre place.
 ---
 
-## Le problème
+## Le coup de Scrabble que vous n'avez pas vu
 
 Le coup que vous avez joué n'est pas le coup qui était là.
 
@@ -26,7 +26,7 @@ la partie qui est finie. Un solveur que l'on consulte en plein tour contre
 quelqu'un assis en face est un autre produit avec le même code dedans, et je ne
 voulais pas construire celui-là.
 
-## Ce que j'ai choisi
+## Flutter, un trie et l'algorithme d'Appel et Jacobson
 
 Flutter, pour viser Android, iOS, macOS, Windows et le web depuis une seule base
 de code, avec Riverpod qui tient l'état du plateau, du chevalet, du dictionnaire
@@ -44,7 +44,7 @@ chose à la verticale. Le score n'applique les multiplicateurs qu'aux tuiles
 nouvellement posées, ajoute chaque mot croisé créé par le placement, et ajoute
 cinquante si le chevalet se vide.
 
-## Ce que j'ai écarté
+## Écarté : les permutations, un hash set, un GADDAG
 
 **Les permutations du chevalet.** Le premier solveur évident : générer chaque
 arrangement d'au plus sept tuiles, l'essayer à chaque position, garder ce que le
@@ -73,7 +73,7 @@ seconde que cinq fois l'empreinte sur chaque téléphone où tourne l'applicatio
 isolate. Une résolution qui saccade l'interface se lit comme une application
 cassée plutôt que comme une application occupée.
 
-## Ce que ça a coûté
+## Ce que ça a coûté : lire le plateau sur une photo
 
 Entrer une position était la partie lente, et la résolution est instantanée. Un
 plateau de milieu de partie, c'est une trentaine de tapes à travers une boîte de
@@ -134,7 +134,7 @@ phase un.
 Les jokers coûtent plus cher que tout ce qui a leur taille : chacun multiplie la
 recherche par vingt-six et ne rapporte rien.
 
-## Le résultat
+## Cinq plateformes, deux langues, pas encore publié
 
 Ça marche, sur les dix phases du plan, sur cinq plateformes, en deux langues, avec
 des tests derrière chaque phase, et ça lit désormais un plateau sur une photo. Ce

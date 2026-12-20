@@ -6,7 +6,7 @@ slug: sudoku
 summary: Un programme qui détecte une grille sudoku a partir d'une photo — un journal, un livre de jeux, une grille tracée à la main — et la résout dans le navigateur, sans serveur et sans la moindre dépendance.
 ---
 
-## Le problème
+## Le sudoku, un problème de recherche
 
 Un sudoku, c'est une seule règle portant trois casquettes : neuf chiffres, pas de
 répétition sur une ligne, sur une colonne ni dans un carré de trois sur trois.
@@ -23,7 +23,7 @@ page. C'est 2019 et c'est un projet d'apprentissage. Six commits, dont le dernie
 s'appelle « Transfer Lenovo 330s », ce qui est ce qui arrive à un dépôt quand
 l'ordinateur change.
 
-## Ce que j'ai choisi
+## Un backtracking récursif, en quarante lignes
 
 Du retour sur trace récursif sur la première case vide. Trouver un blanc,
 déterminer ce qui peut légalement y aller, essayer chaque candidat à son tour et
@@ -53,7 +53,7 @@ en 2012. En dessous, ce qui revient est *une* grille complète et non *la*
 réponse, et un solveur qui vous en tend discrètement une parmi d'autres est pire
 qu'un solveur qui dit non.
 
-## Ce qu'il ratait
+## Trois bugs dans le solveur de 2019
 
 Trois choses, et aucune n'est subtile dès qu'on la regarde. C'est le code de
 2019, là où les trois sont restées intactes pendant sept ans ; ce qui s'est passé
@@ -99,7 +99,7 @@ masquait `window.alert` pour tout le programme. Rien là-dedans n'appelait
 `alert()`, donc ça n'a jamais mordu — c'était simplement là pour rappeler qu'en
 2019 je ne savais pas ce que faisait un `var` à la portée du fichier.
 
-## Ce que ça a coûté
+## Ce que ça a coûté de l'écrire deux fois
 
 Le plateau, ce sont quatre-vingt-un éléments `<input>` tapés à la main, chacun
 avec sa propre classe numérotée, et la grille de solution quatre-vingt-un `<div>`
@@ -119,7 +119,7 @@ Et le README faisait une ligne : `# sudoku`. Chaque phrase ci-dessus a dû être
 relue dans le code source pour écrire cette page, ce qui est une dépense faite
 sept ans après l'économie.
 
-## Y revenir
+## Y revenir, sept ans plus tard
 
 Dix-huit commits en deux jours, contre six en 2019, et le premier d'entre eux
 raye les deux tiers de la liste de cette page.
@@ -264,7 +264,7 @@ la main — quelqu'un qui montre la grille est un meilleur indice que n'importe
 quelle heuristique, donc ces lectures-là passent outre les contrôles. Un refus n'est pas quatre-vingt-une erreurs : il
 est compté dans sa propre colonne et non moyenné dans la justesse.
 
-## Le résultat
+## Vingt-six photos, neuf cases fausses
 
 Sur vingt-six photos étiquetées — vingt et une générées, cinq réelles — il lit
 neuf cases fausses, rend exactement justes dix-neuf des vingt-cinq grilles

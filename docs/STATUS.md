@@ -9392,3 +9392,7 @@ for what a search opens. What it does not look at, one commit each:
       English and a web developer in French and Dutch. Still one screen on a
       laptop, the gaps paying for the lines; on a phone 360 wide it scrolls by a
       few lines more than it did.
+- [x] **Headings that say something, and somewhere to go next.** Five case studies
+      had the same five ("The problem", "What I chose"), which is a template
+      showing. Same sections, same number of them, because the stages play one act
+      a heading. And each ends on two others (`related`, English frontmatter).

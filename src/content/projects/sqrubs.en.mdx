@@ -5,6 +5,7 @@ description: "Reads a Scrabble board off a photo or a screenshot, finds every le
 slug: sqrubs
 year: 2026
 stack: [Flutter, Dart, Riverpod, Isolates, ML Kit, flutter_localizations]
+related: [sudoku, pianow]
 app: { category: GameApplication, os: "Android, iOS, macOS, Windows, web" }
 summary: A cross-platform Scrabble analysis board that reads a position off a screenshot or a photo, finds every legal move on it and ranks them — built to show you what you missed, not to play your turn for you.
 landmark: board
@@ -16,7 +17,7 @@ mapScale: 0.7
 waypoint: [-3, 38.5]
 ---
 
-## The problem
+## The Scrabble move you did not see
 
 The move you played is not the move that was there.
 
@@ -34,7 +35,7 @@ the way a chess engine is for the game that is over. A solver you consult mid-tu
 someone sitting opposite you is a different product with the same code in it, and
 I did not want to build that one.
 
-## What I chose
+## Flutter, a trie and Appel and Jacobson's algorithm
 
 Flutter, targeting Android, iOS, macOS, Windows and web from one codebase, with
 Riverpod holding board, rack, dictionary and solver state — chosen because its
@@ -51,7 +52,7 @@ continue. Then the same thing again vertically. Scoring applies multipliers only
 to newly placed tiles, adds every cross-word the placement creates, and adds fifty
 if the rack empties.
 
-## What I rejected
+## Rejected: permutations, a hash set, a GADDAG
 
 **Permutations of the rack.** The obvious first solver: generate every
 arrangement of up to seven tiles, try it at every position, keep what the
@@ -77,7 +78,7 @@ phone the app runs on.
 **Solving on the main thread.** The move generation runs in an isolate. A solve
 that janks the UI reads as a broken app rather than a busy one.
 
-## What it cost
+## What it cost: reading the board from a photo
 
 Entering a position was the slow part, and the solve is instant. A mid-game board
 is thirty-odd taps through a per-cell dialog before you get an answer, which is
@@ -132,7 +133,7 @@ you find out in phase ten that you should have known in phase one.
 Blank tiles cost more than anything else of their size: each one multiplies the
 search by twenty-six and scores as nothing.
 
-## The outcome
+## Five platforms, two languages, not shipped yet
 
 It works, on the plan's ten phases, on five platforms, in two languages, with
 tests behind each phase, and it reads a board off a photograph now. It is not

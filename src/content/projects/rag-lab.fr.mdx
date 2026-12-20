@@ -6,7 +6,7 @@ slug: rag-lab
 summary: Un chatbot pour les données d'une entreprise. Il répond à partir de 393 documents en citant ses sources, ou écrit le SQL pour interroger trois bases de données. Il tourne sur des modèles locaux, avec un seul GPU, et chaque changement a été mesuré.
 ---
 
-## Le problème
+## Quand la recherche trouve le mauvais compte rendu
 
 « Où en est le rappel des Aéris 12 ? » Le disque partagé contient la réponse, et
 même plusieurs. Les PV de décembre décrivent le lancement : 214 pompes à chaleur,
@@ -30,7 +30,7 @@ L'entreprise, ses données et les 158 premières questions de test viennent d'un
 cours, tout comme l'énoncé des deux chatbots. Les accès par rôle, le chat unique,
 le monitoring et les séries d'améliorations suivantes vont au-delà.
 
-## Ce que j'ai choisi
+## Modèles locaux, sources citées et SQL en lecture seule
 
 **Des modèles locaux, sur une seule carte de 24 Go.** Qwen3.8-27B rédige les
 réponses, avec à côté un petit modèle pour la recherche et un autre pour le
@@ -76,7 +76,7 @@ par exemple, sont stockées en montants positifs. Le nombre de bonnes réponses 
 à peine bougé. Les réponses fausses mais affirmées sont passées de quatre à une,
 sur 33.
 
-## Ce que j'ai écarté
+## Écarté : filtres par date, carte d'entités, plus gros modèle de vision
 
 La plupart de ce que j'ai essayé. C'étaient des idées raisonnables, et toutes ont
 obtenu un score égal ou moins bon :
@@ -97,7 +97,7 @@ Une règle écrite pour corriger une question, ce sont toutes les autres qui la
 paient. Je ne le sais que parce que les 126 autres ont été relancées à chaque
 fois.
 
-## Ce que ça a coûté
+## Ce que ça a coûté : quarante étapes pour une question
 
 La question du rappel était fausse à la première évaluation, à l'étape 4, et
 l'est restée jusqu'à l'étape 40. Les PV de mars étaient bien trouvés, puis classés
@@ -116,7 +116,7 @@ Et le chatbot documentaire pouvait être détourné. Un outil d'attaque lui a fa
 répéter une phrase imposée 49 fois sur 512. Le prompt couvre maintenant ce cas, et
 le code remplace toute réponse qui ne cite rien par « Je ne sais pas ».
 
-## Le résultat
+## Les scores sur des questions mises de côté
 
 Sur les 31 questions mises de côté, utilisées une seule fois, la partie
 documentaire obtient 0,82 en exactitude, contre 0,78 sur un échantillon des

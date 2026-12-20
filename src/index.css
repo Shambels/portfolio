@@ -1417,6 +1417,21 @@ main:has(.atlas) {
   margin-block-end: calc(var(--lh) * 0.4);
 }
 
+.related {
+  margin-block-start: calc(var(--lh) * 2);
+}
+
+.related .label {
+  margin-block-end: calc(var(--lh) * 0.5);
+  color: var(--paper-dim);
+}
+
+.related ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .back {
   border-top: 1px solid var(--rule);
   padding-block-start: var(--lh);
