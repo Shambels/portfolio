@@ -8761,9 +8761,8 @@ who came to hire or read, so it moved one door in and kept everything it had.
       the front page loads all six titles, no console errors.
 - [x] Screenshotted at 1440 × 900, 1280 × 760 (FR) and iPhone 13 (NL), with
       and without JS.
-- [ ] **Seb's**: the tagline is drafted, not his — "Offline-first apps and
-      on-device tools, built to keep working without a server." — and its FR
-      and NL, with `exploreWorld`, join the unreviewed strings. Whether the
+- [ ] **Seb's**: the line under the name is his choice since December (`bio`);
+      its FR and NL, with `exploreWorld`, join the unreviewed strings. Whether the
       front page should be dark like every other page (as built) or light like
       the mockup it was chosen from: a palette swap, not a layout change.
 
@@ -9387,11 +9386,11 @@ for what a search opens. What it does not look at, one commit each:
 - [x] **Structured data** (`JsonLd.tsx`): the person and the site on the front
       page, the trail and the project on a case study, as an application where it
       is one (`app`, in the English frontmatter).
-- [x] **The front page says where he is and what he works with**, in one more
-      sentence, and one trade in three languages: it was a software developer in
-      English and a web developer in French and Dutch. Still one screen on a
-      laptop, the gaps paying for the lines; on a phone 360 wide it scrolls by a
-      few lines more than it did.
+- [x] **The front page says where he is and what he does**, in one sentence Seb
+      picked: from the first sketch to the app store. No list of languages, which
+      is longer than a line, and no offline-first. And one trade in three
+      languages: it was a software developer in English and a web developer in
+      French and Dutch.
 - [x] **Headings that say something, and somewhere to go next.** Five case studies
       had the same five ("The problem", "What I chose"), which is a template
       showing. Same sections, same number of them, because the stages play one act

@@ -36,7 +36,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 const FLIGHT = 780
 
 /**
- * The front page: a name, two sentences, four links and the work by title, on a
+ * The front page: a name, one sentence, four links and the work by title, on a
  * beach made of characters. The sea comes in and breaks (`Sea.tsx`), and round
  * it stand the palms, the clouds and somebody in a lounger (`Grove.tsx`).
  *
@@ -110,7 +110,7 @@ export default function Home({ loaderData: { work, still } }: Route.ComponentPro
         <h1>{t.name}</h1>
         <p className="tagline">
           <span className="role">{t.role}</span>
-          {t.bio} {t.tagline}
+          {t.bio}
         </p>
 
         <ul className="reach">
