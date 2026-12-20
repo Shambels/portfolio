@@ -9456,3 +9456,7 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
       small was looked for and not found.
 - [x] **A far landmark has no outline** on a phone (`FAR` in `Ink.tsx`): past 60
       units, looked at twice a second. A quarter of the spawn's draw calls.
+- [x] **A phone's sea is fine only round the craft** (`phoneSea` in
+      `Scenery.tsx`): a quarter of the triangles, and the same water under the
+      hull. It was proposed as a mesh half as fine everywhere, which would have
+      put three vertices on a crest and the boat beside its own wave.

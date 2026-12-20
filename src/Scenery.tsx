@@ -6,7 +6,7 @@ import {
   uniform, vec2, vec3,
 } from 'three/tsl'
 import { fractal } from './noise'
-import { octaves, off } from './device'
+import { PHONE, octaves, off } from './device'
 import { LAGOONS, SHOAL, SHOALS, SPLASH, shoal } from './world'
 import type { Sea } from './WorldGate'
 
@@ -621,7 +621,12 @@ export function Scenery({ sea }: {
   // and the alternative is one frame of the sea the visitor just left.
   SEA.roll = uRoll.value = k.current
 
-  useFrame((_, delta) => {
+  const sheet = useRef<THREE.Mesh>(null)
+  useFrame(({ camera }, delta) => {
+    if (PHONE && sheet.current) {
+      uMesh.value.set(Math.round(camera.position.x / STRIDE) * STRIDE, Math.round(camera.position.z / STRIDE) * STRIDE)
+      sheet.current.position.set(uMesh.value.x, 0, uMesh.value.y)
+    }
     // `Ship` writes the splash and moves its clock on; this is the frame's one
     // read of it, three numbers into two uniforms.
     uSplash.value.set(SPLASH.x, SPLASH.z, SPLASH.force)
@@ -662,7 +667,7 @@ export function Scenery({ sea }: {
         <sphereGeometry args={[520, 32, 24]} />
       </mesh>
 
-      <mesh geometry={surface} material={water} renderOrder={1} visible={!off('water')} />
+      <mesh ref={sheet} geometry={surface} material={water} renderOrder={1} visible={!off('water')} />
     </>
   )
 }
@@ -722,6 +727,31 @@ function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far 
 const SEGMENTS = 240
 const EXTENT = 900
 
+/**
+ * A phone's: the same 3.75 round the craft, 7.5 past a hundred units and 15
+ * past two hundred, which is a quarter of the triangles. It goes with the
+ * craft, or the fine part would be left behind, and it goes `STRIDE` at a time:
+ * every spacing divides that, so a vertex always comes down where one was and
+ * the waves do not crawl over the mesh. What does change, the two borders where
+ * one spacing becomes the next, is a hundred units off.
+ */
+const STRIDE = 30
+function phoneSea(): THREE.BufferGeometry {
+  const half: number[] = []
+  for (let x = 0; x < EXTENT / 2; x += x < 105 ? 3.75 : x < 210 ? 7.5 : 15) half.push(x)
+  half.push(EXTENT / 2)
+  const line = [...half.slice(1).reverse().map((x) => -x), ...half]
+  const n = line.length
+  const g = new THREE.PlaneGeometry(EXTENT, EXTENT, n - 1, n - 1)
+  g.rotateX(-Math.PI / 2)
+  const p = g.attributes.position as THREE.BufferAttribute
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, line[i % n]!, 0, line[Math.floor(i / n)]!)
+  g.computeBoundingSphere()
+  return g
+}
+/** Where the sea's mesh is: the middle of it, which only a phone's moves. */
+const uMesh = uniform(new THREE.Vector2())
+
 /** Where each kind of foam starts and where it is whole: whitecaps by how much
  *  of a crest it is, surf by how shallow, give or take its beat, and the lane's
  *  lips by how far up the lip. */
@@ -735,12 +765,12 @@ function useMaterials() {
     const dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false })
     dome.colorNode = sky(normalize(positionLocal))
 
-    const surface = new THREE.PlaneGeometry(EXTENT, EXTENT, SEGMENTS, SEGMENTS)
-    surface.rotateX(-Math.PI / 2)
+    const plane = () => new THREE.PlaneGeometry(EXTENT, EXTENT, SEGMENTS, SEGMENTS).rotateX(-Math.PI / 2)
+    const surface = PHONE ? phoneSea() : plane()
 
     const water = new THREE.MeshBasicNodeMaterial()
     // The one displacement in this world.
-    water.positionNode = positionLocal.add(vec3(0, rollerNode(positionLocal.xz).h, 0))
+    water.positionNode = positionLocal.add(vec3(0, rollerNode(PHONE ? positionLocal.xz.add(uMesh) : positionLocal.xz).h, 0))
 
     const view = normalize(positionWorld.sub(cameraPosition))
     const { n, crest, lip } = waves(positionWorld.xz)
