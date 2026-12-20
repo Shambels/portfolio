@@ -592,6 +592,8 @@ src/straight.ts         a phone's frame, straight to the canvas: the tone mappin
 src/toon.ts             the world's light: cel bands — `toon()`, `band()` — and
                         `CelLightingModel`, which every standard material uses
 src/Ink.tsx             the outlines — every lit mesh under it, inked
+tools/phone_models.py   the rider and the boat for a phone, a fifth of the triangles
+                        each: run after flatten.py
 tools/flatten.py        the repaint — a glb's texture reduced to a dozen flat
                         colours and written back in; run after surfer.py or
                         pirate_ship.py

@@ -9466,3 +9466,7 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
       a half-float multisampled target of its own and copies that across. Every
       material does its own tone mapping there now. And the saucer's dome is
       tinted and not refracting on a phone, which was another copy of the frame.
+- [x] **A phone's rider and boat have a fifth of the triangles**
+      (`tools/phone_models.py`): 18 thousand for 91, and 23 for 117, each drawn
+      twice because of the ink. Same rig, same clips, same textures. 1.10 MB of
+      rider is 0.65 and 1.05 MB of boat is 0.46, before compression.

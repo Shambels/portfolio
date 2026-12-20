@@ -25,9 +25,15 @@ import { glow } from './straight'
 import { THIN_INK } from './toon'
 import type { ShipModel } from './WorldGate'
 import { PHONE, TURN as TURN_AROUND, off } from './device'
-import surferUrl from './models/surfer.glb?url'
+import surferFull from './models/surfer.glb?url'
+import surferPhone from './models/surfer.phone.glb?url'
 import surfboardUrl from './models/surfboard.glb?url'
-import pirateUrl from './models/pirate_ship.glb?url'
+import pirateFull from './models/pirate_ship.glb?url'
+import piratePhone from './models/pirate_ship.phone.glb?url'
+
+/** A phone's two have a fifth of the triangles (`tools/phone_models.py`). */
+export const surferUrl = PHONE ? surferPhone : surferFull
+const pirateUrl = PHONE ? piratePhone : pirateFull
 
 // Saucer silhouette, rotated around Y. [radius, height]
 const PROFILE: [number, number][] = [
