@@ -25,7 +25,7 @@ import { glow } from './straight'
 import { asBytes } from './texture'
 import { THIN_INK } from './toon'
 import type { ShipModel } from './WorldGate'
-import { PHONE, TURN as TURN_AROUND, off } from './device'
+import { PHONE, STAGE, TURN as TURN_AROUND, off } from './device'
 import surferFull from './models/surfer.glb?url'
 import surferPhone from './models/surfer.phone.glb?url'
 import surfboardUrl from './models/surfboard.glb?url'
@@ -35,7 +35,7 @@ import piratePhone from './models/pirate_ship.phone.glb?url'
 
 /** A phone's two have a fifth of the triangles (`tools/phone_models.py`). */
 export const surferUrl = PHONE ? surferPhone : surferFull
-const pirateUrl = PHONE ? piratePhone : pirateFull
+export const pirateUrl = PHONE ? piratePhone : pirateFull
 
 // Saucer silhouette, rotated around Y. [radius, height]
 const PROFILE: [number, number][] = [
@@ -1000,7 +1000,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     if (dash.current) {
       const taken = moveX !== 0 || moveY !== 0 || boost || input.ascend
       if (taken || afoot <= 0) dash.current = false
-      else if (ready.current) {
+      else if (ready.current && STAGE.open) {
         moveX = 0
         moveY = 1
         boost = afoot >= 1
@@ -2433,7 +2433,7 @@ function Surfer({ visible, onRider }: { visible: boolean; onRider: () => void })
             is the board's: when he picks the board up the whole thing goes with
             it, and `useFrame` above hides it for the walk — a leash trailing
             from a carried board to nothing is worse than no leash. */}
-        <group ref={leash}>
+        <group ref={leash} userData={{ soon: true }}>
           <mesh geometry={kit.leashGeo} material={kit.cord} />
           <mesh geometry={kit.cuffGeo} material={kit.cuff} />
         </group>

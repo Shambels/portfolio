@@ -15,7 +15,7 @@ import { Profiler } from './Profiler'
 import { Resolution, ratioNow } from './Resolution'
 import { Ink } from './Ink'
 import { straight } from './straight'
-import { Later, useClose } from './Warm'
+import { Opening, useClose } from './Warm'
 import type { Sea, ShipModel } from './WorldGate'
 
 extend(THREE as never)
@@ -42,7 +42,7 @@ function Away() {
  * holds "which panel is showing" of its own.
  */
 export default function Scene({
-  active, model, sea, slug, debug, sound, onNear, onBackend,
+  active, model, sea, slug, debug, sound, onNear, onBackend, open, onFiles, onOpen,
 }: {
   active: boolean
   /** Which hull the menu is showing. Passed through rather than read from the
@@ -59,21 +59,12 @@ export default function Scene({
   sound: boolean
   onNear: (slug: string | null) => void
   onBackend: (backend: string) => void
+  /** Whether a phone's world is ready yet. A computer's always is. */
+  open: boolean
+  /** A phone's two: every file is in, and the world is ready (`Opening`). */
+  onFiles: () => void
+  onOpen: () => void
 }) {
-  const islands = (
-    <group visible={!off('islands')}>
-      <Islands />
-    </group>
-  )
-  const spray = off('spray') ? null : <Particles />
-  const landmarks = (
-    <group visible={!off('landmarks')}>
-      <Ink>
-        <Landmarks near={slug} />
-      </Ink>
-    </group>
-  )
-
   return (
     <Canvas
       frameloop={active ? 'always' : 'never'}
@@ -132,41 +123,34 @@ export default function Scene({
           palette rather than either end of it — see `.stage` in `index.css`. */}
       <color attach="background" args={['#106e80']} />
       <Scenery sea={sea} />
-      {/* On a phone, the isle he starts on and him, and then the rest (`Later`).
-          On a computer, everything.
-
-          The `visible` groups are `?debug&off=…` (`device.ts`): hidden rather
+      {/* The `visible` groups are `?debug&off=…` (`device.ts`): hidden rather
           than unmounted, so what is timed without them is the drawing and
           not a world with less in it. Always true otherwise. */}
-      {POST && islands}
+      <group visible={!off('islands')}>
+        <Islands />
+      </group>
       {/* The isle carries no project, so nothing here is passed to it and
           nothing is read back: it is ground, trees and a coastline. */}
       {/* `Ink` outlines what is under it in the anime look (`Ink.tsx`), and
           is a plain group otherwise. */}
       <group visible={!off('isle')}>
         <Ink>
-          {POST ? <Isle /> : <Isle isles={HOME} />}
+          {POST ? <Isle /> : <><Isle isles={HOME} /><Away /></>}
         </Ink>
       </group>
       <Ink>
-        <Ship enabled={active} model={model} slug={slug} onNear={onNear} />
+        <Ship enabled={active && (POST || open)} model={model} slug={slug} onNear={onNear} />
       </Ink>
       {/* Reads the ship's position, so it is mounted after it. The one part
           `off` unmounts: nothing reads the spray back, and most of what it
           costs is its compute pass, which hiding would not stop. */}
-      {POST && spray}
-      {POST ? landmarks : (
-        <Later now={!!slug}>
-          {spray}
-          {islands}
-          <group visible={!off('isle')}>
-            <Ink>
-              <Away />
-            </Ink>
-          </group>
-          {landmarks}
-        </Later>
-      )}
+      {off('spray') ? null : <Particles />}
+      <group visible={!off('landmarks')}>
+        <Ink>
+          <Landmarks near={slug} />
+        </Ink>
+      </group>
+      {!POST && <Opening model={model} onFiles={onFiles} onOpen={onOpen} />}
       {/* Reads the ship too, and rides this frame loop rather than one of its own. */}
       <Sound on={sound && active} />
       {/* The chain on a computer, a plain render on a phone (`POST`). */}

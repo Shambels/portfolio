@@ -130,3 +130,7 @@ export const OFF_LIST = [...OFF].filter(Boolean)
  */
 export const POST = !off('post') && (!PHONE || (PROFILE && PARAMS.has('post')))
 
+/** Whether the world is on show. A phone gets it ready first (`Opening` in
+ *  `Warm.tsx`), and until then nothing is drawn and nobody runs. */
+export const STAGE = { open: POST }
+

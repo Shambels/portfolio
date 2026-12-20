@@ -179,7 +179,7 @@ function materials(doors: boolean) {
     smoothstep(PORTAL - 0.35, PORTAL,
       positionWorld.distance(vec3(d.x, d.y + PORTAL * 0.35, d.z)))
   // Only where there is a door: finding the two means building the stair, and a
-  // phone draws the isle without one first (`Later`).
+  // phone draws the far isle without one first (`Away`).
   if (doors) {
     land.opacityNode = hole(stairDoor()).mul(hole(stairPortal()))
     land.alphaTest = 0.5
@@ -366,7 +366,7 @@ function Planting({ plan, m }: { plan: Plan; m: Mats }) {
 }
 
 /** `isles` is which of them, and never changes: a phone makes the one he starts
- *  on first and the other after (`Later`). `bare` is without the stair and the
+ *  on apart from the other (`Away`). `bare` is without the stair and the
  *  fall (`Away` in `Scene`). */
 export function Isle({ isles = ISLES, bare = false }: { isles?: IsleData[]; bare?: boolean }) {
   const m = useMemo(() => materials(!bare && isles.some((i) => i.id === STAIR.isle)), [isles, bare])

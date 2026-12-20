@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
-import { PHONE } from './device'
+import { PHONE, STAGE } from './device'
 import { INK } from './toon'
 
 /** A mesh that can take an outline: lit, opaque, one-sided, not skinned or
@@ -36,7 +36,7 @@ export function Ink({ children }: { children: ReactNode }) {
   const edges = useRef<THREE.Mesh[]>([])
   useFrame(({ camera }) => {
     const now = performance.now()
-    if (now < next.current) return
+    if (STAGE.open && now < next.current) return
     next.current = now + 500
     const found: THREE.Mesh[] = []
     group.current.traverse((o) => { if (inkable(o)) found.push(o) })

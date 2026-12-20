@@ -9,11 +9,26 @@ import surferFull from './models/surfer.glb?url'
 import surferPhone from './models/surfer.phone.glb?url'
 import surfboardUrl from './models/surfboard.glb?url'
 import palmUrl from './models/palm.glb?url'
+import mineUrl from './models/mine.glb?url'
+import easelUrl from './models/easel.glb?url'
+import boardUrl from './models/board.glb?url'
+import memojoUrl from './models/memojo.glb?url'
+import sudokuUrl from './models/sudoku.glb?url'
+import tabloUrl from './models/tablo.glb?url'
+import pianowUrl from './models/pianow.glb?url'
+import ragUrl from './models/rag.glb?url'
+import { Curtain } from './Curtain'
 
 /** Invariant 3 and the bundle budget in one line: the canvas is a chunk that is
  *  fetched the first time a route wants it, and after that it never unmounts. */
 const scene = () => import('./Scene')
 const Scene = lazy(scene)
+
+/** `PHONE` in `device.ts`, which is in the canvas's chunk. */
+const isPhone = () => {
+  const tier = new URLSearchParams(window.location.search).get('tier')
+  return tier ? tier === 'phone' : window.matchMedia('(hover: none) and (pointer: coarse)').matches
+}
 
 /**
  * The three files that are in front of the visitor when the world opens, asked
@@ -21,13 +36,13 @@ const Scene = lazy(scene)
  * code has arrived, started and drawn a frame, which on a phone was two seconds
  * after it could have. Same request, so it is answered by this one.
  *
- * Only URLs: nothing is in this chunk but three strings. The query is `PHONE`'s
- * in `device.ts`, which is in the canvas's chunk.
+ * A phone is shown nothing until the landmarks are in as well (`Opening`), so it
+ * asks for those too, after. Only URLs: nothing is in this chunk but strings.
  */
+const LANDMARK_FILES = [mineUrl, easelUrl, boardUrl, memojoUrl, sudokuUrl, tabloUrl, pianowUrl, ragUrl]
 const fetchFiles = () => {
-  const tier = new URLSearchParams(window.location.search).get('tier')
-  const phone = tier ? tier === 'phone' : window.matchMedia('(hover: none) and (pointer: coarse)').matches
-  for (const href of [phone ? surferPhone : surferFull, surfboardUrl, palmUrl]) {
+  const phone = isPhone()
+  for (const href of [phone ? surferPhone : surferFull, surfboardUrl, palmUrl, ...(phone ? LANDMARK_FILES : [])]) {
     if (document.head.querySelector(`link[href="${href}"]`)) continue
     // By hand: React's own `preload` does nothing until React has started.
     const link = document.createElement('link')
@@ -256,6 +271,11 @@ export function WorldGate({ children }: { children: ReactNode }) {
   // `?debug`'s readout. `Profiler`, inside the canvas, writes `STATS` every
   // frame; this prints it twice a second. Lines rather than one string, so a
   // phone in portrait can still read all of it.
+  // How far a phone has got with making the world, and whether it is made.
+  const [files, setFiles] = useState(false)
+  const [open, setOpen] = useState(false)
+  const onFiles = useCallback(() => setFiles(true), [])
+  const onOpen = useCallback(() => setOpen(true), [])
   const [perf, setPerf] = useState<string[]>([])
   useEffect(() => {
     if (!debug || !mounted) return
@@ -299,8 +319,12 @@ export function WorldGate({ children }: { children: ReactNode }) {
               sound={sound}
               onNear={onNear}
               onBackend={setBackend}
+              open={open}
+              onFiles={onFiles}
+              onOpen={onOpen}
             />
           </Suspense>
+          {isPhone() && <Curtain at={open ? 1 : files ? 0.95 : backend === 'detecting…' ? 0.25 : 0.5} />}
         </div>
       )}
 

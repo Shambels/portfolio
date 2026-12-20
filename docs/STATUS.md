@@ -9561,3 +9561,28 @@ call back later. So resolution and frame rate were no help, and fewer shaders wa
 On the emulated phone the building ends at 7 s where it ended at 13, and the
 pixel ratio no longer drops twice on the way. Open: the iPhone itself, which is
 the one that counts; nothing here can time WebKit.
+
+### The curtain
+
+Seb, off the iPhone: smooth after five to ten seconds now. Those seconds are the
+shaders that are left, and each still stops an iPhone for a moment. So a phone
+does not watch them being built.
+
+- [x] **Nothing is shown until all of it is ready** (`Opening` in `Warm.tsx`,
+      `Curtain.tsx`). He used to come first and the rest after him (`Later`, above:
+      gone). Now every file comes in, one frame of everything is drawn unseen, the
+      GPU says it has finished it, and then the curtain goes up and he runs. At
+      15 seconds it goes up whatever is missing.
+- [x] **And the wait is shorter for it.** Nothing is drawn meanwhile, and the
+      shaders are built in that one frame instead of with a pause between each.
+      The landmarks' files are asked for with the rest (`WorldGate`).
+- [x] **What is waited behind does not stop.** The sky and water the flight ends on,
+      his board on a swell, a line that fills: all `transform` on HTML, which the
+      compositor moves by itself. No words in it, so nothing to translate.
+
+On the emulated phone, straight to the address: he was on the screen at 3.3 to
+4.0 s and it stopped for up to 0.7 s at a time until about 7. Now it opens at 4.9 to
+6.1 s and the longest stop after it is 0.1. A computer is let straight in, as it
+was, and its frame is the same to the pixel.
+
+Open: the iPhone. Seb's eye on the picture, and on whether the wait is too long.

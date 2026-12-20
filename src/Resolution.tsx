@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { RATIO_STEPS, off, pixelRatio } from './device'
+import { RATIO_STEPS, STAGE, off, pixelRatio } from './device'
 
 /**
  * The pixel ratio, following the frame rate.
@@ -61,7 +61,8 @@ export function Resolution() {
     held = pixelRatio(size.width, size.height, st.down)
     if (viewport.dpr !== held) setDpr(held)
 
-    if (st.done || off('adapt')) return
+    // Nothing is drawn behind the curtain, so there is no rate to read.
+    if (st.done || off('adapt') || !STAGE.open) return
     const now = performance.now()
     if (!st.start) st.start = now
     st.frames++

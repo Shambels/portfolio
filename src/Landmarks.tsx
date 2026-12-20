@@ -1879,7 +1879,8 @@ function One({ l, m, cold, opened }: { l: Landmark; m: Mats; cold: Mats; opened:
     <group position={floats ? undefined : l.pos} rotation-y={landmarkYaw(l)}>
       {url ? (
         <Suspense fallback={blockout}>
-          {opened ? detailed(url) : <AfterSpawn>{detailed(url)}</AfterSpawn>}
+          {/* A phone waits for all of them (`Opening`), so none waits for another. */}
+          {opened || PHONE ? detailed(url) : <AfterSpawn>{detailed(url)}</AfterSpawn>}
         </Suspense>
       ) : (
         blockout

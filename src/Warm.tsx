@@ -1,22 +1,17 @@
-import { Children, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
+import { PHONE, STAGE } from './device'
 import { useGLTF } from './gltf'
+import palmUrl from './models/palm.glb?url'
 import { PROP_SETS } from './plateau'
-import { PHONE } from './device'
-import { SHIP, surfboardUrl, surferUrl } from './Ship'
+import { SHIP, pirateUrl, surfboardUrl, surferUrl } from './Ship'
 import { LANDMARKS } from './world'
+import type { ShipModel } from './WorldGate'
 
-/** A layer no camera sees. What is being made ready stands on it. */
-const BACKSTAGE = 1
-/** How long he has the world to himself before the rest starts, ms: the frames
- *  his own shaders take, and a moment for the run to begin. */
-const HEAD_START = 400
-/** And between one part of the rest and the next. */
-const APART = 120
-/** And the longest anything stays out of sight, seconds, ready or not. A model
- *  that never arrives must not keep the other seven with it. */
-const AT_MOST = 12
+/** The longest it stays shut, seconds, ready or not: a file that never arrives
+ *  must not keep the rest with it. */
+const AT_MOST = 15
 
 /** Whether he has been within `within` of a point yet. Once he has, it stays:
  *  what was made for it is made. A computer does not wait, and nor does what a
@@ -30,113 +25,106 @@ export function useClose(x: number, z: number, within: number, now = false): boo
 }
 
 /**
- * Everything that is not in front of the visitor when the world opens, on a
- * phone: it comes after him, and is shown when it is ready.
+ * A phone's curtain: the world is made behind it, whole, and then it goes up.
  *
- * All of it used to be made at once, so he waited behind eight landmarks on the
- * horizon and a second isle behind his back: their meshes, and above all their
- * shaders, because a material is compiled on the frame it is first drawn. And
- * each landmark has a few that only it uses, so the first time one came close
- * the world stopped for half a second, and again for the highlighted set that a
- * near one is drawn with (`Landmarks`). Never on the second visit.
+ * What a world costs is its first seconds. Every shader is built once, and an
+ * iPhone builds each in the middle of a frame whatever it is asked, so whoever
+ * was let in early spent five to ten seconds in a world that stopped and
+ * started. Nothing can be done in those seconds that is worth having, so they
+ * are spent on a picture that does not stop (`Curtain` in `WorldGate`): moved
+ * by the browser's compositor, which neither this thread nor the GPU's holds up.
  *
- * So his isle, the sea and him are drawn first. Then the rest is mounted on a
- * layer nothing draws, and built there: what is in the scene, seen or not, and
- * the highlighted set that is not in it yet (`userData.hot`). `compileAsync`
- * gives the thread back between objects, as it does for `Shutter`. Then it is
- * let onto the stage, all at once, and costs nothing new to draw.
+ * And they are fewer. Nothing is drawn meanwhile, so nothing is waiting on a
+ * frame. Once every file is in, one frame of everything is drawn, with nothing
+ * culled, and that is what builds the shaders: not `compileAsync`, which gives
+ * the thread back between one and the next, to nobody here, and leaves WebKit
+ * the last part of each for when something is first drawn with it. When the GPU
+ * says it has finished that frame, and another, what is left is an ordinary one.
  *
- * `now` is for a link to a landmark: that visitor is standing in front of it.
- *
- * A phone only. A computer draws through `Post`, into targets `compileAsync`
- * does not know about, and what it built would not be what is drawn.
+ * A phone only. A computer is fast enough to be let straight in.
  */
-export function Later({ now, children }: { now: boolean; children: ReactNode }) {
-  // How many of them are mounted: one at a time, so that no frame makes them all.
-  const parts = Children.toArray(children)
-  const all = parts.length
-  const [on, setOn] = useState(now ? all : 0)
+export function Opening({ model, onFiles, onOpen }: { model: ShipModel; onFiles: () => void; onOpen: () => void }) {
   const gl = useThree((s) => s.gl) as unknown as THREE.Renderer
   const scene = useThree((s) => s.scene)
-  const group = useRef<THREE.Group>(null)
-  const shown = useRef(now)
-  const built = useRef(false)
+  const camera = useThree((s) => s.camera)
+  const [arrived, setArrived] = useState(false)
+  const started = useRef(false)
   const waited = useRef(0)
 
-  const show = () => {
-    if (shown.current) return
-    shown.current = true
-    group.current?.traverse((o) => o.layers.set(0))
-  }
-
-  useEffect(() => {
-    if (!now) return
-    setOn(all)
-    show()
-  }, [now, all])
-
-  useEffect(() => {
-    if (!on || on >= all) return
-    const id = setTimeout(() => setOn((n) => n + 1), APART)
-    return () => clearTimeout(id)
-  }, [on, all])
-
-  useFrame(({ camera }, dt) => {
-    if (!on || !group.current) return
-    if (!shown.current) {
-      // Every frame, because models and outlines are still arriving.
-      group.current.traverse((o) => o.layers.set(BACKSTAGE))
-      if ((waited.current += dt) > AT_MOST) show()
-    }
-    if (built.current || on < all || PROP_SETS.size < LANDMARKS.length) return
-    built.current = true
-
-    const seeing = camera.clone() as THREE.PerspectiveCamera
-    seeing.layers.enable(BACKSTAGE)
-    const culled: THREE.Object3D[] = []
-    const ahead = new THREE.Group()
-    const seen = new Set<string>()
-    scene.traverse((o) => {
-      if (o.frustumCulled) { o.frustumCulled = false; culled.push(o) }
-      const mesh = o as THREE.Mesh
-      const hot = mesh.isMesh && (mesh.material as THREE.Material).userData?.hot as THREE.Material | undefined
-      if (!hot) return
-      // One of each shader: the material, and which attributes it is given.
-      const key = hot.uuid + Object.keys(mesh.geometry.attributes).join()
-      if (seen.has(key)) return
-      seen.add(key)
-      const twin = new THREE.Mesh(mesh.geometry, hot)
-      twin.frustumCulled = false
-      ahead.add(twin)
-    })
-    // What is compiled is gathered before the first `await`, so culling is back
-    // on before anything draws. One that fails is built when it is first drawn,
-    // as all of them were.
-    const first = gl.compileAsync(scene, seeing)
-    for (const o of culled) o.frustumCulled = true
-    first.catch(() => {}).then(() => {
-      show()
-      return gl.compileAsync(ahead, seeing, scene)
-    }).catch(() => {})
+  const open = () => {
+    if (STAGE.open) return
+    STAGE.open = true
+    onOpen()
     // And the page a landmark opens, which the first one of the visit had to
     // fetch and start up on the frame it was reached.
     import('./routes/case-study').catch(() => {})
+  }
+
+  useFrame((_, dt) => {
+    if (STAGE.open) return
+    if ((waited.current += dt) > AT_MOST) return open()
+    if (started.current || !arrived || PROP_SETS.size < LANDMARKS.length) return
+    started.current = true
+    onFiles()
+
+    // WebGPU's, which WebGL2 has nothing like: there the frames are the wait.
+    const queue = (gl as unknown as { backend: { device?: GPUDevice } }).backend.device?.queue
+    const frame = () => new Promise((r) => requestAnimationFrame(r))
+
+    void (async () => {
+      // Two frames, for what was mounted on this one to be inked (`Ink`).
+      await frame()
+      await frame()
+
+      // Each landmark's highlighted self is the same shader, but three works
+      // that out, and it takes a moment that would be the one he arrives in.
+      // And what is hidden only until he rides (`soon`) or is nearer (`Ink`)
+      // would be others.
+      const ahead = new THREE.Group()
+      const culled: THREE.Object3D[] = []
+      const hidden: THREE.Object3D[] = []
+      const seen = new Set<string>()
+      scene.traverse((o) => {
+        if (o.frustumCulled) { o.frustumCulled = false; culled.push(o) }
+        if ((o.userData.soon || o.userData.ink) && !o.visible) { o.visible = true; hidden.push(o) }
+        const mesh = o as THREE.Mesh
+        const hot = mesh.isMesh && (mesh.material as THREE.Material).userData?.hot as THREE.Material | undefined
+        if (!hot) return
+        const key = hot.uuid + Object.keys(mesh.geometry.attributes).join()
+        if (seen.has(key)) return
+        seen.add(key)
+        const twin = new THREE.Mesh(mesh.geometry, hot)
+        twin.frustumCulled = false
+        ahead.add(twin)
+      })
+      scene.add(ahead)
+      try {
+        gl.render(scene, camera)
+      } finally {
+        scene.remove(ahead)
+        for (const o of culled) o.frustumCulled = true
+        for (const o of hidden) o.visible = false
+      }
+      await queue?.onSubmittedWorkDone()
+      await frame()
+      gl.render(scene, camera)
+      await queue?.onSubmittedWorkDone()
+      // What failed is built when it is next drawn, as all of it was.
+    })().catch(() => {}).then(open)
   })
 
-  if (!on) return <Suspense fallback={null}><Arrived then={() => setOn((n) => n || 1)} /></Suspense>
-  return <group ref={group}>{parts.slice(0, on)}</group>
+  return arrived ? null : <Suspense fallback={null}><Arrived model={model} then={() => setArrived(true)} /></Suspense>
 }
 
-/** Suspends until he and his board are in, the same cached files his own
- *  component reads, and then says so. */
-function Arrived({ then }: { then: () => void }) {
+/** Suspends until the craft and the palms are in, the same cached files their
+ *  own components read, and then says so. He and his board are asked for
+ *  whichever it is, so they are waited for too. */
+function Arrived({ model, then }: { model: ShipModel; then: () => void }) {
   useGLTF(surferUrl)
   useGLTF(surfboardUrl)
-  useEffect(() => {
-    const id = setTimeout(then, HEAD_START)
-    return () => clearTimeout(id)
-    // Once: `then` is a new function every render and means the same.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  useGLTF(palmUrl)
+  useGLTF(model === 'boat' ? pirateUrl : surferUrl)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(then, [])
   return null
 }

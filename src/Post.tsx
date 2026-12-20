@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three/webgpu'
 import { useFrame, useThree } from '@react-three/fiber'
 import { emissive, mrt, output, pass, renderOutput } from 'three/tsl'
+import { STAGE } from './device'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js'
 
@@ -84,6 +85,7 @@ export function Direct() {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
-  useFrame(() => gl.render(scene, camera), 1)
+  // Nor does a phone, until the world is ready (`Opening`).
+  useFrame(() => { if (STAGE.open) gl.render(scene, camera) }, 1)
   return null
 }

@@ -3459,6 +3459,104 @@ main:has(.atlas) {
   pointer-events: none;
 }
 
+/*
+  What a phone waits behind (`Curtain.tsx`). Only `transform` and `opacity` move
+  here, and only on HTML, so that none of it stops while the world is made.
+*/
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: inherit;
+  transition: opacity 700ms ease-in-out;
+}
+
+.curtain.up {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.making {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 150px;
+  margin-left: -75px;
+  overflow: hidden;
+  padding-top: 14px;
+  color: #04343a;
+  /* A world that is ready in a moment opens without it. */
+  animation: making-in 400ms 250ms ease-out both;
+}
+
+.making svg {
+  display: block;
+  overflow: visible;
+}
+
+.swell {
+  width: 180px;
+  animation: swell 1.5s linear infinite;
+}
+
+.swell path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.riding {
+  position: absolute;
+  top: 4px;
+  left: 53px;
+  animation: riding 1.5s linear infinite;
+}
+
+.riding path {
+  fill: #a8ec2b; /* his */
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.riding .fin {
+  fill: currentColor;
+}
+
+.made {
+  height: 3px;
+  margin-top: 18px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgb(4 52 58 / 0.22);
+}
+
+.made i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: 0 0;
+  transition: transform 1.2s ease-out;
+}
+
+@keyframes making-in {
+  from { opacity: 0; }
+}
+
+/* One wave of it, so the end is the beginning. */
+@keyframes swell {
+  to { transform: translateX(-60px); }
+}
+
+/* Up the face of it and down the back. */
+@keyframes riding {
+  0%, 100% { transform: translateY(0) rotate(-7deg); }
+  25% { transform: translateY(-3px) rotate(0deg); }
+  50% { transform: translateY(0) rotate(7deg); }
+  75% { transform: translateY(3px) rotate(0deg); }
+}
+
 canvas {
   display: block;
 }
