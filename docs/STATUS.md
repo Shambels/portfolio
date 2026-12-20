@@ -9402,3 +9402,4 @@ for what a search opens. What it does not look at, one commit each:
 - [x] **The apps' policy and support pages have a canonical**, and whole URLs for
       their other languages. `/pianow/…`, the stores' address, is a copy of
       `/en/pianow/…` and now says so.
+- [x] **The 404 names no canonical and no other languages.**
