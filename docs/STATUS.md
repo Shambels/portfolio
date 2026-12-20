@@ -9301,3 +9301,8 @@ of them can go on its own.
       and were drawn again anyway. `paint` leaves out waves that cannot reach
       and water already covered, and the man in the lounger is worked out once.
       31% less JavaScript a frame, and the canvases are the same to the pixel.
+- [x] **The sky is drawn last** (`renderOrder` in `Scenery.tsx`), and the sea just
+      before it, so neither is worked out where something stands in front. 8% of
+      the frame at the spawn and 15% facing the isle, on swiftshader; the same
+      picture. A GPU that sorts hidden surfaces itself, as Apple's do, may
+      already have been saving this.

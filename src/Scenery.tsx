@@ -641,12 +641,17 @@ export function Scenery({ sea }: {
       <ambientLight color="#8fa9c9" intensity={2.1} />
 
       {/* `?debug&off=dome` and `off=water`: the two largest surfaces in the
-          frame, hidden to time them. See `device.ts`. */}
-      <mesh material={dome} visible={!off('dome')}>
+          frame, hidden to time them. See `device.ts`.
+
+          And drawn after everything solid, the sky last. Both stand at the
+          origin, so sorted by distance the sky went first, and worked out its
+          clouds for every pixel the sea then covered. Last, only the pixels
+          that are sky run it. */}
+      <mesh material={dome} renderOrder={2} visible={!off('dome')}>
         <sphereGeometry args={[520, 32, 24]} />
       </mesh>
 
-      <mesh geometry={surface} material={water} visible={!off('water')} />
+      <mesh geometry={surface} material={water} renderOrder={1} visible={!off('water')} />
     </>
   )
 }
