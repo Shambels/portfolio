@@ -72,7 +72,7 @@ export default function CaseStudy() {
   const t = STRINGS[locale]
 
   const head = (
-    <Head title={project.pageTitle} description={project.summary} image={project.slug} />
+    <Head title={project.pageTitle} description={project.description} image={project.slug} />
   )
 
   const meta = (
