@@ -36,13 +36,12 @@ const isPhone = () => {
  * code has arrived, started and drawn a frame, which on a phone was two seconds
  * after it could have. Same request, so it is answered by this one.
  *
- * A phone is shown nothing until the landmarks are in as well (`Opening`), so it
- * asks for those too, after. Only URLs: nothing is in this chunk but strings.
+ * Nothing is shown until the landmarks are in as well (`Opening`), so they are
+ * asked for too, after. Only URLs: nothing is in this chunk but strings.
  */
 const LANDMARK_FILES = [mineUrl, easelUrl, boardUrl, memojoUrl, sudokuUrl, tabloUrl, pianowUrl, ragUrl]
 const fetchFiles = () => {
-  const phone = isPhone()
-  for (const href of [phone ? surferPhone : surferFull, surfboardUrl, palmUrl, ...(phone ? LANDMARK_FILES : [])]) {
+  for (const href of [isPhone() ? surferPhone : surferFull, surfboardUrl, palmUrl, ...LANDMARK_FILES]) {
     if (document.head.querySelector(`link[href="${href}"]`)) continue
     // By hand: React's own `preload` does nothing until React has started.
     const link = document.createElement('link')
@@ -271,7 +270,7 @@ export function WorldGate({ children }: { children: ReactNode }) {
   // `?debug`'s readout. `Profiler`, inside the canvas, writes `STATS` every
   // frame; this prints it twice a second. Lines rather than one string, so a
   // phone in portrait can still read all of it.
-  // How far a phone has got with making the world, and whether it is made.
+  // How far it has got with making the world, and whether it is made.
   const [files, setFiles] = useState(false)
   const [open, setOpen] = useState(false)
   const onFiles = useCallback(() => setFiles(true), [])
@@ -324,7 +323,7 @@ export function WorldGate({ children }: { children: ReactNode }) {
               onOpen={onOpen}
             />
           </Suspense>
-          {isPhone() && <Curtain at={open ? 1 : files ? 0.95 : backend === 'detecting…' ? 0.25 : 0.5} />}
+          <Curtain at={open ? 1 : files ? 0.95 : backend === 'detecting…' ? 0.25 : 0.5} />
         </div>
       )}
 

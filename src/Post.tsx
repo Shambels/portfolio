@@ -7,6 +7,15 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js'
 
 /**
+ * A frame the way this device draws one, for whoever needs one off the beat:
+ * `Opening` (`Warm.tsx`) draws the first behind the curtain, and it has to be
+ * into the same targets as all the others or its shaders are nobody's.
+ * `build` is the same without drawing: the shaders made one at a time, where the
+ * browser can do that beside everything else.
+ */
+export const FRAME: { draw: () => void; build?: () => Promise<void> } = { draw: () => {} }
+
+/**
  * Phase 4's post-processing. Two effects, and neither of them is a look.
  *
  * **FXAA**, because rendering through a target is what costs the anti-aliasing
@@ -55,9 +64,16 @@ export function Post() {
 
     // Narrow cast at a library boundary: r3f types `gl` as a WebGLRenderer, and
     // `Scene.tsx` hands it a WebGPURenderer.
-    const p = new THREE.RenderPipeline(gl as unknown as THREE.Renderer)
+    const r = gl as unknown as THREE.Renderer
+    const p = new THREE.RenderPipeline(r)
     p.outputColorTransform = false
     p.outputNode = fxaa(renderOutput(scenePass.getTextureNode('output').add(glow)))
+
+    FRAME.draw = () => p.render()
+    // It holds the renderer's target for as long as it takes, so it is only for
+    // when nothing else is being drawn. Each shader is written as its turn
+    // comes, and is another one if that is not set.
+    FRAME.build = () => scenePass.compileAsync(r)
     return p
   }, [gl, scene, camera])
 
@@ -65,7 +81,8 @@ export function Post() {
 
   // Priority > 0 is what takes the render away from r3f. `frameloop` still
   // decides whether this runs at all, so a route with no world costs nothing.
-  useFrame(() => pipeline.render(), 1)
+  // And nothing is drawn until the world is ready (`Opening`).
+  useFrame(() => { if (STAGE.open) pipeline.render() }, 1)
 
   return null
 }
@@ -85,7 +102,8 @@ export function Direct() {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
-  // Nor does a phone, until the world is ready (`Opening`).
+  useMemo(() => { FRAME.draw = () => gl.render(scene, camera) }, [gl, scene, camera])
+  // Nor is it drawn here until the world is ready (`Opening`).
   useFrame(() => { if (STAGE.open) gl.render(scene, camera) }, 1)
   return null
 }

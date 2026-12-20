@@ -9700,3 +9700,36 @@ were good, and are as they were.
 copy in stills, stepped: from eight sides, on both tiers, at rest, cruising, charging,
 carving both ways, in the tricks and running into the sea. Open, and Seb's: the pump
 and the springs in motion, and the blue.
+
+## The curtain, on a computer too (20 December 2026)
+
+Seb: the first load still stutters, and on a larger screen nothing hides it. A
+computer was let straight in, on the reasoning that it is fast enough. It is fast
+enough to draw the world and not to build it: every shader was made after the
+visitor was looking.
+
+- [x] **Everyone waits behind it** (`Opening`, `Curtain`). Same picture, half as big
+      again on a wide window. Every file, the noise tile, every shader and one whole
+      frame first; then it goes up and he runs. 15 seconds and it goes up regardless.
+- [x] **The frame behind it is the real one** (`FRAME` in `Post.tsx`): through the post
+      chain, whose targets the shaders are written for. Drawn plain they would all have
+      been built for nothing.
+- [x] **On a computer the shaders are built on the side first** (`FRAME.build`,
+      `compileAsync`), or the whole lot lands on Chrome's GPU process at once and the
+      picture that is there so as not to stop stops. A phone keeps the one frame.
+- [x] **All the models are asked for with the code.** The landmarks used to wait for
+      the rider so as not to get in his way (`AfterSpawn`, gone): nobody sees him first now.
+- [x] Memojo's photograph waits for the curtain before it warms up: the two would
+      have set the same renderer for different things.
+
+Built for production and run in software, a 960 x 600 window:
+
+| | Before | After |
+|---|---|---|
+| Shaders built once it is showing, WebGL2 | 54 | 0 |
+| The same, WebGPU | not measured | 0, of 102 |
+| Stops over 0.4 s once it is showing | 3, the longest 1.1 s | none |
+| The world is on show at | 0.6 s, half made | 3.6 s, whole |
+
+Open, and Seb's: how long the wait is on a real computer, which this cannot say, and
+whether it is worth it there when everything is in the cache.

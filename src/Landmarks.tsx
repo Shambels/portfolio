@@ -16,7 +16,7 @@ import {
 import { Shutter, flashLevel } from './Shutter'
 import { FLOATS } from './berg'
 import { Afloat } from './Islands'
-import { SHIP, SHIP_XZ, surferUrl } from './Ship'
+import { SHIP, SHIP_XZ } from './Ship'
 import { PANEL, PIERCE, SLOTS, crop, holes, pierce, table, throughPanel } from './sudoku'
 import { APPLIANCES, EDGES, FIXTURES, GANTRY, LIT, PARTS, RIDING, litAt } from './tablo'
 import { CASE, KEYS, PRESS, PRESSED, WHITE, glowAt } from './pianow'
@@ -32,11 +32,9 @@ import sudokuUrl from './models/sudoku.glb?url'
 import tabloUrl from './models/tablo.glb?url'
 import pianowUrl from './models/pianow.glb?url'
 import ragUrl from './models/rag.glb?url'
-import surfboardUrl from './models/surfboard.glb?url'
 import { glow } from './straight'
 import { PHONE } from './device'
 import { useClose } from './Warm'
-import palmUrl from './models/palm.glb?url'
 
 /**
  * The five landmarks: a mine, an easel, a Scrabble board, a ramp with a camera
@@ -1747,16 +1745,6 @@ function fits(g: THREE.Group | null, l: Landmark, tag: string) {
   )
 }
 
-/** Holds a landmark's file back until the three that are in front of the visitor
- *  are in: him, his board and the palms over him. The same cached files their
- *  own components read, so nothing is asked for twice. */
-function AfterSpawn({ children }: { children: ReactNode }) {
-  useGLTF(surferUrl)
-  useGLTF(surfboardUrl)
-  useGLTF(palmUrl)
-  return children
-}
-
 export function Landmarks({ near }: { near: string | null }) {
   // The one a deep link opened on does not wait. Read once: a landmark that
   // changed its mind would unmount, and take its loose props with it.
@@ -1879,8 +1867,8 @@ function One({ l, m, cold, opened }: { l: Landmark; m: Mats; cold: Mats; opened:
     <group position={floats ? undefined : l.pos} rotation-y={landmarkYaw(l)}>
       {url ? (
         <Suspense fallback={blockout}>
-          {/* A phone waits for all of them (`Opening`), so none waits for another. */}
-          {opened || PHONE ? detailed(url) : <AfterSpawn>{detailed(url)}</AfterSpawn>}
+          {/* The curtain waits for all of them (`Opening`), so none waits for another. */}
+          {detailed(url)}
         </Suspense>
       ) : (
         blockout

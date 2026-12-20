@@ -3,6 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
 import { PHONE, STAGE } from './device'
 import { useGLTF } from './gltf'
+import { FRAME } from './Post'
+import { NOISE } from './noise'
 import palmUrl from './models/palm.glb?url'
 import { PROP_SETS } from './plateau'
 import { SHIP, pirateUrl, surfboardUrl, surferUrl } from './Ship'
@@ -25,28 +27,30 @@ export function useClose(x: number, z: number, within: number, now = false): boo
 }
 
 /**
- * A phone's curtain: the world is made behind it, whole, and then it goes up.
+ * The curtain: the world is made behind it, whole, and then it goes up.
  *
- * What a world costs is its first seconds. Every shader is built once, and an
- * iPhone builds each in the middle of a frame whatever it is asked, so whoever
- * was let in early spent five to ten seconds in a world that stopped and
- * started. Nothing can be done in those seconds that is worth having, so they
- * are spent on a picture that does not stop (`Curtain` in `WorldGate`): moved
- * by the browser's compositor, which neither this thread nor the GPU's holds up.
+ * What a world costs is its first seconds. Every shader is built once, and
+ * whoever was let in before they were spent five to ten seconds in a world that
+ * stopped and started. Nothing can be done in those seconds that is worth
+ * having, so they are spent on a picture that does not stop (`Curtain` in
+ * `WorldGate`): moved by the browser's compositor, which this thread does not
+ * hold up. It was a phone's alone until Seb saw the same stutter on a computer.
  *
- * And they are fewer. Nothing is drawn meanwhile, so nothing is waiting on a
- * frame. Once every file is in, one frame of everything is drawn, with nothing
- * culled, and that is what builds the shaders: not `compileAsync`, which gives
- * the thread back between one and the next, to nobody here, and leaves WebKit
- * the last part of each for when something is first drawn with it. When the GPU
- * says it has finished that frame, and another, what is left is an ordinary one.
+ * Nothing is drawn meanwhile, so nothing is waiting on a frame. Once every file
+ * is in, one frame of everything is drawn, with nothing culled, and that is what
+ * builds the shaders, and puts the models and their textures on the GPU. When
+ * the GPU says it has finished that frame, and another, what is left is an
+ * ordinary one.
  *
- * A phone only. A computer is fast enough to be let straight in.
+ * On a computer they are built first with `compileAsync` (`FRAME.build`), one at
+ * a time and on the side, or Chrome's GPU process has a hundred to do in one go
+ * and the compositor, which is in it, stops with them. A phone goes straight to
+ * the frame: WebKit builds in the middle of whatever else it is doing however it
+ * is asked, and leaves the last part of each for when it is first drawn with.
  */
 export function Opening({ model, onFiles, onOpen }: { model: ShipModel; onFiles: () => void; onOpen: () => void }) {
   const gl = useThree((s) => s.gl) as unknown as THREE.Renderer
   const scene = useThree((s) => s.scene)
-  const camera = useThree((s) => s.camera)
   const [arrived, setArrived] = useState(false)
   const started = useRef(false)
   const waited = useRef(0)
@@ -54,6 +58,9 @@ export function Opening({ model, onFiles, onOpen }: { model: ShipModel; onFiles:
   const open = () => {
     if (STAGE.open) return
     STAGE.open = true
+    // Out of patience with `FRAME.build` still going, which has these held.
+    gl.setRenderTarget(null)
+    gl.setMRT(null)
     onOpen()
     // And the page a landmark opens, which the first one of the visit had to
     // fetch and start up on the frame it was reached.
@@ -63,7 +70,7 @@ export function Opening({ model, onFiles, onOpen }: { model: ShipModel; onFiles:
   useFrame((_, dt) => {
     if (STAGE.open) return
     if ((waited.current += dt) > AT_MOST) return open()
-    if (started.current || !arrived || PROP_SETS.size < LANDMARKS.length) return
+    if (started.current || !arrived || !NOISE.baked || PROP_SETS.size < LANDMARKS.length) return
     started.current = true
     onFiles()
 
@@ -81,12 +88,8 @@ export function Opening({ model, onFiles, onOpen }: { model: ShipModel; onFiles:
       // And what is hidden only until he rides (`soon`) or is nearer (`Ink`)
       // would be others.
       const ahead = new THREE.Group()
-      const culled: THREE.Object3D[] = []
-      const hidden: THREE.Object3D[] = []
       const seen = new Set<string>()
       scene.traverse((o) => {
-        if (o.frustumCulled) { o.frustumCulled = false; culled.push(o) }
-        if ((o.userData.soon || o.userData.ink) && !o.visible) { o.visible = true; hidden.push(o) }
         const mesh = o as THREE.Mesh
         const hot = mesh.isMesh && (mesh.material as THREE.Material).userData?.hot as THREE.Material | undefined
         if (!hot) return
@@ -97,17 +100,32 @@ export function Opening({ model, onFiles, onOpen }: { model: ShipModel; onFiles:
         twin.frustumCulled = false
         ahead.add(twin)
       })
-      scene.add(ahead)
-      try {
-        gl.render(scene, camera)
-      } finally {
-        scene.remove(ahead)
-        for (const o of culled) o.frustumCulled = true
-        for (const o of hidden) o.visible = false
+      // With everything in the scene on show for as long as `f` takes, and no
+      // longer: it is put back before anything else runs.
+      const whole = <T,>(f: () => T): T => {
+        const culled: THREE.Object3D[] = []
+        const hidden: THREE.Object3D[] = []
+        scene.add(ahead)
+        scene.traverse((o) => {
+          if (o.frustumCulled) { o.frustumCulled = false; culled.push(o) }
+          if ((o.userData.soon || o.userData.ink) && !o.visible) { o.visible = true; hidden.push(o) }
+        })
+        try {
+          return f()
+        } finally {
+          scene.remove(ahead)
+          for (const o of culled) o.frustumCulled = true
+          for (const o of hidden) o.visible = false
+        }
       }
+      // Which there are to build is settled before it first waits, so `whole`
+      // is long enough for that too. One that fails is built by the frame.
+      if (!PHONE && FRAME.build) await whole(FRAME.build).catch(() => {})
+      if (STAGE.open) return // it took longer than anyone should wait
+      whole(FRAME.draw)
       await queue?.onSubmittedWorkDone()
       await frame()
-      gl.render(scene, camera)
+      FRAME.draw()
       await queue?.onSubmittedWorkDone()
       // What failed is built when it is next drawn, as all of it was.
     })().catch(() => {}).then(open)

@@ -43,7 +43,12 @@ texture.generateMipmaps = false
 texture.unpackAlignment = 1
 texture.needsUpdate = true
 
+/** Whether the tile is in, for the curtain (`Opening`) to wait on: without it
+ *  the sea is a flat colour, and it arriving is the sea changing. */
+export const NOISE = { baked: off('noise') }
+
 function fill(bytes: Uint8Array) {
+  NOISE.baked = true
   texture.image.data = bytes
   texture.needsUpdate = true
 }

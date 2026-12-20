@@ -59,9 +59,9 @@ export default function Scene({
   sound: boolean
   onNear: (slug: string | null) => void
   onBackend: (backend: string) => void
-  /** Whether a phone's world is ready yet. A computer's always is. */
+  /** Whether the world is ready yet: until it is, nobody steers. */
   open: boolean
-  /** A phone's two: every file is in, and the world is ready (`Opening`). */
+  /** Every file is in, and the world is ready (`Opening`). */
   onFiles: () => void
   onOpen: () => void
 }) {
@@ -139,7 +139,7 @@ export default function Scene({
         </Ink>
       </group>
       <Ink>
-        <Ship enabled={active && (POST || open)} model={model} slug={slug} onNear={onNear} />
+        <Ship enabled={active && open} model={model} slug={slug} onNear={onNear} />
       </Ink>
       {/* Reads the ship's position, so it is mounted after it. The one part
           `off` unmounts: nothing reads the spray back, and most of what it
@@ -150,7 +150,7 @@ export default function Scene({
           <Landmarks near={slug} />
         </Ink>
       </group>
-      {!POST && <Opening model={model} onFiles={onFiles} onOpen={onOpen} />}
+      <Opening model={model} onFiles={onFiles} onOpen={onOpen} />
       {/* Reads the ship too, and rides this frame loop rather than one of its own. */}
       <Sound on={sound && active} />
       {/* The chain on a computer, a plain render on a phone (`POST`). */}

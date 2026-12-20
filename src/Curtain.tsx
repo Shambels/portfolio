@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 const LIFT = 700
 
 /**
- * What a phone looks at while the world is made behind it (`Opening` in
+ * What is on show while the world is made behind it (`Opening` in
  * `Warm.tsx`): the sky and water the flight in ended on, a board riding a swell
  * that goes nowhere, and a line that fills.
  *

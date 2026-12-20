@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three/webgpu'
 import { useFrame, useThree } from '@react-three/fiber'
-import { POST, off } from './device'
+import { POST, STAGE, off } from './device'
 import { asIs, glow, onScreen } from './straight'
 import {
   color, dot, float, floor, frontFacing, hash, length, mix, sRGBTransferEOTF, sRGBTransferOETF, smoothstep, step, texture, uniform, uv,
@@ -301,7 +301,8 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
     const c = cam.current
     if (c) {
       const d = c.getWorldPosition(_at).distanceTo(SHIP.pos)
-      if (warm.current === 'idle' && d < WARM_AT) warmUp(c)
+      // Not behind the curtain: the renderer is set for the world's own shaders.
+      if (warm.current === 'idle' && d < WARM_AT && STAGE.open) warmUp(c)
       else if (warm.current === 'warm' && d > REARM_AT) warm.current = 'idle'
       else if (warm.current === 'warm' && (counted.current += dt) > RECHECK) {
         counted.current = 0
