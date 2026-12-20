@@ -11,8 +11,11 @@ export * from './locales'
 const en = {
   name: 'Sebastien Pinchetti',
   role: 'Software developer',
-  bio: 'Software developer. ',
-  // The front page's one line under the name, and its description.
+  bio: "Based in Brussels, Belgium, I build mobile, desktop and web apps with TypeScript, Flutter and Python.",
+  homeTitle: "Software developer in Brussels",
+  homeDescription: "A software developer in Brussels building mobile, desktop and web apps with TypeScript, Flutter and Python. Offline-first, and on the device.",
+  // The second of the front page's two sentences. `bio` is the first, and the
+  // world's flat page has it too.
   tagline: 'Offline-first apps and on-device tools, built to keep working without a server.',
   // The front page's link into the world.
   exploreWorld: '3D world',
@@ -115,8 +118,10 @@ export type Strings = { -readonly [K in keyof typeof en]: string }
 
 const fr: Strings = {
   name: 'Sebastien Pinchetti',
-  role: 'Développeur web',
-  bio: "Développeur web",
+  role: 'Développeur logiciel',
+  bio: "Basé à Bruxelles, en Belgique, je crée des apps mobiles, de bureau et web avec TypeScript, Flutter et Python.",
+  homeTitle: "Développeur logiciel à Bruxelles",
+  homeDescription: "Développeur logiciel à Bruxelles : applications mobiles, de bureau et web en TypeScript, Flutter et Python. Hors ligne d'abord, et sur l'appareil.",
   tagline: 'Des applications hors ligne et des outils embarqués, conçus pour fonctionner sans serveur.',
   exploreWorld: 'Monde 3D',
 
@@ -177,8 +182,10 @@ const fr: Strings = {
 
 const nl: Strings = {
   name: 'Sebastien Pinchetti',
-  role: 'Web developer',
-  bio: 'Web developer.',
+  role: 'Softwareontwikkelaar',
+  bio: "Vanuit Brussel, België, bouw ik mobiele, desktop- en webapps met TypeScript, Flutter en Python.",
+  homeTitle: "Softwareontwikkelaar in Brussel",
+  homeDescription: "Softwareontwikkelaar in Brussel: mobiele, desktop- en webapps met TypeScript, Flutter en Python. Offline-first, en op het toestel zelf.",
   tagline: 'Offline-first apps en on-device tools, gebouwd om zonder server te blijven werken.',
   exploreWorld: '3D-wereld',
 
