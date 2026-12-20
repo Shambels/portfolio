@@ -5,6 +5,7 @@ description: "Reads a sudoku off a photo, from a newspaper or drawn by hand, and
 slug: sudoku
 year: 2019
 stack: [Python, JavaScript, HTML, CSS, NumPy]
+related: [sqrubs, polarsense]
 app: { category: UtilitiesApplication, os: "Any, in a web browser", free: true }
 demo: /sudoku/
 repo: https://github.com/Shambels/sudoku
@@ -18,7 +19,7 @@ mapScale: 0.7
 waypoint: [-50.5, 70.5]
 ---
 
-## The problem
+## Sudoku as a search problem
 
 A sudoku is one rule wearing three hats: nine digits, no repeat down a row, a
 column or a three-by-three box. That makes it the smallest interesting search
@@ -33,7 +34,7 @@ completely different: once for a terminal, once for a page. This is 2019 and it
 is a learning project. Six commits, the last of them called "Transfer Lenovo
 330s", which is what happens to a repository when the laptop changes.
 
-## What I chose
+## Recursive backtracking, in forty lines
 
 Recursive backtracking on the first empty cell. Find a blank, work out what could
 legally go in it, try each candidate in turn and recurse; when nothing fits, the
@@ -62,7 +63,7 @@ in 2012. Below it, what comes back is *a* completed grid rather than *the*
 answer, and a solver that quietly hands you one of many is worse than one that
 says no.
 
-## What it got wrong
+## Three bugs in the 2019 solver
 
 Three things, and none of them is subtle once you look at it. This is the 2019
 source, which is where all three stood untouched for seven years; what happened
@@ -105,7 +106,7 @@ called `alert`, declared with `var` at the top of the file, which shadowed
 never bit — it just stood as a reminder that in 2019 I did not know what `var` at
 file scope was doing.
 
-## What it cost
+## What writing it twice cost
 
 The board is eighty-one `<input>` elements typed out by hand, each carrying its
 own numbered class, and the solution grid is another eighty-one `<div>`s beside
@@ -124,7 +125,7 @@ And the README was one line long: `# sudoku`. Every sentence above had to be rea
 back out of the source to write this page, which is a cost paid seven years after
 the saving.
 
-## Going back to it
+## Going back to it, seven years later
 
 Eighteen commits in two days, against six in 2019, and the first of them
 crosses off two thirds of this page's own list.
@@ -253,7 +254,7 @@ corners by hand — someone pointing at the grid is better evidence than any
 heuristic, so those reads skip the gates altogether. A refusal is not eighty-one errors, so it is counted in its own column and
 not averaged into the accuracy.
 
-## The outcome
+## Twenty-six photographs, nine wrong cells
 
 Across twenty-six labelled photographs — twenty-one generated, five real — it
 reads nine cells wrong, gets nineteen of the twenty-five it accepts exactly

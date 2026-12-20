@@ -41,6 +41,8 @@ export type Project = {
    *  and the link is the reader's own locale's. */
   privacy?: string
   support?: string
+  /** Slugs of the projects to read next, offered at the end of this one. */
+  related: string[]
   /** For a project somebody can run: what kind of application it is, in
    *  schema.org's words, and what it runs on. `free` where its page says it
    *  costs nothing. Only `src/jsonld.tsx` reads it. */
@@ -170,6 +172,8 @@ function build(slug: string, locale: Locale): Project {
   const file = `${slug}.${SOURCE_LOCALE}.mdx`
   const fm = source.fm
   const stack = fm.stack
+  const related = Array.isArray(fm.related) ? fm.related : []
+  for (const r of related) if (!slugs.includes(String(r))) throw new Error(`${file}: related to '${r}', which is not a project`)
   const [px, pz] = nums(fm.pos, file, 'pos', 2)
   const [wx, wz] = nums(fm.waypoint, file, 'waypoint', 2)
   const [sx, sy, sz] = nums(fm.size, file, 'size', 3)
@@ -185,6 +189,7 @@ function build(slug: string, locale: Locale): Project {
     marketplace: typeof fm.marketplace === 'string' ? fm.marketplace : undefined,
     privacy: typeof fm.privacy === 'string' ? fm.privacy : undefined,
     support: typeof fm.support === 'string' ? fm.support : undefined,
+    related: related.map(String),
     app: fm.app as Project['app'],
     landmark: str(fm.landmark, file, 'landmark'),
     pos: [px, pz],

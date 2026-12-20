@@ -5,6 +5,7 @@ description: "A VS Code extension that completes column names for polars, pandas
 slug: polarsense
 year: 2026
 stack: [TypeScript, VS Code Extension API, tree-sitter, hyparquet, esbuild]
+related: [rag-lab, tablo]
 app: { category: DeveloperApplication, os: "Windows, macOS, Linux" }
 repo: https://github.com/Shambels/polarSense
 marketplace: https://marketplace.visualstudio.com/items?itemName=Pinch.polarsense
@@ -18,7 +19,7 @@ mapScale: 0.88
 waypoint: [-38.1, -16.9]
 ---
 
-## The problem
+## Why an editor cannot complete a column name
 
 Autocomplete stops at the quote mark.
 
@@ -32,7 +33,7 @@ The obvious fix is to run the code. Start a kernel, import polars, execute enoug
 of the script to have a real DataFrame in memory, and ask it. Every existing
 answer to this problem works that way, and I rejected it.
 
-## What I chose
+## Reading the schema from the file, not running the code
 
 The schema is already sitting on disk. A parquet footer records it. So does a CSV
 header row, an Arrow IPC schema flatbuffer, a Delta commit log, an Iceberg
@@ -55,7 +56,7 @@ Paths do not have to be literals — module constants, f-strings, `os.path.join`
 are followed two hops into the workspace, so a loader function in another file
 still resolves.
 
-## What I rejected
+## Rejected: running the code, indexing, guessing
 
 **Running the code.** It is the correct answer for the cases static reading
 cannot reach, and it means an editor extension that executes an unfamiliar
@@ -79,7 +80,7 @@ that did not cover every row says so on each item. And pyarrow is unsupported
 outright: `read_table` means parquet in pyarrow and CSV in pandas, and telling
 them apart needs to know which module the call came from.
 
-## What it cost
+## What it cost: what static reading cannot see
 
 Some reshapes cannot be answered without reading rows. `pivot`, `to_dummies` and
 a `transpose` with no explicit names all take their output columns from the values
@@ -101,7 +102,7 @@ kernel, opt-in and read-only and asking consent the first time. That is the one
 place the no-execution rule is broken. It is broken deliberately, in one feature,
 behind a setting, and said out loud rather than quietly generalised.
 
-## The outcome
+## On the VS Code Marketplace, in 200 kB
 
 Published on the VS Code Marketplace. The install count is not a number worth
 quoting yet, so here are the ones that are honest: seven file formats read, around

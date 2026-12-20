@@ -6,7 +6,7 @@ slug: sudoku
 summary: Een sudoku-oplosser die het rooster van een foto leest — een krant, een puzzelboek, een met de hand getekend rooster — en het in de browser oplost, zonder server en zonder ook maar één dependency.
 ---
 
-## Het probleem
+## Sudoku als zoekprobleem
 
 Een sudoku is één regel met drie petten op: negen cijfers, geen herhaling in een
 rij, in een kolom of in een vierkant van drie bij drie. Dat maakt het het
@@ -22,7 +22,7 @@ iets totaal anders: één keer voor een terminal, één keer voor een pagina. Di
 2019 en het is een leerproject. Zes commits, waarvan de laatste "Transfer Lenovo
 330s" heet, wat is wat er met een repository gebeurt als de laptop verandert.
 
-## Wat ik koos
+## Recursieve backtracking, in veertig regels
 
 Recursieve backtracking op het eerste lege vakje. Zoek een leeg vakje, bepaal wat
 er legaal in kan, probeer elke kandidaat op zijn beurt en recurseer; als er niets
@@ -51,7 +51,7 @@ een uitputtende zoektocht. Daaronder is wat terugkomt *een* ingevuld rooster en
 niet *het* antwoord, en een oplosser die je er stilletjes één van vele aanreikt is
 erger dan een die nee zegt.
 
-## Wat er misging
+## Drie bugs in de oplosser van 2019
 
 Drie dingen, en geen ervan is subtiel zodra je ernaar kijkt. Dit is de broncode
 van 2019, waar alle drie zeven jaar lang onaangeroerd stonden; wat er gebeurde
@@ -95,7 +95,7 @@ die `alert` heette, met `var` bovenaan het bestand gedeclareerd, waardoor ze
 aan, dus het heeft nooit gebeten — het stond er alleen als herinnering dat ik in
 2019 niet wist wat een `var` op bestandsniveau deed.
 
-## Wat het kostte
+## Wat het kostte om het twee keer te schrijven
 
 Het bord bestaat uit eenentachtig met de hand getypte `<input>`-elementen, elk
 met zijn eigen genummerde class, en het oplossingsrooster uit nog eens
@@ -116,7 +116,7 @@ En de README was één regel lang: `# sudoku`. Elke zin hierboven moest uit de
 broncode teruggelezen worden om deze pagina te schrijven, een uitgave gedaan
 zeven jaar na de besparing.
 
-## Teruggaan
+## Teruggaan, zeven jaar later
 
 Achttien commits in twee dagen, tegenover zes in 2019, en de eerste ervan
 streept twee derde van het lijstje van deze pagina weg.
@@ -263,7 +263,7 @@ controles helemaal over. Een weigering is
 geen eenentachtig fouten: ze wordt in haar eigen kolom geteld en niet in de
 juistheid uitgemiddeld.
 
-## Het resultaat
+## Zesentwintig foto's, negen foute vakjes
 
 Over zesentwintig gelabelde foto's — eenentwintig gegenereerd, vijf echt — leest
 hij negen vakjes fout, krijgt hij negentien van de vijfentwintig roosters die

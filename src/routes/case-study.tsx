@@ -158,6 +158,21 @@ export default function CaseStudy() {
           script, and the page has to have its words without. */}
       <Prose />
 
+      {/* Named by what they are and not only by name: the words of a link are
+          what it says about the page it goes to. */}
+      {project.related.length > 0 && (
+        <nav className="related" aria-label={t.related}>
+          <p className="label">{t.related}</p>
+          <ul>
+            {project.related.map((r) => (
+              <li key={r}>
+                <Link to={`/${locale}/work/${r}`}>{getProject(locale, r)?.pageTitle}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
       <p className="back">
         {/* The same way back as the arrow in the corner (`locale.tsx`): to
             this project's card, not the top of the index. */}

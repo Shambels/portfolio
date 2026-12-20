@@ -6,7 +6,7 @@ slug: polarsense
 summary: Extension VS Code. Visualisez les lignes de vos fichiers de données, les statistiques et les graphiques de leurs colonnes + complétion des noms de colonnes, détection des fautes de frappe et statistiques au survol pour polars, pandas et duckdb.
 ---
 
-## Le problème
+## Pourquoi un éditeur ne complète pas un nom de colonne
 
 L'autocomplétion s'arrête au guillemet.
 
@@ -23,7 +23,7 @@ exécuter assez du script pour avoir un vrai DataFrame en mémoire, et
 l'interroger. Toutes les réponses existantes à ce problème fonctionnent ainsi, et
 je l'ai écartée.
 
-## Ce que j'ai choisi
+## Lire le schéma dans le fichier, sans exécuter le code
 
 Le schéma est déjà posé sur le disque. Le pied de page d'un fichier parquet
 l'enregistre. La ligne d'en-tête d'un CSV aussi, comme le flatbuffer de schéma
@@ -49,7 +49,7 @@ d'être littéraux — constantes de module, f-strings, `os.path.join`,
 imports sont suivis sur deux sauts dans le workspace, donc une fonction de
 chargement écrite dans un autre fichier se résout quand même.
 
-## Ce que j'ai écarté
+## Écarté : exécuter le code, indexer, deviner
 
 **Exécuter le code.** C'est la bonne réponse pour les cas que la lecture statique
 n'atteint pas, et cela veut dire une extension d'éditeur qui exécute le script
@@ -76,7 +76,7 @@ fausse. Une lecture qui n'a pas couvert toutes les lignes le dit sur chaque
 chez pyarrow et CSV chez pandas, et les distinguer suppose de savoir de quel
 module vient l'appel.
 
-## Ce que ça a coûté
+## Ce que ça a coûté : ce que la lecture statique ne voit pas
 
 Certains remodelages ne peuvent pas être résolus sans lire des lignes. `pivot`,
 `to_dummies` et un `transpose` sans noms explicites tirent leurs colonnes de
@@ -101,7 +101,7 @@ première fois. C'est le seul endroit où la règle du zéro exécution est enfr
 Elle l'est délibérément, dans une seule fonctionnalité, derrière un réglage, et
 dite à voix haute plutôt que généralisée en silence.
 
-## Le résultat
+## Sur le VS Code Marketplace, en 200 ko
 
 Publié sur le Marketplace VS Code. Le nombre d'installations ne vaut pas encore
 la peine d'être cité, alors voici ceux qui sont honnêtes : sept formats de

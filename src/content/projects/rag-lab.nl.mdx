@@ -6,7 +6,7 @@ slug: rag-lab
 summary: Een chatbot voor bedrijfsgegevens. Hij antwoordt op basis van 393 documenten en vermeldt zijn bronnen, of schrijft de SQL om drie databases te bevragen. Hij draait op lokale modellen, op één GPU, en elke wijziging werd gemeten.
 ---
 
-## Het probleem
+## Wanneer de zoekopdracht het verkeerde verslag vindt
 
 "Hoe staat het met de terugroepactie van de Aéris 12?" Het antwoord staat op de
 gedeelde schijf, en zelfs meer dan één keer. De verslagen van december beschrijven
@@ -31,7 +31,7 @@ Het bedrijf, de gegevens en de eerste 158 testvragen komen uit een cursus, net a
 de opdracht voor de twee chatbots. De toegang per rol, de ene chat, de monitoring
 en de latere verbeterrondes gaan verder dan dat.
 
-## Wat ik koos
+## Lokale modellen, geciteerde bronnen en alleen-lezen SQL
 
 **Lokale modellen op één kaart van 24 GB.** Qwen3.8-27B schrijft de antwoorden, met
 daarnaast een klein model om te zoeken en een ander om te rangschikken. Geen enkele
@@ -77,7 +77,7 @@ bijvoorbeeld als positieve bedragen opgeslagen. Het aantal juiste antwoorden
 veranderde nauwelijks. Foute antwoorden die met zekerheid werden gegeven, daalden
 van vier naar één, op 33.
 
-## Wat ik verwierp
+## Verworpen: datumfilters, een kaart van entiteiten, een groter visiemodel
 
 Het meeste van wat ik probeerde. Het waren redelijke ideeën, en ze scoorden
 allemaal even goed of slechter:
@@ -97,7 +97,7 @@ allemaal even goed of slechter:
 Een regel die één vraag moet oplossen, wordt door alle andere betaald. Dat weet ik
 alleen omdat de andere 126 telkens opnieuw gedraaid werden.
 
-## Wat het kostte
+## Wat het kostte: veertig stappen voor één vraag
 
 De vraag over de terugroepactie was fout bij de eerste evaluatie, in stap 4, en
 bleef fout tot stap 40. De verslagen van maart werden wel gevonden, maar kwamen op
@@ -116,7 +116,7 @@ En de documentenchatbot kon gekaapt worden. Een aanvalstool liet hem 49 keer op 
 een opgelegde zin herhalen. De prompt dekt dat geval nu, en code vervangt elk
 antwoord zonder bron door "Je ne sais pas".
 
-## Het resultaat
+## De scores op apart gehouden vragen
 
 Op de 31 vragen die apart gehouden waren, één keer gebruikt, haalt de
 documentenkant 0,82 voor juistheid, tegenover 0,78 op een steekproef van de

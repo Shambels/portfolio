@@ -6,7 +6,7 @@ slug: polarsense
 summary: VS Code-extensie. Bekijk de rijen van databestanden, kolomstatistieken en grafieken + aanvulling van kolomnamen, controle op typfouten en statistieken bij hover voor polars, pandas en duckdb.
 ---
 
-## Het probleem
+## Waarom een editor geen kolomnaam aanvult
 
 De autoaanvulling stopt bij het aanhalingsteken.
 
@@ -22,7 +22,7 @@ polars importeren, genoeg van het script draaien om een echt DataFrame in het
 geheugen te hebben, en het dat vragen. Elk bestaand antwoord op dit probleem werkt
 zo, en ik heb het verworpen.
 
-## Wat ik koos
+## Het schema uit het bestand lezen, zonder code uit te voeren
 
 Het schema ligt al op schijf. De footer van een parquet-bestand legt het vast. De
 headerrij van een CSV net zo goed, en ook de schema-flatbuffer van Arrow IPC, het
@@ -48,7 +48,7 @@ letterlijke strings te zijn — moduleconstanten, f-strings, `os.path.join`,
 worden twee sprongen ver de workspace in gevolgd, dus een laadfunctie in een ander
 bestand lost alsnog op.
 
-## Wat ik verwierp
+## Verworpen: code uitvoeren, indexeren, gokken
 
 **De code uitvoeren.** Het is het juiste antwoord voor de gevallen die statisch
 lezen niet bereikt, en het betekent een editor-extensie die het script van een
@@ -74,7 +74,7 @@ rij dekte zegt dat op elk item. En pyarrow wordt ronduit niet ondersteund:
 `read_table` betekent parquet in pyarrow en CSV in pandas, en die uit elkaar houden
 vereist weten uit welke module de aanroep kwam.
 
-## Wat het kostte
+## Wat het kostte: wat statisch lezen niet ziet
 
 Sommige reshapes zijn niet te beantwoorden zonder rijen te lezen. `pivot`,
 `to_dummies` en een `transpose` zonder expliciete namen halen hun uitvoerkolommen
@@ -98,7 +98,7 @@ keer om toestemming vragend. Dat is de enige plek waar de regel van niet-uitvoer
 gebroken wordt. Ze wordt bewust gebroken, in één functie, achter een instelling,
 en hardop gezegd in plaats van stilletjes veralgemeend.
 
-## Het resultaat
+## Op de VS Code Marketplace, in 200 kB
 
 Gepubliceerd op de VS Code Marketplace. Het aantal installaties is nog geen getal
 dat het citeren waard is, dus hier zijn de getallen die eerlijk zijn: zeven

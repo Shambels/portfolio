@@ -6,7 +6,7 @@ slug: sqrubs
 summary: Een cross-platform Scrabble-analysebord dat een stelling van een screenshot of foto leest en er elke legale zet op vindt en rangschikt — gebouwd om je te tonen wat je miste, niet om je beurt voor je te spelen.
 ---
 
-## Het probleem
+## De Scrabblezet die je niet zag
 
 De zet die je speelde is niet de zet die er lag.
 
@@ -26,7 +26,7 @@ Een solver die je midden in je beurt raadpleegt tegenover iemand die tegenover j
 zit, is een ander product met dezelfde code erin, en dat product wilde ik niet
 bouwen.
 
-## Wat ik koos
+## Flutter, een trie en het algoritme van Appel en Jacobson
 
 Flutter, gericht op Android, iOS, macOS, Windows en web vanuit één codebase, met
 Riverpod dat de staat van bord, rekje, woordenboek en solver vasthoudt — gekozen
@@ -43,7 +43,7 @@ woord nog verder kan. Daarna hetzelfde verticaal. De score past
 vermenigvuldigers alleen toe op nieuw gelegde stenen, telt elk kruiswoord op dat
 de plaatsing maakt, en telt er vijftig bij als het rekje leegloopt.
 
-## Wat ik verwierp
+## Verworpen: permutaties, een hashset, een GADDAG
 
 **Permutaties van het rekje.** De voor de hand liggende eerste solver: genereer
 elke schikking van hoogstens zeven stenen, probeer die op elke positie, hou over
@@ -71,7 +71,7 @@ voetafdruk op elke telefoon waarop de app draait.
 **Oplossen op de main thread.** De zetgeneratie draait in een isolate. Een solve
 die de UI laat haperen leest als een kapotte app in plaats van een drukke.
 
-## Wat het kostte
+## Wat het kostte: het bord van een foto lezen
 
 Een stelling invoeren was het trage deel, en de solve is ogenblikkelijk. Een bord
 halverwege de partij is dertig-en-nog-wat taps door een dialoog per vakje voor je
@@ -130,7 +130,7 @@ is het soort ding dat je in fase tien ontdekt en in fase één had moeten weten.
 Blanco stenen kosten meer dan wat dan ook van hun formaat: elke blanco
 vermenigvuldigt de zoekruimte met zesentwintig en levert nul punten op.
 
-## Het resultaat
+## Vijf platformen, twee talen, nog niet uitgebracht
 
 Het werkt, op de tien fasen van het plan, op vijf platformen, in twee talen, met
 tests achter elke fase, en het leest nu een bord van een foto. Het is nog niet

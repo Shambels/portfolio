@@ -5,6 +5,7 @@ description: "A chatbot for company data that cites its sources across 393 docum
 slug: rag-lab
 year: 2026
 stack: [Python, Qdrant, PostgreSQL, vLLM, llama.cpp, Docling, LangGraph, MCP, FastAPI, Streamlit]
+related: [polarsense, memojo]
 repo: https://github.com/Shambels/rag_lab
 summary: A chatbot for company data. It answers from 393 documents and cites them, or writes the SQL to query three databases. It runs on local models, on one GPU, and every change to it was measured.
 landmark: rag
@@ -16,7 +17,7 @@ mapScale: 0.45
 waypoint: [93.2, -7.4]
 ---
 
-## The problem
+## When the search finds the wrong minutes
 
 "How is the Aéris 12 recall going?" The shared drive has the answer, several
 times over. The December minutes describe the launch: 214 heat pumps, a faulty
@@ -39,7 +40,7 @@ The company, its data and the first 158 test questions come from a course, and
 so does the brief for the two chatbots. Access by role, the single chat,
 monitoring and the later rounds of improvement go beyond it.
 
-## What I chose
+## Local models, cited sources and read-only SQL
 
 **Local models on one 24 GB card.** Qwen3.8-27B writes the answers, with a small
 model for search and another for ranking beside it. No question and no document
@@ -81,7 +82,7 @@ with the traps that column names hide: credit notes, for instance, are stored as
 positive amounts. The number of right answers barely moved. Confident wrong ones
 fell from four to one, out of 33.
 
-## What I rejected
+## Rejected: date filters, an entity map, a bigger vision model
 
 Most of what I tried. These were all reasonable ideas, and all of them scored the
 same or worse:
@@ -98,7 +99,7 @@ same or worse:
 A rule written to fix one question is paid for by all the others. I only know
 that because the other 126 were run again each time.
 
-## What it cost
+## What it cost: forty steps for one question
 
 The recall question was wrong in the first evaluation, at step 4, and stayed
 wrong until step 40. The March minutes were being found, then ranked ninth,
@@ -115,7 +116,7 @@ And the document chatbot could be hijacked. An attack tool got it to repeat a
 planted sentence 49 times out of 512. The prompt now covers that case, and code
 replaces any answer that cites nothing with "Je ne sais pas".
 
-## The outcome
+## The scores on questions kept aside
 
 On the 31 questions kept aside, run once, the document side scored 0.82 for
 correctness, against 0.78 on a sample of the development questions. That is the
