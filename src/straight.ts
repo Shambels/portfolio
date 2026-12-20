@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { mix, renderGroup, renderOutput, uniform, vec4 } from 'three/tsl'
+import { renderOutput, vec4 } from 'three/tsl'
 import { POST } from './device'
 
 /**
@@ -17,10 +17,14 @@ import { POST } from './device'
  * see-through, and come out a shade different.
  */
 
-/** 1 for the screen. `Shutter` sets 0 for the frame it takes, which has to stay
- *  light: the print is drawn in the world and would be tone mapped twice. A
- *  uniform and not two materials, because three builds one shader for both. */
-export const toScreen = uniform(1).setGroup(renderGroup)
+/** What the screen shows for a colour of light: the curve and the sRGB that
+ *  every material ends in here. */
+export const onScreen = (light: THREE.Node<'vec3'>): THREE.Node<'vec3'> =>
+  (renderOutput(vec4(light, 1), THREE.ACESFilmicToneMapping, THREE.SRGBColorSpace) as unknown as THREE.Node<'vec4'>).rgb
+
+/** For a material whose colours are the screen's already: Memojo's print, which
+ *  is a photograph of one. */
+export const asIs = (mat: THREE.Material): void => { mat.userData.asIs = true }
 
 /**
  * A glow, which is light added to the picture. Added to one that is already tone
@@ -43,7 +47,7 @@ export function straight(r: THREE.Renderer): void {
   r.toneMapping = THREE.NoToneMapping
   r.outputColorSpace = THREE.LinearSRGBColorSpace
   const proto = THREE.NodeMaterial.prototype as unknown as {
-    userData: { glow?: boolean }
+    userData: { glow?: boolean; asIs?: boolean }
     setupOutput: (builder: THREE.NodeBuilder, output: THREE.Node) => THREE.Node
   }
   // And where an instance stands goes to the shader as an attribute, which is
@@ -54,11 +58,10 @@ export function straight(r: THREE.Renderer): void {
   const own = proto.setupOutput
   proto.setupOutput = function (builder, output) {
     const light = own.call(this, builder, output) as THREE.Node<'vec4'>
+    if (this.userData.asIs) return light
     // Opaque on its way through: `renderOutput` takes a colour to have its alpha
     // in it already and divides it out, which turned the spray grey. A glow's
     // is no part of how it is blended any more, so there it does go in.
-    const lit = vec4(this.userData.glow ? light.rgb.mul(light.a) : light.rgb, 1)
-    const screen = renderOutput(lit, THREE.ACESFilmicToneMapping, THREE.SRGBColorSpace) as unknown as THREE.Node<'vec4'>
-    return vec4(mix(lit.rgb, screen.rgb, toScreen), light.a)
+    return vec4(onScreen(this.userData.glow ? light.rgb.mul(light.a) : light.rgb), light.a)
   }
 }

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three/webgpu'
 import { useFrame, useThree } from '@react-three/fiber'
-import { POST } from './device'
-import { glow, toScreen } from './straight'
+import { POST, off } from './device'
+import { asIs, glow, onScreen } from './straight'
 import {
-  color, dot, float, floor, frontFacing, hash, length, mix, smoothstep, step, texture, uniform, uv, vec2, vec3,
+  color, dot, float, floor, frontFacing, hash, length, mix, sRGBTransferEOTF, sRGBTransferOETF, smoothstep, step, texture, uniform, uv,
+  vec2, vec3,
 } from 'three/tsl'
 import { FLASH } from './world'
 import { printAt, type Lens, type Print } from './plateau'
@@ -62,6 +63,31 @@ const PHOTO = 512
  */
 const SIGHTING = 44
 const SIGHTING_FOV = 34
+
+/**
+ * What a photograph is taken into, `size` square.
+ *
+ * Half float, and not the default byte target, for the reason the scene's own
+ * pass is: what is captured is linear radiance *before* tone mapping, because
+ * the card is drawn into the same scene and `Post` tone maps the lot at the
+ * end. Eight bits would clip the sun off the water and band the sky before the
+ * picture ever reached the paper.
+ *
+ * On a phone it is the canvas over again, to the format: the same bytes, the
+ * same samples, already tone mapped (`straight.ts`). A shader is built for the
+ * format it is drawn in, so any other is the whole world's built a second time
+ * on the way to Memojo, and an iPhone stops for every one.
+ */
+function plate(size: number, gl: unknown): THREE.RenderTarget {
+  const t = new THREE.RenderTarget(size, size, {
+    depthBuffer: true, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false,
+    ...(POST ? { type: THREE.HalfFloatType } : { samples: off('msaa') ? 0 : 4, colorSpace: THREE.LinearSRGBColorSpace }),
+  })
+  if (!POST && (gl as { backend: { isWebGPUBackend?: boolean } }).backend.isWebGPUBackend) {
+    t.texture.internalFormat = navigator.gpu.getPreferredCanvasFormat() as THREE.PixelFormatGPU
+  }
+  return t
+}
 
 /** How far down its own axis the burst is drawn, and how bright. Not a light
  *  in the render sense — the light is the `pointLight` below — but the air in
@@ -148,26 +174,9 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
     return { at, aim, look, along, mid: at.clone().addScaledVector(aim, CONE_LEN / 2) }
   }, [lens])
 
-  // Half float, and not the default byte target, for the reason the scene's
-  // own pass is: what is captured here is linear radiance *before* tone
-  // mapping, because the card is drawn into the same scene and `Post` tone
-  // maps the lot at the end. Eight bits would clip the sun off the water and
-  // band the sky before the picture ever reached the paper.
-  const rt = useMemo(() => {
-    const t = new THREE.RenderTarget(PHOTO, PHOTO, { depthBuffer: true, type: THREE.HalfFloatType })
-    t.texture.generateMipmaps = false
-    t.texture.minFilter = THREE.LinearFilter
-    t.texture.magFilter = THREE.LinearFilter
-    return t
-  }, [])
+  const rt = useMemo(() => plate(PHOTO, gl), [gl])
   useEffect(() => () => rt.dispose(), [rt])
-  const lo = useMemo(() => {
-    const t = new THREE.RenderTarget(SIGHTING, SIGHTING, { depthBuffer: true, type: THREE.HalfFloatType })
-    t.texture.generateMipmaps = false
-    t.texture.minFilter = THREE.LinearFilter
-    t.texture.magFilter = THREE.LinearFilter
-    return t
-  }, [])
+  const lo = useMemo(() => plate(SIGHTING, gl), [gl])
   useEffect(() => () => lo.dispose(), [lo])
   /** 1 while the card on show is a sighting. */
   const lofi = useMemo(() => uniform(0), [])
@@ -213,21 +222,27 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
     for (const [k, w] of [[-2.2, 0.15], [-1.1, 0.2], [1.1, 0.2], [2.2, 0.15]] as const) {
       smear = smear.add(texture(lo.texture, at.add(vec2(k * px, k * px * 0.35))).rgb.mul(w))
     }
+    if (!POST) smear = sRGBTransferEOTF(smear) as unknown as typeof smear
     const grey = dot(smear, vec3(0.3, 0.59, 0.11))
     const drained = mix(vec3(grey, grey, grey), smear, 0.35).mul(vec3(0.92, 1.0, 0.86))
     const grain = hash(floor(at.mul(150)).dot(vec2(1, 157))).sub(0.5).mul(0.12)
     const vignette = smoothstep(0.85, 0.35, length(at.sub(0.5)))
-    const sighting = drained.mul(0.85).add(0.06).add(grain).mul(mix(float(0.45), float(1), vignette))
+    const faded = drained.mul(0.85).add(0.06).add(grain).mul(mix(float(0.45), float(1), vignette))
+    // A phone's photograph is of the screen and not of the light, so the fading
+    // is done in light and put back, and the paper is the screen's as well.
+    const sighting = POST ? faded : sRGBTransferOETF(faded.max(0)) as unknown as THREE.Node<'vec3'>
+    const seen = POST ? (c: THREE.Node<'vec3'>) => c : onScreen
     const shot = mix(sharp, sighting, lofi)
     // Undeveloped is not white: it is the flat grey-green of a print that has
     // not come up yet, and the picture arrives out of it rather than over it.
-    const latent = color('#9aa3a0').rgb
+    const latent = seen(color('#9aa3a0').rgb)
     const picture = mix(latent, shot, devAt)
     // The paper itself, and a hair of shadow where it leaves the rollers, so
     // the card reads as coming *out of* something.
-    const stock = color('#eceae3').rgb.mul(smoothstep(0.94, 1.0, cv).mul(0.25).oneMinus())
+    const stock = seen(color('#eceae3').rgb.mul(smoothstep(0.94, 1.0, cv).mul(0.25).oneMinus()))
     const face = mix(stock, picture, inside)
     m.colorNode = frontFacing.select(face, stock)
+    if (!POST) asIs(m)
     return { g, m }
   }, [print, rt, lo, lofi, outAt, devAt])
   useEffect(() => () => { paper.g.dispose(); paper.m.dispose() }, [paper])
@@ -375,11 +390,9 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
       // Narrow cast at a library boundary, as in `Post.tsx`: r3f types `gl` as a
       // WebGLRenderer and `Scene.tsx` hands it a WebGPURenderer.
       const r = gl as unknown as THREE.Renderer
-      toScreen.value = 0
       r.setRenderTarget(ufo ? lo : rt)
       r.render(scene, c)
       r.setRenderTarget(null)
-      toScreen.value = 1
     })
     if (ufo) {
       c.quaternion.copy(pose.look)

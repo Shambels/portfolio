@@ -9553,4 +9553,11 @@ call back later. So resolution and frame rate were no help, and fewer shaders wa
       worn as they arrive. 46 off, the two can hardly be told apart, but for the
       hologram, a pale square until 65. The far isle has its stair and its fall
       from 130. 22 to load the world, seven of them after he is there; and on
-      the way to each landmark between none and twelve, once.
+      the way to each landmark between none and twelve, once.- [x] **Memojo's photograph is taken in the screen's own format** (`plate` in
+      `Shutter.tsx`, a phone). Any other is the whole world's shaders built a second
+      time on the way there: 76, and 12 now. It is tone mapped already, so
+      the print is drawn as it is (`asIs`).
+
+On the emulated phone the building ends at 7 s where it ended at 13, and the
+pixel ratio no longer drops twice on the way. Open: the iPhone itself, which is
+the one that counts; nothing here can time WebKit.
