@@ -29,6 +29,10 @@ const en = {
 
   homeWorkHeading: 'Selected work',
   workTitle: 'Work',
+  // The titles in a search result and a browser tab, which the headings above
+  // are too short for.
+  workPageTitle: 'Apps, tools and websites by Sebastien Pinchetti',
+  worldPageTitle: 'Explore my work in 3D — Sebastien Pinchetti',
   workIntro: "What I've built. For most, what I chose, what I rejected and what it cost; where the code isn't public, what the thing does.",
   workDescription: 'Seven projects: a VS Code extension for working with data schemas, a smart photo library app, an assistant for electricians, a piano-learning app, a website for an artist, a Scrabble game analyser, and an OCR sudoku solver. And many more to come.',
 
@@ -125,6 +129,8 @@ const fr: Strings = {
 
   homeWorkHeading: 'Projets choisis',
   workTitle: 'Projets',
+  workPageTitle: 'Applications, outils et sites de Sebastien Pinchetti',
+  worldPageTitle: 'Mes projets en 3D — Sebastien Pinchetti',
   workIntro: "Ce que j'ai construit. Pour chacun, les choix que j'ai fait et ce que ça a coûté ; quand le code n'est pas public, juste une description.",
   workDescription: "Sept projets : une extension VS Code pour la gestion de schémas de données, une app de galerie photo intelligente, un assistant pour électriciens, une app d'apprentissage du piano, un site pour une artiste, un analyseur de parties de Scrabble et un solveur de sudoku par OCR. Et bien d'autres à venir.",
 
@@ -184,6 +190,8 @@ const nl: Strings = {
 
   homeWorkHeading: 'Geselecteerd werk',
   workTitle: 'Werk',
+  workPageTitle: 'Apps, tools en websites van Sebastien Pinchetti',
+  worldPageTitle: 'Mijn werk in 3D — Sebastien Pinchetti',
   workIntro: 'Wat ik gebouwd heb. Voor de meeste: wat ik koos, wat ik verwierp en wat het kostte; waar de code niet openbaar is, wat het doet.',
   workDescription: 'Zeven projecten: een VS Code-extensie om met dataschema’s te werken, een slimme fotogalerij-app, een assistent voor elektriciens, een app om piano te leren spelen, een website voor een kunstenares, een analysebord voor Scrabblepartijen en een sudoku-oplosser met OCR. En nog veel meer op komst.',
 

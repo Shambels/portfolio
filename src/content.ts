@@ -8,7 +8,7 @@ import { LOCALES, SOURCE_LOCALE, isLocale, type Locale } from './i18n/locales'
  *
  * English carries the structural frontmatter — year, stack, links, and since
  * Phase 3 the landmark's placement in the world — and the translations carry
- * only `title` and `summary` beside their prose, so a URL, a stack entry or a
+ * only their words — `title`, `summary` and the like — beside their prose, so a URL, a stack entry or a
  * coordinate is never written down three times and never drifts.
  *
  * `src/world.ts` reads its whole layout from here. That is the direction the
@@ -61,6 +61,9 @@ export type Project = {
   /** Per locale. */
   locale: Locale
   title: string
+  /** What a search result and a browser tab say: the name, and what the thing
+   *  is, for somebody who has never heard the name. Sixty characters or so. */
+  pageTitle: string
   summary: string
   /** Where its prose is: the file, which `proseOf` turns into a component. */
   prose: string
@@ -184,6 +187,7 @@ function build(slug: string, locale: Locale): Project {
     order: orderOf(slug),
     locale,
     title: str(entry.fm.title, `${slug}.${entry.locale}.mdx`, 'title'),
+    pageTitle: str(entry.fm.pageTitle, `${slug}.${entry.locale}.mdx`, 'pageTitle'),
     summary: str(entry.fm.summary, `${slug}.${entry.locale}.mdx`, 'summary'),
     translated: entry.locale === locale,
     prose: `./content/projects/${slug}.${entry.locale}.mdx`,
