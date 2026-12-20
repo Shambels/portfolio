@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three/webgpu'
 import { useFrame } from '@react-three/fiber'
 import {
-  abs, cameraPosition, clamp, cos, dot, float, length, max, mix, normalize, oneMinus, positionLocal, positionWorld, pow, reflect, sin, smoothstep, time,
+  Fn, If, abs, cameraPosition, clamp, cos, dot, float, length, max, mix, normalize, oneMinus, positionLocal, positionWorld, pow, reflect, sin, smoothstep, time,
   uniform, vec2, vec3,
 } from 'three/tsl'
 import { fractal } from './noise'
@@ -101,6 +101,17 @@ const T = time.mul(REDUCED ? 0 : 1)
 type Vec3 = THREE.Node<'vec3'>
 type Vec2 = THREE.Node<'vec2'>
 type Float = THREE.Node<'float'>
+
+/** `node` where `here`, and `other` where it is not, without working `node` out
+ *  there: a branch in the shader, which `select` is not. Safe round a noise
+ *  field because `fractal` reads its texture at a level it names. */
+const onlyWhere = (here: THREE.Node<'bool'>, node: () => Float, other: number): Float =>
+  Fn(() => {
+    const v = float(other).toVar()
+    If(here, () => { v.assign(node()) })
+    return v
+  })() as unknown as Float
+
 const sunDir = vec3(SUN.x, SUN.y, SUN.z)
 
 /** Stylised cumulus, drawn on the sky itself — projected to a plane, so no geometry. */
@@ -686,7 +697,9 @@ function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far 
   col = mix(col, sky(bounce, { lit: false }), edge(0.48, fresnel, 0.03).mul(0.8))
 
   const near = smoothstep(45, 15, length(positionWorld.xz.sub(cameraPosition.xz)))
-  const field = fractal(vec3(positionWorld.x.mul(0.16), positionWorld.z.mul(0.45), T.mul(0.12)), 1)
+  // Read where the lines are and nowhere past them; 1 is no line.
+  const field = onlyWhere(near.greaterThan(0),
+    () => fractal(vec3(positionWorld.x.mul(0.16), positionWorld.z.mul(0.45), T.mul(0.12)), 1), 1)
   const lines = oneMinus(smoothstep(0.003, 0.011, abs(field.sub(0.12)))).mul(near).mul(oneMinus(shal)).mul(0.28)
   col = mix(col, FOAM, lines)
 
@@ -708,6 +721,14 @@ function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far 
  */
 const SEGMENTS = 240
 const EXTENT = 900
+
+/** Where each kind of foam starts and where it is whole: whitecaps by how much
+ *  of a crest it is, surf by how shallow, give or take its beat, and the lane's
+ *  lips by how far up the lip. */
+const CAPS = [0.45, 0.92] as const
+const SURF = [0.86, 1] as const
+const BEAT = 0.05
+const LIPS = [0.25, 0.7] as const
 
 function useMaterials() {
   return useMemo(() => {
@@ -741,8 +762,14 @@ function useMaterials() {
     // field so the foam is patches travelling with the water rather than a band
     // drawn along the crest. `crest` carries `uRoll`, so a calm sea has none of
     // this and pays for it only in graph size.
-    const breakup = fractal(vec3(positionWorld.xz.mul(3.2), T.mul(0.4)), octaves(3, 2))
-    const caps = smoothstep(0.45, 0.92, crest).mul(smoothstep(0.0, 0.4, breakup))
+    //
+    // It is read only where one of the things it tears up can be: each edge
+    // below is the bottom of that thing's own `smoothstep`, so where the field
+    // is skipped it would have been multiplied by nothing. Most of the sea.
+    const foamy = crest.greaterThan(CAPS[0]).or(shal.greaterThan(SURF[0] - BEAT))
+      .or(lip.greaterThan(LIPS[0])).or(uSplashAge.lessThan(SPLASH_LIFE))
+    const breakup = onlyWhere(foamy, () => fractal(vec3(positionWorld.xz.mul(3.2), T.mul(0.4)), octaves(3, 2)), 0)
+    const caps = smoothstep(...CAPS, crest).mul(smoothstep(0.0, 0.4, breakup))
 
     // And the ring a landing opens. Same white, so it belongs to the same water:
     // a circle expanding from where the hull hit, thinning as it goes, torn up
@@ -764,11 +791,11 @@ function useMaterials() {
     // round an island. It is in both sea states — a calm sea still breaks on
     // sand — which is why it is not multiplied by `uRoll`.
     const beat = sin(T.mul(0.7).add(positionWorld.x.mul(0.09)).add(positionWorld.z.mul(0.07)))
-    const surf = smoothstep(0.86, 1, shal.add(beat.mul(0.05)))
+    const surf = smoothstep(...SURF, shal.add(beat.mul(BEAT)))
       .mul(smoothstep(-0.3, 0.45, breakup))
     // And the lane's lips: the water the saucer moved aside, standing white
     // along both edges of its path and torn up like everything else here.
-    const lips = smoothstep(0.25, 0.7, lip).mul(smoothstep(-0.4, 0.5, breakup))
+    const lips = smoothstep(...LIPS, lip).mul(smoothstep(-0.4, 0.5, breakup))
     const foam = max(max(max(caps, surf), max(ring, flash)), lips)
 
     // Fade into the horizon's own colour, or the plane ends in a visible edge.

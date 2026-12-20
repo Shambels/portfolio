@@ -9285,7 +9285,7 @@ further down it.
 
 ## A performance pass
 
-Seven changes out of fourteen proposed, chosen by Seb from an audit of the live
+Chosen by Seb out of fourteen proposed, from an audit of the live
 site on his MacBook and a build in Claude's container. One commit each, so any
 of them can go on its own.
 
@@ -9322,12 +9322,16 @@ of them can go on its own.
       is on its way those words stay where they are.
 - [x] **The glow is blurred at a quarter of the frame on a computer too**
       (`Post.tsx`), as it was on a phone: 12 to 14% of the frame on swiftshader.
-      The one change of the seven that can be seen, and barely: a lamp's glow is
+      It can be seen, and barely: a lamp's glow is
       a little wider. At RAG Lab 0.04% of the pixels moved by more than 10 in 255.
+- [x] **Foam is worked out where there can be foam** (`onlyWhere` in
+      `Scenery.tsx`). Its noise is three texture reads a pixel and the drawn
+      lines' is one, and both were read over the whole sea and then multiplied by
+      nothing. Same picture. 2 to 4% of the frame on swiftshader, where reads are
+      cheap; a phone's GPU is where it might be more, and has not been asked.
 
-Audited and not done: the front page's drawing in a worker, the foam's noise only
-where there is foam, the stylesheet split by page, the landmarks' approach
-colours compiled ahead, a cap on the pixels of a large monitor, `/work`'s images
+Audited and not done: the front page's drawing in a worker, the stylesheet split
+by page, the landmarks' approach colours compiled ahead, a cap on the pixels of a large monitor, `/work`'s images
 as they are reached, and the rider's texture at half. Tried, for nothing: the
 shoreline baked into a texture, no ink, and the isle without its `alphaTest`.
 
