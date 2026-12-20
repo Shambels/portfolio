@@ -1116,7 +1116,10 @@ SUIT = {
     "base": (60, 98, 126), "yoke": (98, 150, 170), "side": (30, 46, 66),
     "line": (14, 23, 35), "trim": (150, 214, 208), "cord": (168, 236, 43),
 }
-HAIR = ((56, 37, 31), (102, 67, 48))
+HAIR = ((40, 27, 23), (76, 51, 38))
+# And the first grey in it: a few strands, most at the temples, where it starts.
+GREY = (148, 145, 141)
+GREYING = (0.04, 0.30)  # of the lit strands: on the crown, and at the temples
 FACE_TONES, SKIN_TONES = 12, 3
 
 
@@ -1256,7 +1259,17 @@ def paint(body: bpy.types.Object, pos: np.ndarray, used: np.ndarray, stood: np.n
     c[dull] = np.median(c[~dull], axis=0)
     out[limbs] = _tones(c, SKIN_TONES)
     light = calm[isha].max(1)
-    out[isha] = np.where((light > np.percentile(light, 80))[:, None], HAIR[1], HAIR[0])
+    lit_ = light > np.percentile(light, 80)
+    out[isha] = np.where(lit_[:, None], HAIR[1], HAIR[0])
+    # Picked a centimetre at a time along the lit strands, so a grey one is a
+    # short length of one strand and not a dusting.
+    hp = P[isha]
+    cell = np.floor(hp / 0.009).astype(np.int64)
+    u = (np.sin(cell[:, 0] * 12.9898 + cell[:, 1] * 78.233 + cell[:, 2] * 37.719) * 43758.5453) % 1
+    temple = np.clip((np.abs(hp[:, 0]) - 0.045) / 0.035, 0, 1) * np.clip((1.64 - hp[:, 1]) / 0.06, 0, 1)
+    grey = lit_ & (u < GREYING[0] + (GREYING[1] - GREYING[0]) * temple)
+    out[isha] = np.where(grey[:, None], GREY, out[isha])
+    print(f"[surfer] paint: {grey.sum() / isha.sum():.1%} of the hair grey")
 
     # Regions with edges, and nothing between the islands that is not the colour
     # of the nearest one.

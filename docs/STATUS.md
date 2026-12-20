@@ -9751,3 +9751,12 @@ Seb, with a screenshot: right on the A-pose sheet, and stretched in the world.
 
 Looked at through a long lens in the world, eight ways round: parked, from above,
 carving, standing and sprinting, beside the A-pose. And on both tiers in the open.
+
+## Darker hair, and the first grey in it (20 December 2026)
+
+Seb: the hair a shade darker, with a very few grey ones starting to show.
+
+- [x] Both tones of it darker (`HAIR` in `tools/surfer.py`), and a grey (`GREY`) on 1.7%
+      of it: picked a centimetre at a time along the lit strands, so a grey one is a short
+      length of a strand, one in twenty-five on the crown and one in three at the temples
+      (`GREYING`), where it starts.
