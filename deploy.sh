@@ -54,4 +54,8 @@ glb=$(cd build/client && ls assets/surfer-*.glb | head -1)
 curl -sS -o /dev/null -D - -H 'Accept-Encoding: gzip' "$BASE/$glb" | grep -qi '^content-encoding: gzip' \
   || echo "warning: /$glb is not compressed — copy deploy/nginx.conf to the server"
 
+# One address for the site, which is the server's config too, so a warning too.
+curl -sS -o /dev/null -w '%{redirect_url}' "${BASE/:\/\//://www.}/en" | grep -qx "$BASE/en" \
+  || echo "warning: www does not redirect to $BASE — copy deploy/nginx.conf to the server"
+
 echo "deployed to $HOST:$DIR — smoke ok"
