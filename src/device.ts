@@ -41,6 +41,32 @@ export const PHONE =
 export const octaves = (desktop: number, phone: number) => (PHONE ? phone : desktop)
 
 /**
+ * The pixel ratio: the most the world is drawn at, and how far `Resolution.tsx`
+ * may take it down. A computer 1.5 to 1, a phone 1.25 to 0.75.
+ */
+const RATIO: [least: number, most: number] = PHONE ? [0.75, 1.25] : [1, 1.5]
+/** Steps from the most to the least. */
+export const RATIO_STEPS = 4
+
+/**
+ * And the most pixels in a frame, whatever the ratio: a ratio says nothing
+ * about how big the window is. At 1.5, a 2560 x 1440 window is 8.3 million of
+ * them, close to three times what a MacBook's is, for the same GPU. This is a
+ * 16-inch MacBook's whole screen at 1.5, so a laptop and a phone never meet it.
+ */
+const MOST_PIXELS = 4.4e6
+/** But never under this, or a wall of a monitor is a blur. */
+const FLOOR = 0.75
+
+/** The ratio a window of this many CSS pixels is drawn at, `down` steps down. */
+export function pixelRatio(width: number, height: number, down: number): number {
+  const [least, most] = RATIO
+  const hi = Math.max(FLOOR, Math.min(most, Math.sqrt(MOST_PIXELS / Math.max(1, width * height))))
+  const lo = Math.min(least, hi)
+  return Math.min(window.devicePixelRatio, hi - ((hi - lo) * down) / RATIO_STEPS)
+}
+
+/**
  * `?debug` as the page was loaded. The HUD reads `?debug` from the router and
  * follows it; this is for the one thing that has to be decided before the
  * first frame — the renderer's GPU timestamp queries, which cost a little on

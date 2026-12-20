@@ -9329,9 +9329,19 @@ of them can go on its own.
       lines' is one, and both were read over the whole sea and then multiplied by
       nothing. Same picture. 2 to 4% of the frame on swiftshader, where reads are
       cheap; a phone's GPU is where it might be more, and has not been asked.
+- [x] **A frame has a most number of pixels** (`pixelRatio` in `device.ts`): 4.4
+      million, a 16-inch MacBook's whole screen at 1.5. The ratio was the only
+      cap, and says nothing about the window: 2560 x 1440 at 1.5 was 8.3 million,
+      and had to stutter its way down. It starts at 1.09 there now, and a 4K
+      screen at 1x at 0.75. Both are softer for it. A laptop and a phone never
+      reach it.
+- [x] **Stepping the ratio down lasts** (`Resolution.tsx`). r3f puts the canvas's
+      `dpr` back whenever it renders, which is whenever a landmark opens or
+      closes, and it was handed a constant: a slow machine that had stepped down
+      went back to the top and stuttered down again. It is handed what was held.
 
 Audited and not done: the front page's drawing in a worker, the stylesheet split
-by page, the landmarks' approach colours compiled ahead, a cap on the pixels of a large monitor, `/work`'s images
+by page, the landmarks' approach colours compiled ahead, `/work`'s images
 as they are reached, and the rider's texture at half. Tried, for nothing: the
 shoreline baked into a texture, no ink, and the isle without its `alphaTest`.
 
@@ -9347,3 +9357,4 @@ shoreline baked into a texture, no ink, and the isle without its `alphaTest`.
 - **Copy `deploy/nginx.conf` to the server**, or the models stay uncompressed.
 - `?debug` on the MacBook and a phone: every percentage here is swiftshader's.
 - The glow, on a real screen: Tablo's lamps and Memojo's flash first.
+- The world on a large monitor: `MOST_PIXELS` in `device.ts` is how soft.
