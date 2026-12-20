@@ -54,10 +54,11 @@ export function Menu() {
 
   return (
     <details className="menu" ref={ref}>
-      {/* The label is the word, not the two glyphs: `aria-label` names the
-          control, and the locale code beside the lines is there so the language
+      {/* The label is the word and the two letters drawn beside the lines, in
+          that order: somebody who says "click EN" has to be understood. The
+          locale code beside the lines is there so the language
           switcher is not invisible now that it is behind a click. */}
-      <summary aria-label={t.menu}>
+      <summary aria-label={`${t.menu}, ${lang.toUpperCase()}`}>
         <span aria-hidden="true">{lang.toUpperCase()}</span>
       </summary>
 
