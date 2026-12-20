@@ -1930,7 +1930,7 @@ function Saucer({ visible }: { visible: boolean }) {
 
     const beam = glow(new THREE.MeshBasicNodeMaterial({
       color: new THREE.Color('#7dd3fc'), transparent: true,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     }))
     // Brightest where it leaves the hull, fading toward the ground. The cone
     // is a unit long, apex at 0 and base at -1, and stretched to the ground
@@ -2249,6 +2249,8 @@ const WAKE_SPEED = uniform(0)
  */
 const FOAM = new THREE.MeshStandardNodeMaterial({
   color: '#0b1220', transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  // Flat: there is no far side to draw first, and the two are two shaders.
+  forceSinglePass: true,
 })
 const WAKE_ALONG = positionLocal.z.add(WAKE.gap + WAKE.len).div(WAKE.len).clamp()
 const WAKE_ACROSS = uv().x.mul(2).sub(1).abs().oneMinus().pow(1.5)

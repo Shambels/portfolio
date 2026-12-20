@@ -119,6 +119,18 @@ const MATERIAL_KEYS = { frame: 1, panel: 1, dark: 1, rock: 1, ice: 1, board: 1, 
 const shade = (hex: string, hi: boolean, k = 0.72) =>
   new THREE.Color(hex).lerp(HI, hi ? k : 0)
 
+/**
+ * A colour a shader is *given*, where `color()` writes it into the shader's text.
+ *
+ * It is the same picture and one shader fewer for everything that differs only
+ * in its colours: a landmark and its highlighted self, Tablo's ten lamps. A
+ * shader is what the world stops for while it loads, on an iPhone above all,
+ * which builds each in the middle of a frame whatever it is asked
+ * (`docs/STATUS.md`, "Fewer shaders"). So a colour that is one of several goes
+ * through this, and so does a strength.
+ */
+const tone = (c: THREE.ColorRepresentation) => uniform(new THREE.Color(c))
+
 type Vec2 = THREE.Node<'vec2'>
 type Num = THREE.Node<'float'>
 
@@ -574,7 +586,7 @@ function makeMemojo(): Record<string, THREE.Material> {
   if (MEMOJO_MATS) return MEMOJO_MATS
   const toward = memojoNear.mul(MEMOJO_HI)
   const c = Object.fromEntries(
-    Object.entries(MEMOJO).map(([k, v]) => [k, mix(color(v), color(HI), toward)]),
+    Object.entries(MEMOJO).map(([k, v]) => [k, mix(tone(v), color(HI), toward)]),
   ) as Record<keyof typeof MEMOJO, THREE.Node<'vec3'>>
 
   // ---- the ramp. Birch ply laid the strong way, so the grain runs up the run
@@ -739,8 +751,8 @@ function makeTablo(hi: boolean): Record<string, THREE.Material> {
     const lit = tabloLit[i]!
     // What lights: dark glass or a dead bulb while it is off.
     const glow = new THREE.MeshStandardNodeMaterial({ color: shade('#3a3f47', hi, k), roughness: 0.35 })
-    glow.colorNode = mix(color(shade('#3a3f47', hi, k)), color(GLOW[a.kind]!), lit.mul(0.7))
-    glow.emissiveNode = color(GLOW[a.kind]!).mul(lit.mul(a.kind === 'lamp' ? 2.6 : 1.8))
+    glow.colorNode = mix(tone(shade('#3a3f47', hi, k)), tone(GLOW[a.kind]!), lit.mul(0.7))
+    glow.emissiveNode = tone(GLOW[a.kind]!).mul(lit.mul(uniform(a.kind === 'lamp' ? 2.6 : 1.8)))
     out[`lamp_a${i}`] = glow
     if (a.kind === 'heatpump') {
       // The fan, turned about the unit's own vertical by an angle the frame
@@ -762,7 +774,7 @@ function makeTablo(hi: boolean): Record<string, THREE.Material> {
       const b = PARTS.bars
       const at = positionLocal.y.sub(b.y0).div(b.y1 - b.y0)
       const on = step(at, tabloCharge[i]!).mul(lit)
-      bars.colorNode = mix(color(shade('#2a3a32', hi, k)), color(GLOW.charger!), on.mul(0.7))
+      bars.colorNode = mix(tone(shade('#2a3a32', hi, k)), color(GLOW.charger!), on.mul(0.7))
       bars.emissiveNode = color(GLOW.charger!).mul(on.mul(1.8))
       out[`lamp_bars${i}`] = bars
     }
@@ -780,7 +792,7 @@ function makeTablo(hi: boolean): Record<string, THREE.Material> {
       // not the lens's, which flashes with Memojo's camera.
       const cells = new THREE.MeshStandardNodeMaterial({ roughness: 0.25 })
       const g = fract(positionLocal.xz.mul(5.5)).sub(0.5).abs()
-      cells.colorNode = mix(color(shade('#1f3a66', hi, k)), color(shade('#b8c2cf', hi, k)),
+      cells.colorNode = mix(tone(shade('#1f3a66', hi, k)), tone(shade('#b8c2cf', hi, k)),
         smoothstep(0.42, 0.48, max(g.x, g.y)))
       out[`glass_solar${i}`] = cells
     }
@@ -821,14 +833,15 @@ function makePianow(hi: boolean): Record<string, THREE.Material> {
     const p = keyPress[which].element(slot[which])
     const g = keyGlow[which].element(slot[which])
     mat.positionNode = vec3(positionLocal.x, positionLocal.y.sub(p.mul(lever).mul(PRESS.depth)), positionLocal.z)
-    mat.colorNode = mix(color(shade(base, hi, k)), color(PIANOW.coral), g.mul(0.75))
+    mat.colorNode = mix(tone(shade(base, hi, k)), color(PIANOW.coral), g.mul(0.75))
     mat.emissiveNode = color(PIANOW.coral).mul(g.mul(1.4))
     return mat
   }
   const body = new THREE.MeshStandardNodeMaterial({ color: shade(PIANOW.sun, hi, k), roughness: 0.55 })
   // The sun is behind every landmark: a little of the case's own yellow back
   // out, so it reads as Pianow's from the water and not as a brown slab.
-  body.emissiveNode = color(PIANOW.sun).mul(0.18)
+  body.emissive.set(PIANOW.sun)
+  body.emissiveIntensity = 0.18
   return { panel_white: key('white', PIANOW.cream), panel_black: key('black', PIANOW.ink), panel_bed: body, panel_fallboard: body }
 }
 
@@ -854,7 +867,8 @@ function makeRag(hi: boolean): Record<string, THREE.Material> {
   const solid = (hex: string, glow = 0.12, roughness = 0.6) => {
     const mat = new THREE.MeshStandardNodeMaterial({ color: shade(hex, hi, k), roughness })
     // The sun is behind every landmark: a little of its own colour back out.
-    mat.emissiveNode = color(hex).mul(glow)
+    mat.emissive.set(hex)
+    mat.emissiveIntensity = glow
     return mat
   }
   const col = clamp(floor(positionLocal.x.add((COLS * PITCH) / 2).div(PITCH)), 0, COLS - 1)
@@ -867,9 +881,9 @@ function makeRag(hi: boolean): Record<string, THREE.Material> {
 
   const drawer = slides(solid(RAG_LOOK.drawer))
   // The ten that are kept take the lamp's light, the more so once stood on.
-  drawer.colorNode = mix(color(shade(RAG_LOOK.drawer, hi, k)), color(RAG_LOOK.light), lit.mul(0.6))
+  drawer.colorNode = mix(tone(shade(RAG_LOOK.drawer, hi, k)), color(RAG_LOOK.light), lit.mul(0.6))
   const label = slides(solid(RAG_LOOK.label, 0.15))
-  label.colorNode = mix(color(shade(RAG_LOOK.label, hi, k)), color(RAG_LOOK.light), lit)
+  label.colorNode = mix(tone(shade(RAG_LOOK.label, hi, k)), color(RAG_LOOK.light), lit)
   label.emissiveNode = color(RAG_LOOK.label).mul(0.15).add(color(RAG_LOOK.light).mul(lit.mul(1.8)))
   const bulb = new THREE.MeshStandardNodeMaterial({ color: '#6b5a3a', roughness: 0.4 })
   bulb.colorNode = mix(mix(color('#6b5a3a'), color(RAG_LOOK.light), ragLamp.on), color(RAG_LOOK.no), ragLamp.no)
@@ -877,7 +891,7 @@ function makeRag(hi: boolean): Record<string, THREE.Material> {
   const steel = solid(RAG_LOOK.steel)
   // The shade takes the bulb's light, so it is seen on from behind him too.
   const shadeMat = solid(RAG_LOOK.brass, 0, 0.4)
-  shadeMat.colorNode = mix(color(shade(RAG_LOOK.brass, hi, k)), color(RAG_LOOK.no), ragLamp.no.mul(0.7))
+  shadeMat.colorNode = mix(tone(shade(RAG_LOOK.brass, hi, k)), color(RAG_LOOK.no), ragLamp.no.mul(0.7))
   shadeMat.emissiveNode = color(RAG_LOOK.brass).mul(0.2).add(color(RAG_LOOK.light).mul(ragLamp.on.mul(0.6)))
     .add(color(RAG_LOOK.no).mul(ragLamp.no.mul(0.5)))
   return {
@@ -931,13 +945,13 @@ function makeMats(hi: boolean) {
   const carries = step(0.66, fract(sin(slot.mul(37.719)).mul(6412.31))) // which columns hold ore
   const vein = oneMinus(smoothstep(0.06, 0.2, fract(u).sub(0.5).abs())).mul(carries)
   rock.colorNode = mix(
-    color(c.rock).mul(smoothstep(0.2, 0.8, band).mul(0.4).add(0.76)),
-    color(c.ore).mul(band.mul(0.25).add(0.85)),
+    tone(c.rock).mul(smoothstep(0.2, 0.8, band).mul(0.4).add(0.76)),
+    tone(c.ore).mul(band.mul(0.25).add(0.85)),
     vein.mul(0.9),
   )
   // Enough to stay readable inside the adit, where the sun does not reach: the
   // whole claim is that you can see the schema without going in and running it.
-  rock.emissiveNode = color(c.ore).mul(vein.mul(0.14))
+  rock.emissiveNode = tone(c.ore).mul(vein.mul(0.14))
 
   // The frozen mountain, since PolarSense's island became an iceberg. One
   // material over the whole massif, deciding from the normal what is snow —
@@ -958,9 +972,9 @@ function makeMats(hi: boolean) {
   const ice = new THREE.MeshStandardNodeMaterial({ roughness: 0.6 })
   {
     const k = 0.3
-    const snowC = color(shade(PALETTE.snow, hi, k))
-    const hiC = color(shade(PALETTE.ice, hi, k))
-    const loC = color(shade(PALETTE.deep, hi, k))
+    const snowC = tone(shade(PALETTE.snow, hi, k))
+    const hiC = tone(shade(PALETTE.ice, hi, k))
+    const loC = tone(shade(PALETTE.deep, hi, k))
     const y = positionLocal.y
     const grain = fractal(positionLocal.mul(vec3(1.1, 0.35, 1.1)), 2)
     const iceBody = mix(loC, hiC, smoothstep(0.05, 3.2, y.add(grain.mul(0.35))))
@@ -987,7 +1001,7 @@ function makeMats(hi: boolean) {
   const line = smoothstep(0.4, 0.5, max(edge.x, edge.y))
   const q = floor(cell.abs())
   const hash = fract(sin(q.x.mul(12.9898).add(q.y.mul(78.233))).mul(43758.5453))
-  board.colorNode = color(c.board)
+  board.colorNode = tone(c.board)
     .mul(step(0.74, hash).mul(-0.26).add(1))
     .mul(line.mul(-0.45).add(1))
 
@@ -1006,7 +1020,7 @@ function makeMats(hi: boolean) {
   const canvas = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 })
   const near = approach(positionWorld.xz, 4.5, 13)
   const p = vec2(positionLocal.x.add(0.55), positionLocal.y.add(positionLocal.z).sub(2.13)).mul(1.5)
-  let paint = color(c.panel).mul(1)
+  let paint = tone(c.panel).mul(1)
   for (const [bx, by, dx, dy, r, hex] of CANVAS_FIELDS) {
     const centre = vec2(bx, by).add(vec2(dx, dy).mul(mix(float(2.2), float(1), near)))
     const shape = oneMinus(smoothstep(float(0), float(r).mul(mix(float(2), float(1), near)), length(p.sub(centre))))
@@ -1049,7 +1063,7 @@ function makeMats(hi: boolean) {
     float(FOUND_Z).add(dy.mul(sin(a)).add(dz.mul(cos(a)))),
   )
   // Landed tiles warm very slightly: they are part of the word now.
-  found.colorNode = mix(color(c.panel), color(shade('#e2d9c8', hi)), w.mul(0.3))
+  found.colorNode = mix(tone(c.panel), tone(shade('#e2d9c8', hi)), w.mul(0.3))
 
   // The palette in the easel's tray. It wants the board colour — `tools/easel.py`
   // says so, and names the mesh for it — but not the board's grid, which is

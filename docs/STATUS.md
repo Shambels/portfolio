@@ -9528,3 +9528,24 @@ frame is the same to the pixel, and the 44 pages' HTML too.
 
 Open: all of it on a real iPhone, and Safari on a Mac, which should have had the
 black textures as well.
+
+### Fewer shaders
+
+Seb, off the iPhone again: the colours are right, and for fifteen to twenty
+seconds it stutters, and then it is smooth. Drawing was never it. Once the rider
+was on the screen the rest of the world's shaders were built behind him, 78 of
+them, with `compileAsync`, which Chrome does on the side. WebKit's release
+branches do not (`Device::createRenderPipelineAsync`, `safari-7624` and `-7625`):
+they build in the middle of whatever else the GPU process is doing, and only
+call back later. So resolution and frame rate were no help, and fewer shaders was.
+
+- [x] **What differs by a colour is one shader** (`tone()` in `Landmarks.tsx`). TSL
+      writes a `color()` into the shader's text, so Tablo's lamps were ten
+      shaders and every landmark was another lot once highlighted. They are handed
+      their colours now. 104 built to load the world, then 56.
+      Every device; a computer's frame is the same to the pixel.
+- [x] **One for every palm** (`straight.ts`, a phone). three keeps few instances in
+      a uniform buffer, whose length is in the text; they go as an attribute.
+- [x] **See-through and two-sided is one pass** (`forceSinglePass`): the wake, the
+      fall, the beams, the hologram. It was two shaders, and a third that the
+      preparing built and nothing drew.

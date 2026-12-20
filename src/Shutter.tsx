@@ -238,7 +238,7 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
   const burst = useMemo(() => {
     const g = new THREE.ConeGeometry(Math.tan(Math.acos(lens.cos)) * CONE_LEN, CONE_LEN, 28, 1, true)
     const m = glow(new THREE.MeshBasicNodeMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
       blending: THREE.AdditiveBlending,
     }))
     m.colorNode = color('#eaf4ff')

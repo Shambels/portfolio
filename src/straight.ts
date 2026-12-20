@@ -46,6 +46,11 @@ export function straight(r: THREE.Renderer): void {
     userData: { glow?: boolean }
     setupOutput: (builder: THREE.NodeBuilder, output: THREE.Node) => THREE.Node
   }
+  // And where an instance stands goes to the shader as an attribute, which is
+  // what three does past the size of a uniform buffer. Under it the buffer's
+  // length and number are in the shader's text, so every kind of plant on every
+  // isle had a shader of its own for the same bark.
+  ;(THREE.NodeBuilder.prototype as unknown as { getUniformBufferLimit: () => number }).getUniformBufferLimit = () => 0
   const own = proto.setupOutput
   proto.setupOutput = function (builder, output) {
     const light = own.call(this, builder, output) as THREE.Node<'vec4'>

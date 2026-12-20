@@ -128,7 +128,7 @@ export function Fall() {
     const flow = clamp(fine.mul(0.45).add(rope.mul(0.55)).mul(0.5).add(0.5), 0, 1)
 
     const water = new THREE.MeshBasicNodeMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     })
     // White where it is broken and where it has fallen far enough to be air as
     // much as water.
@@ -142,7 +142,7 @@ export function Fall() {
       float(0.62).add(flow.mul(0.38)).add(bloom).mul(sides).mul(lip), 0, 1)
 
     const spray = new THREE.MeshBasicNodeMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     })
     const churn = fractal(
       vec3(uv().x.mul(16), uv().y.mul(4).add(time.mul(0.7)), 9.3), 3)
