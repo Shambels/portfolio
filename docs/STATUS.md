@@ -757,7 +757,8 @@ about 1.5 fps, which is also why the flight readings below were taken over
 - [ ] Lighthouse CI
 - [ ] Keyboard audit in all three locales
 - [ ] Browser matrix incl. WebGL disabled
-- [ ] OG images per case study per locale
+- [x] OG images per case study — one for three locales, with no words on it but
+      the title (`tools/og.py`)
 
 ## Phase 6 — Mobile
 
@@ -9373,3 +9374,7 @@ for what a search opens. What it does not look at, one commit each:
       the same list it prerenders (`react-router.config.ts`), so a new project is
       in it without anybody adding it. Three languages a page, each naming the
       others.
+- [x] **A shared link has a card** (`Head.tsx`, `tools/og.py`). Open Graph tags on
+      every page and a 1200 x 630 picture for each project and the front page:
+      screenshots of the stage's own plates, so nothing was drawn twice. The
+      build stops if a project has none.

@@ -10,6 +10,7 @@ import { Mark } from '../Mark'
 import { Tiles } from '../Tiles'
 import { Studio } from '../Studio'
 import { Switchboard } from '../Switchboard'
+import { Head } from '../Head'
 import { STRINGS, type Locale } from '../i18n'
 
 /**
@@ -331,8 +332,7 @@ export default function Work() {
 
   return (
     <>
-      <title>{`${t.workTitle} — ${t.name}`}</title>
-      <meta name="description" content={t.workDescription} />
+      <Head title={`${t.workTitle} — ${t.name}`} description={t.workDescription} />
       <style dangerouslySetInnerHTML={{ __html: lit }} />
 
       <div className="atlas" data-on={ledger[on - 1]?.slug}>

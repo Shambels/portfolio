@@ -1,4 +1,4 @@
-import { readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Config } from '@react-router/dev/config'
 import { LOCALES, SITE_URL, SOURCE_LOCALE } from './src/i18n/locales.ts'
@@ -10,6 +10,13 @@ import { LOCALES, SITE_URL, SOURCE_LOCALE } from './src/i18n/locales.ts'
  */
 const dir = fileURLToPath(new URL('./src/content/projects', import.meta.url))
 const slugs = [...new Set(readdirSync(dir).filter((f) => f.endsWith('.mdx')).map((f) => f.split('.')[0]))].sort()
+
+// A shared link to a project shows its picture, and a missing one is a blank
+// card on somebody else's site, where nobody here would see it.
+for (const s of slugs) {
+  const og = fileURLToPath(new URL(`./public/og/${s}.jpg`, import.meta.url))
+  if (!existsSync(og)) throw new Error(`public/og/${s}.jpg is missing — python3 tools/og.py`)
+}
 
 /** Every page worth finding, without its locale. */
 const pages = ['', '/world', '/work', ...slugs.map((s) => `/work/${s}`)]

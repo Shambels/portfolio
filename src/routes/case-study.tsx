@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router'
 import { getProject, linksOf, loadProse, pagesOf, proseOf, type Plate } from '../content'
+import { Head } from '../Head'
 import { STRINGS, isLocale, type Locale } from '../i18n'
 import { canRenderWorld, useWorld } from '../WorldGate'
 import type { Route } from './+types/case-study'
@@ -71,10 +72,7 @@ export default function CaseStudy() {
   const t = STRINGS[locale]
 
   const head = (
-    <>
-      <title>{`${project.title} — ${t.name}`}</title>
-      <meta name="description" content={project.summary} />
-    </>
+    <Head title={`${project.title} — ${t.name}`} description={project.summary} image={project.slug} />
   )
 
   const meta = (
