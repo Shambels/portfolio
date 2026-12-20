@@ -9399,3 +9399,6 @@ for what a search opens. What it does not look at, one commit each:
 - [x] **`www` redirects** (`deploy/nginx.conf`) rather than serving a second copy.
 - [x] **`/index.html` redirects to `/en`.** It was the router's empty fallback,
       answered with a 200.
+- [x] **The apps' policy and support pages have a canonical**, and whole URLs for
+      their other languages. `/pianow/…`, the stores' address, is a copy of
+      `/en/pianow/…` and now says so.
