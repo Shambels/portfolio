@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three/webgpu'
-import { abs, color, fract, normalLocal, oneMinus, positionLocal, sin, smoothstep, texture, time, uniform, uv, vec3 } from 'three/tsl'
+import { abs, cameraPosition, color, fract, modelWorldMatrixInverse, normalLocal, oneMinus, positionLocal, sin, smoothstep, texture, time, uniform, uv, vec3, vec4 } from 'three/tsl'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from './gltf'
 import { useInput } from './useInput'
@@ -2673,7 +2673,12 @@ const lit = (loaded: THREE.Material, dark = true): THREE.MeshStandardNodeMateria
  */
 const OUTLINE = new THREE.MeshBasicNodeMaterial({ color: '#0a0d14', side: THREE.BackSide })
 // Half of it on a phone, where a centimetre is a pixel and every fold has two.
-OUTLINE.positionNode = positionLocal.add(normalLocal.mul(PHONE ? 0.005 : 0.011))
+// And all of it two centimetres further off. Where the skin folds, beside his
+// nose and under his arm, the far side of the fold came out through the near one
+// as a black slit; an edge with nothing close behind it is where it was.
+const grown = positionLocal.add(normalLocal.mul(PHONE ? 0.005 : 0.011))
+const eye = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz
+OUTLINE.positionNode = grown.add(grown.sub(eye).normalize().mul(0.02))
 
 /* ------------------------------------------------------------ the rider moves
  *

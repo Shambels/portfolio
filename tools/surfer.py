@@ -219,7 +219,7 @@ BONES: tuple[tuple[str, str | None, str, str], ...] = (
 # two that matter most, hip and knee, checked against this mesh by eye.
 LEVEL = {
     "ankle": 0.045, "knee": 0.285, "hip": 0.51, "pelvis": 0.51, "waist": 0.62,
-    "chest": 0.74, "neck": 0.855, "head": 0.905, "shoulder": 0.815,
+    "chest": 0.74, "neck": 0.835, "head": 0.880, "shoulder": 0.815,
     "elbow": 0.60, "wrist": 0.44,
 }
 
@@ -397,6 +397,10 @@ def joints(P: np.ndarray) -> dict[str, Vector]:
     J["chest"] = centre(Y["chest"])
     J["neck"] = centre(Y["neck"], half=0.005 * h)
     J["head"] = centre(Y["head"], half=0.005 * h)
+    # Where a skull sits on a spine: under the ears, behind the jaw. The middle of
+    # the slab there is the middle of the mouth.
+    J["neck"][2] = min(J["neck"][2], -0.012 * h)
+    J["head"][2] = -0.004 * h
     J["head_top"] = np.array([J["head"][0], y0 + h, J["head"][2]])
 
     for side, tag in ((1, "L"), (-1, "R")):
@@ -580,7 +584,9 @@ def pose(rig_obj: bpy.types.Object, board: bpy.types.Object, J: dict[str, Vector
     aim(rig_obj, "hips", V(WAIST) - V(PELVIS), fwd, TORSO_F, head=V(PELVIS))
     aim(rig_obj, "spine", V(CHEST) - V(WAIST), fwd, TORSO_F)
     aim(rig_obj, "chest", V(NECK) - V(CHEST), fwd, TORSO_F)
-    aim(rig_obj, "neck", V(HEAD) - V(NECK), fwd, GAZE)
+    # Half of the turn in the neck and half over it, or all sixty degrees of it
+    # are in the collar.
+    aim(rig_obj, "neck", V(HEAD) - V(NECK), fwd, (TORSO_F + GAZE).normalized())
     aim(rig_obj, "head", HEAD_UP, fwd, GAZE)
 
     # Arms: the same, and the twist is the elbow's. Its tip pointed somewhere in
@@ -670,6 +676,57 @@ def seat(body: bpy.types.Object, J: dict[str, Vector]) -> None:
         body.vertex_groups[hips].add([v.index], w.get(hips, 0.0) + take, "REPLACE")
         moved += 1
     print(f"[surfer] seat: {moved} verts handed to the hips")
+
+
+JAW = (1.424, 1.462)  # the edge of the head, in front at the chin and at the nape
+
+
+def skull(body: bpy.types.Object, J: dict[str, Vector]) -> None:
+    """The head is one bone's, all of it.
+
+    Bone heat shares a vertex out by how near each bone is, and the neck runs up
+    behind the face: the chin was a sixth the head's, the nose half, and the rest
+    of them the neck's and the chest's. Standing, that is nothing. In the crouch
+    he looks sixty degrees round from his chest, and his jaw stayed behind: a face
+    sheared by six centimetres. A skull does not bend. Everything over the line of
+    the jaw is the head's, and the four centimetres under it are where the neck
+    turns into it."""
+    groups = {g.name: g.index for g in body.vertex_groups}
+    head, neck = groups["head"], groups["neck"]
+    n = 0
+    for v in body.data.vertices:
+        y, z = v.co.z, -v.co.y  # Blender -> three.js
+        if y < 1.30 or abs(v.co.x) > 0.16:
+            continue
+        f = min(max((z + 0.08) / 0.16, 0.0), 1.0)
+        over = y - (JAW[1] + (JAW[0] - JAW[1]) * f)
+        t = min(max((over + 0.042) / 0.042, 0.0), 1.0)
+        t = t * t * (3 - 2 * t)
+        w = {g.group: g.weight for g in v.groups}
+        had = w.pop(head, 0.0)
+        if t <= 0 and had <= 0:
+            continue
+        w[neck] = w.get(neck, 0.0) + had  # whatever it lent the neck's skin
+        total = sum(w.values()) or 1.0
+        for i, a in w.items():
+            body.vertex_groups[i].add([v.index], a / total * (1 - t), "REPLACE")
+        body.vertex_groups[head].add([v.index], t, "REPLACE")
+        n += t >= 1
+    print(f"[surfer] skull: {n} verts the head's alone")
+
+
+def solid(body: bpy.types.Object, stood: np.ndarray) -> None:
+    """That the head in the crouch is the standing one, turned and nothing else:
+    the best rigid fit of one to the other, and how far anything is off it."""
+    _, y, z = stood.T
+    m = (y > 1.50) & (np.abs(stood[:, 0]) < 0.14)
+    a, b = stood[m], three(body)[m]
+    a, b = a - a.mean(0), b - b.mean(0)
+    u, _, vt = np.linalg.svd(a.T @ b)
+    turn = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ vt))]) @ vt
+    off = np.linalg.norm(a @ turn - b, axis=1).max()
+    print(f"[surfer] head: {1000 * off:.2f} mm off a solid one, at worst")
+    assert off < 0.001, "the head is bent: see `skull`"
 
 
 def bake(body: bpy.types.Object, rig_obj: bpy.types.Object) -> None:
@@ -1134,7 +1191,7 @@ def paint(body: bpy.types.Object, pos: np.ndarray, used: np.ndarray, stood: np.n
     head = y > 1.385
     # The nape is hair and the underside of the chin is beard, and both are as
     # dark as the collar they stand over.
-    skin_up = (head & (warm | (y > J["neck"].y + 0.055) | ((z > 0.045) & (y > 1.422)))) | (hair[near] & (y > 1.40))
+    skin_up = (head & (warm | (y > 1.509) | ((z > 0.045) & (y > 1.422)))) | (hair[near] & (y > 1.40))
     suit &= ~skin_up
 
     # The panels, nearest the skin last.
@@ -1546,9 +1603,12 @@ if __name__ == "__main__":
     mend(body)
     rig_obj = rig(body, J)
     seat(body, J)
+    skull(body, J)
     clips = retarget(rig_obj)
     pose(rig_obj, board, J)
+    cut = three(body)
     bake(body, rig_obj)
+    solid(body, cut)
     animate(rig_obj, clips)
     texture(body, TEX)
     slim(board, BOARD_TRIS)

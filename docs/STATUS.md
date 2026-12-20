@@ -9733,3 +9733,21 @@ Built for production and run in software, a 960 x 600 window:
 
 Open, and Seb's: how long the wait is on a real computer, which this cannot say, and
 whether it is worth it there when everything is in the cache.
+
+## His face, off the A-pose (20 December 2026)
+
+Seb, with a screenshot: right on the A-pose sheet, and stretched in the world.
+
+- [x] **The head is one bone's** (`skull` in `tools/surfer.py`). It was shared out by
+      nearness, so the chin was a sixth the head's and the nose half, and the rest the
+      neck's and the chest's. Standing that is nothing; in the crouch he looks sixty
+      degrees round from his chest, and the face was sheared by up to 6 cm. It has been
+      so since the third pass. `solid` fits the crouch's head to the standing one on
+      every build and stops it if anything is a millimetre off: it is 0.00.
+- [x] **The two joints are where a neck has them.** The head's was at the height of his
+      nose. Half of the turn is in the neck now and half over it.
+- [x] **The outline is set two centimetres back** (`OUTLINE`), for him and the board: it
+      came through the folds beside his nose as two black slits.
+
+Looked at through a long lens in the world, eight ways round: parked, from above,
+carving, standing and sprinting, beside the A-pose. And on both tiers in the open.
