@@ -36,7 +36,7 @@ and `plateau` — and all of them pass. **As of the fourth project there is no
 `node_modules` in this folder at all**, so neither command runs here: both
 went to the throwaway copy in the container on a real `npm install`, and
 `npm run build` with them. The check script runs ten since the hologram:
-`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth and `waves` the seventeenth. `react-router typegen` and `oxlint` are *not* safe:
+`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth, `waves` the seventeenth and `body` the eighteenth. `react-router typegen` and `oxlint` are *not* safe:
 both ship native bindings built for macOS arm64, so they fail outright from
 Claude's Linux VM and `tsc` runs against whatever types typegen last wrote.
 Anything that needs a real install, a real build, typegen or the linter, Claude
@@ -593,6 +593,9 @@ tools/og.py             not a landmark and not Blender — the pictures a shared
                         link shows, public/og/{slug}.jpg: screenshots of this
                         site's own plates (playwright). A new project needs one,
                         and the build stops without it
+tools/poses.py          not a landmark and not Blender — the rider's poses, from the
+                        running world (playwright, against `npm run dev`): rerun it
+                        when the rig, the clips or the riding pose change
 tools/palm.py           not a landmark — a library: three palms, a fern and a
                         boulder, instanced across the isle by `Isle.tsx`
 src/Debug.tsx           ?debug — radii, blockout boxes, waypoints, prop discs
@@ -629,6 +632,13 @@ src/Ship.tsx            the character: the flight controller, and the hulls
                         it drives — a hovering saucer and a boat on the water —
                         and the saucer's glow on the ground and the chips of
                         the tiles its beam takes (`Glow`, `Dust`)
+src/body.ts             the rider measured as a physiotherapist would: the back's
+                        bend joint by joint, the knees, elbows and shoulders, the
+                        hips' level, the head over his centre of mass, and what of
+                        it is not a person — pure, run in development on the pose
+                        just drawn (`watch` in `Ship.tsx`) and by `body.check.ts`
+                        on the poses `tools/poses.py` records from the world
+                        (`body.poses.json`)
 src/useInput.ts         invariant 8 — the only place input is read, keys and touch
 src/stick.ts            the thumb stick's arithmetic, and its check beside it
 src/camera.ts           the follow camera's two sums — a push read against the

@@ -9811,3 +9811,46 @@ Seb: a small icon for the Sudoku Solver and for RAG Lab on the minimap.
 
 Open, and Seb's: both are invented rather than reduced from something the project
 already had, so whether they read as the project is his eye.
+
+## His body, measured: the arms (20 December 2026)
+
+Seb: make his position and movement anatomically right, round by round, against
+two clips of surfers at trim, until a list of checks passes — every joint in a
+human range, knees over the toes, hips level unless carving, a spine that curves
+rather than hinges, the head over his mass, planted feet still, nothing through
+the board or himself, and the limbs the same length left and right. What he saw
+first: arms held up and stiff, bumps between the shoulders and the neck, and an
+upper back curved the wrong way.
+
+- [x] **He is measured now, not looked at** (`src/body.ts`). A pose is the seventeen
+      bones where the world drew them; out of it come the back's bend at each of its
+      three joints, the trunk's pitch, the hips' level, each arm's raise off the trunk
+      and its elbow, each knee and how far it is off the plane of its own foot, the
+      head over his centre of mass by Dempster's shares, and his feet in the board's
+      frame. `HUMAN` is what a body can do at all; `RIDING` is what the two clips do
+      at trim — trunk 18–50° over, upper back rounded, upper arms 12–62° off the
+      trunk, elbows 35–120°, hands at the hips.
+- [x] **`tools/poses.py` records him from the running world** — parked, cruising,
+      carving each way, a jump and its landing, standing, jogging and running with
+      the board — as pairs of consecutive frames, so a foot's speed is a frame's. In
+      development `watch` in `Ship.tsx` measures every pose a few times a second and
+      says each new fault once in the console.
+- [x] **`body.check.ts` holds the recording to the limits**, and holds `body.ts` to
+      poses built wrong — a knee and an elbow bent backwards, a shoulder in the ear,
+      a hand through the chest, a hinge, hips off level, a knee off its toes, a hollow
+      back, a stretched leg, a sliding foot. What is not fixed yet is listed in `OPEN`,
+      and a fault that leaves the recording without leaving the list fails too, so
+      the list can only get shorter.
+- [x] **The arms hang.** The leading arm was held out at 80–98° off the trunk with the
+      elbow nearly straight, which is what lifted the deltoid into the bumps by his
+      neck. Each hand is now put somewhere — by the hip, a little ahead, a little out —
+      and the arm solved to it (`armTo`, the closed form `carry()` already had). At trim
+      the upper arms are 20–52° off the trunk and the elbows 96–118°. On a wave the
+      hands give (`BODY.hands`, a spring on the heave and the landing), so they are
+      never twice in the same place; in a turn the outside arm swings out and up and
+      the inside one tucks, a fifth of a metre at most; in the air they open.
+
+Open after this round, by the measures: the upper back is hollow (−2 to −7° at the
+chest, where the clips have it rounded) in every riding pose; the hips are 11–13° off
+level parked, cruising and landing; the front knee is up to 13 cm off its toes in a
+right carve; the hips swing 9–13° jogging and running.

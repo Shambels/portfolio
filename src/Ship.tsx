@@ -26,6 +26,7 @@ import { glow } from './straight'
 import { asBytes } from './texture'
 import { THIN_INK, rimless } from './toon'
 import type { ShipModel } from './WorldGate'
+import { faults, measure, type Pose } from './body'
 import { PHONE, STAGE, TURN as TURN_AROUND, off } from './device'
 import surferFull from './models/surfer.glb?url'
 import surferPhone from './models/surfer.phone.glb?url'
@@ -979,7 +980,26 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
 
+  // Development: `__put(x, z, yaw, ashore)` stands him there, for `tools/poses.py`.
+  const put = useRef<[number, number, number, number] | null>(null)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    ;(window as unknown as { __put: (x: number, z: number, yaw: number, ashore: number) => void }).__put =
+      (x, z, y, a) => { put.current = [x, z, y, a] }
+  }, [])
+
   useFrame((state, delta) => {
+    if (import.meta.env.DEV && put.current) {
+      const [x, z, y, a] = put.current
+      put.current = null
+      rig.current.position.set(x, 0, z)
+      yaw.current = camYaw.current = y
+      vel.current.set(0, 0, 0)
+      beached.current = a
+      dash.current = false
+      grind.current = null
+      reset.current = snap.current = true
+    }
     // Floored as well as capped: a backgrounded tab returns with a huge delta, and
     // two frames inside one clock tick give delta 0 — which the acceleration
     // divides by, and one NaN frame hides the ship for the rest of the session.
@@ -2560,6 +2580,7 @@ function Surfer({ visible, onRider }: { visible: boolean; onRider: () => void })
   // you are actually going now that the plume belongs to the saucer.
   useFrame(() => {
     if (!visible) return
+    if (import.meta.env.DEV) SEEN.board = board.current
     // The wake goes before the board does, and that ordering is the point: it
     // is water the board left behind, so it has to be gone by the time the
     // board is in the air. It fades over the first sand rather than over the
@@ -3324,8 +3345,14 @@ const _ID = new THREE.Quaternion()
  */
 function carry(r: Rig, a: Arm): void {
   boardAt(r, _foot, _qw)
-  const wrist = _to.copy(HOLD_WRIST).applyQuaternion(_qw).add(_foot)
-  const elbowAt = _aim.copy(HOLD_ELBOW).applyQuaternion(_qw).add(_foot)
+  armTo(r, a, _to.copy(HOLD_WRIST).applyQuaternion(_qw).add(_foot),
+    _aim.copy(HOLD_ELBOW).applyQuaternion(_qw).add(_foot))
+  hold(r, a)
+}
+
+/** An arm's two bones to put its wrist at `wrist`, its elbow out toward
+ *  `elbowAt`, both in board space — `carry`'s solve, and the riding arms'. */
+function armTo(r: Rig, a: Arm, wrist: THREE.Vector3, elbowAt: THREE.Vector3): void {
   const shoulder = _hip.setFromMatrixPosition(restOf(a.upper.bone, r.root, _mat))
   const d = _dir.subVectors(wrist, shoulder)
   const span = THREE.MathUtils.clamp(d.length(), Math.abs(a.up - a.low) + 1e-3, a.up + a.low - 1e-3)
@@ -3343,7 +3370,6 @@ function carry(r: Rig, a: Arm): void {
   restOf(r.chest.bone, r.root, _mat).decompose(_v, _qc, _scale)
   a.upper.bone.quaternion.copy(_qa).premultiply(_qc.invert())
   a.fore.bone.quaternion.copy(_qb).premultiply(_qa.invert())
-  hold(r, a)
 }
 
 /**
@@ -3591,9 +3617,15 @@ function untwist(r: Rig): void {
  * for a visitor who asked for less motion (invariant 6).
  */
 type Sway = [at: number, v: number]
-const BODY: Record<'chest' | 'arms' | 'knees' | 'crouch', Sway> = {
-  chest: [0, 0], arms: [0, 0], knees: [0, 0], crouch: [0, 0],
+const BODY: Record<'chest' | 'arms' | 'knees' | 'crouch' | 'hands', Sway> = {
+  chest: [0, 0], arms: [0, 0], knees: [0, 0], crouch: [0, 0], hands: [0, 0],
 }
+const _aF = new THREE.Vector3()
+const _aL = new THREE.Vector3()
+const _aC = new THREE.Vector3()
+const _aS = new THREE.Vector3()
+const _aW = new THREE.Vector3()
+const _aE = new THREE.Vector3()
 function follow1(s: Sway, to: number, rate: number, give: number, dt: number): number {
   // In steps short enough for the stiffest of them on a slow frame.
   const n = Math.ceil(dt / 0.02)
@@ -3715,44 +3747,46 @@ function ride(r: Rig, t: number, dt: number): void {
   bend(r.head, -0.05 * slope + 0.05 * slam - 0.10 * air + 0.04 * drift,
     0.26 * c + 0.05 * drift + 0.42 * gaze, -0.05 * tilt - 0.02 * bank + 0.03 * sway)
 
+  // The arms. They hang: from the shoulders, under their own weight, the
+  // elbows soft and the hands about the hips and a little in front — which is
+  // what both of Seb's reference clips show at trim, and what a body does when
+  // nothing is asking its arms for anything. They used to be held out, the
+  // leading one level with the shoulder, and that was also what put a lump of
+  // deltoid either side of his neck.
+  //
+  // So each arm is solved to a place for the hand rather than bent joint by
+  // joint (`armTo`): the hand is put where it belongs and the elbow follows.
+  // The place is built in the frame he stands in — down the way gravity is,
+  // forward where his hips face, out to the side the arm is on — so it holds
+  // whatever the trunk is doing above the hips.
+  //
+  // On top of hanging, three things move them. The water: a sprung lag on
+  // the deck's vertical, so a bump sends the hands down, past and back
+  // (`BODY.hands`). A turn: the arm on the outside of it swings out and up
+  // and the inside one drops, by a third of the way to the shoulder and no
+  // more. And the air: both come up and out, for balance.
+  const bounce = follow1(BODY.hands, 0.085 * heave + 0.11 * slam, 7.5, 0.26, dt)
+  restOf(r.hips.bone, r.root, _mat).decompose(_v, _qa, _scale)
+  _aF.set(0, 0, 1).applyQuaternion(_qa).setY(0).normalize()
+  const midX = _aC.setFromMatrixPosition(restOf(r.chest.bone, r.root, _mat))
   for (const a of r.arms) {
-    /**
-     * One arm goes up in a turn, and which one is the whole point.
-     *
-     * It is the arm on the *outside* of the circle. Turning to the visitor's
-     * right, the rider throws up his left; turning left, his right. That is not
-     * a stylistic choice — it is where the counterweight has to be, out over
-     * the water the board is turning away from, while the inside hand drops
-     * toward the face.
-     *
-     * `side` is +1 for the leading arm, which is his left, because the model
-     * faces its open side. The camera sits astern looking down +z, so the
-     * visitor's right is the world's -x, and a turn that way runs the heading
-     * negative — which makes `-c * side` positive for exactly the arm that
-     * should rise, on both sides, with one expression and no branch. Clamped at
-     * zero so the other arm gets nothing from it and is left to the small
-     * shared roll below, which drops it.
-     *
-     * What carries `side` on its own is what is symmetrical — both arms rise in
-     * the air, both drop on a landing. The `tilt` and `slope` terms do not:
-     * they are the arms' own small share of the levelling, on top of what they
-     * have already inherited from the chest. There is deliberately no `bank`
-     * term; the chest has already handed them two thirds of the carve, and a
-     * fourth counter-rotation on the end of the longest lever in the silhouette
-     * was the single thing that read as flailing.
-     *
-     * The x term is negated against the other two and that is not a typo: one
-     * arm reaches forward and the other aft, so a pitch about the deck's own x
-     * axis raises one and drops the other, and it has to be the mirror of the
-     * roll beside it or airborne comes out as one arm up and one arm down.
-     */
-    const up = Math.max(0, -ca * a.side)
-    bend(a.upper,
-      -0.10 * air * a.side + 0.05 * RIDE.push - 0.10 * slope,
-      0.05 * ca * a.side - 0.10 * up * a.side + 0.07 * after,
-      -0.10 * ca - 0.08 * tilt + a.side * (0.55 * up + 0.20 * air - 1.1 * give + 0.05 * flutter + wide - 0.30 * tall + 0.05 * after * a.side))
-    fold(a.fore, a.elbow, 0.30 * up + 0.06 * Math.abs(ca) + 0.20 * slam + 0.16 * air + 0.03 * flutter + 0.22 * tall + 0.06 * after)
-    fold(a.hand, a.wrist, 0.10 * up + 0.14 * slam)
+    const shoulder = _aS.setFromMatrixPosition(restOf(a.upper.bone, r.root, _mat))
+    // Out: across his front, toward the side this shoulder is on.
+    _aL.crossVectors(_AY, _aF)
+    if (_aL.dot(_v.subVectors(shoulder, midX)) < 0) _aL.negate()
+    const lead = a.side > 0
+    const swing = Math.max(0, -ca * a.side)
+    const inside = Math.max(0, ca * a.side)
+    const down = (lead ? 0.35 : 0.39) + bounce * (lead ? 1 : 0.8) - 0.20 * swing + 0.06 * inside
+      - 0.12 * air + 0.01 * flutter - 0.16 * wide + 0.08 * tuck
+    const ahead = (lead ? 0.22 : 0.15) + 0.03 * after + 0.05 * swing - 0.05 * inside + 0.04 * RIDE.push
+      + 0.10 * tuck
+    const out = (lead ? 0.10 : 0.07) + 0.15 * swing - 0.02 * inside + 0.10 * air + 0.25 * wide
+    const wrist = _aW.copy(shoulder).addScaledVector(_AY, -down).addScaledVector(_aF, ahead).addScaledVector(_aL, out)
+    // The elbow back and a little out, as a hanging arm's is.
+    const elbowAt = _aE.copy(shoulder).addScaledVector(_AY, -0.2).addScaledVector(_aF, -0.35).addScaledVector(_aL, 0.25)
+    armTo(r, a, wrist, elbowAt)
+    fold(a.hand, a.wrist, 0.18 + 0.10 * swing + 0.14 * slam)
   }
 
   // And the legs answer wherever the hips ended up. `hipsFrom` is constant —
@@ -3781,6 +3815,69 @@ function ride(r: Rig, t: number, dt: number): void {
     // The dip: bent over the board he is reaching for, and back up with it.
     bend(r.spine, 0.35 * pick, 0, 0, r.spine.bone.quaternion)
     bend(r.chest, 0.20 * pick, 0, 0, r.chest.bone.quaternion)
+  }
+}
+
+/**
+ * Development only: the rider measured as he is drawn (`body.ts`), a few times
+ * a second, and each new way he is not a person said once in the console. And
+ * `__pose()`, the same pose for `tools/poses.py` to record into
+ * `body.poses.json`, which `body.check.ts` holds to the same faults.
+ */
+type Pair = { pose: Pose; next: Pose; dt: number; doing: ReturnType<typeof doing> }
+const SEEN: {
+  board: THREE.Object3D | null; said: Set<string>; next: number
+  /** `__pose()` waiting: the pose of one frame, then the next one's. */
+  want: ((p: Pair) => void) | null; first: { pose: Pose; t: number } | null
+} = { board: null, said: new Set(), next: 0, want: null, first: null }
+const POSE_BONES = BONES
+function poseOf(r: Rig): Pose {
+  r.root.updateWorldMatrix(true, true)
+  const p: Record<string, number[]> = {}
+  for (const b of r.bones) p[b.name] = b.getWorldPosition(_v).toArray()
+  for (const n of ['hips', 'chest', 'head', 'legF_foot', 'legB_foot'] as const) {
+    const b = r.bones[POSE_BONES.indexOf(n)]!
+    b.getWorldQuaternion(_qa)
+    p[`${n}_y`] = _v.set(0, 1, 0).applyQuaternion(_qa).toArray()
+    p[`${n}_z`] = _v.set(0, 0, 1).applyQuaternion(_qa).toArray()
+  }
+  for (const a of r.arms) {
+    a.upper.bone.getWorldQuaternion(_qa)
+    p[`hinge${a.side > 0 ? 'F' : 'B'}`] = a.elbow.clone().applyQuaternion(_qa).toArray()
+  }
+  const pose = p as unknown as Pose
+  if (SEEN.board) {
+    SEEN.board.updateWorldMatrix(true, false)
+    pose.board = SEEN.board.matrixWorld.toArray()
+  }
+  return pose
+}
+/** What he is doing, which decides what is asked of him. */
+const doing = () => ({
+  riding: RIDE.land < 0.05,
+  turning: Math.abs(RIDE.turn) > 0.25,
+  aloft: RIDE.air > 0.3 || TRICK.turn !== 0 || RIDE.slam > 0.05,
+})
+function watch(r: Rig, t: number): void {
+  // Two drawn frames running, so that a foot's speed is a frame's and not a
+  // guess across however long the recorder took to ask again.
+  const w = window as unknown as { __pose?: () => Promise<Pair> }
+  w.__pose ??= () => new Promise((res) => { SEEN.want = res; SEEN.first = null })
+  if (SEEN.want) {
+    const now = performance.now() / 1000
+    if (!SEEN.first) SEEN.first = { pose: poseOf(r), t: now }
+    else if (now > SEEN.first.t) {
+      SEEN.want({ pose: SEEN.first.pose, next: poseOf(r), dt: now - SEEN.first.t, doing: doing() })
+      SEEN.want = null
+    }
+  }
+  if (t < SEEN.next) return
+  SEEN.next = t + 0.25
+  for (const f of faults(measure(poseOf(r)), doing())) {
+    const key = f.replace(/-?[\d.]+/g, '#')
+    if (SEEN.said.has(key)) continue
+    SEEN.said.add(key)
+    console.warn(`[rider] ${f}`)
   }
 }
 
@@ -3819,6 +3916,7 @@ function Rider({ visible, onLoad }: { visible: boolean; onLoad: () => void }) {
   useFrame((state, dt) => {
     if (!visible) return
     ride(rig, state.clock.elapsedTime, Math.min(dt, 0.1))
+    if (import.meta.env.DEV) watch(rig, state.clock.elapsedTime)
     // And the board comes up with him. It lags the crouch deliberately — the
     // dip in `ride()` is him reaching for it, and a board that started rising
     // with his hips would be one he never touched. One eased number for the
