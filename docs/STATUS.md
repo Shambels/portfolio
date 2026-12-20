@@ -9438,3 +9438,14 @@ for what a search opens. What it does not look at, one commit each:
       were hovered, none with `layout.display-list.retain` off, none without
       `contain`. A different `z-index` for each did not help. Nothing is lost: the
       box has a fixed size and `overflow: hidden`.
+
+## Phones, second pass
+
+Seb: the world still stutters on a phone, and the three crafts are nearly black
+there. One commit each. Everything here is behind `PHONE` (`device.ts`), which a
+tablet is too, and leaves a computer's frame alone, except the saucer's hull.
+
+- [x] **The saucer's hull is not black** (`Saucer` in `Ship.tsx`), anywhere. It was
+      wound inside out, as the islands were: its faces were culled and what was
+      left was the inside of its ink. It is the light grey it was always written
+      as, so this changes a computer's picture too, with Seb's yes.

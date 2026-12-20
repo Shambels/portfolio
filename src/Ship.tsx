@@ -1942,7 +1942,12 @@ function Saucer({ visible }: { visible: boolean }) {
   return (
     <group visible={visible}>
       <mesh material={hull}>
-        <latheGeometry args={[PROFILE.map(([x, y]) => new THREE.Vector2(x, y)), 48]} />
+        {/* Bottom up: a lathe winds its faces by the order of its points, and the
+            way `PROFILE` is written winds them into the hull. The grey faced
+            inward and was culled, and the black disc this was for months was
+            the inside of its own outline. The islands had the same
+            (`island` in `Islands.tsx`). */}
+        <latheGeometry args={[[...PROFILE].reverse().map(([x, y]) => new THREE.Vector2(x, y)), 48]} />
       </mesh>
 
       <mesh material={glass} geometry={dome} position-y={0.08} />
