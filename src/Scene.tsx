@@ -9,9 +9,9 @@ import { Particles } from './Particles'
 import { Sound } from './Sound'
 import { Debug } from './Debug'
 import { Direct, Post } from './Post'
-import { PHONE, POST, PROFILE, off } from './device'
+import { POST, PROFILE, off } from './device'
 import { Profiler } from './Profiler'
-import { Resolution } from './Resolution'
+import { Resolution, ratioNow } from './Resolution'
 import { Ink } from './Ink'
 import type { Sea, ShipModel } from './WorldGate'
 
@@ -66,7 +66,10 @@ export default function Scene({
       // arm's length is not on a 400-point screen, and the GPU under it is a
       // fraction of the one it is being asked to feed. `docs/STATUS.md`, "The
       // phone tier".
-      dpr={[1, PHONE ? 1.25 : 1.5]}
+      //
+      // And a window past 4.4 million pixels gets what fits in that. All three
+      // are `pixelRatio` in `device.ts`, and `Resolution` keeps it.
+      dpr={ratioNow()}
       gl={(props) => {
         // No MSAA. r3f asks for `antialias: true` by default, and a
         // WebGPURenderer passes its sample count on to every `pass()` that does

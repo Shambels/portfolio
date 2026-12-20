@@ -577,7 +577,8 @@ src/noise.ts            `fractal()` — every noise field goes through it, never
                         `mx_fractal_noise_float` directly; reads a baked tile
 src/noiseBake.ts        that tile: improved Perlin, periodic, baked to bytes —
                         run by `noise.worker.ts`
-src/Resolution.tsx      the pixel ratio, stepping down when the frame rate falls
+src/Resolution.tsx      the pixel ratio, stepping down when the frame rate falls, and
+                        kept where it was put
 src/toon.ts             the world's light: cel bands — `toon()`, `band()` — and
                         `CelLightingModel`, which every standard material uses
 src/Ink.tsx             the outlines — every lit mesh under it, inked
@@ -596,7 +597,8 @@ src/camera.ts           the follow camera's two sums — a push read against the
 src/world.ts            landmark layout + proximity, read from the content;
                         coastlines, moorings and lagoons, isles included
 src/device.ts           `PHONE` — a finger and no hover, or `?tier=` — and
-                        `octaves()`; `POST` — `Post` on a computer, straight to
+                        `octaves()`; `pixelRatio()`, the caps on a frame's pixels;
+                        `POST` — `Post` on a computer, straight to
                         the canvas with MSAA on a phone; `?debug&off=` to take
                         parts out and time them. The only thing that may differ between a phone
                         and a computer is what a frame costs, never what is in it
