@@ -9403,3 +9403,5 @@ for what a search opens. What it does not look at, one commit each:
       their other languages. `/pianow/…`, the stores' address, is a copy of
       `/en/pianow/…` and now says so.
 - [x] **The 404 names no canonical and no other languages.**
+- [x] **The menu button's name has the letters it shows in it** ("Menu, EN"): the
+      one check Lighthouse failed, and does not count.
