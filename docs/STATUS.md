@@ -9306,3 +9306,6 @@ of them can go on its own.
       the frame at the spawn and 15% facing the isle, on swiftshader; the same
       picture. A GPU that sorts hidden surfaces itself, as Apple's do, may
       already have been saving this.
+- [x] **The world starts loading at the link** (`fetchWorld` in `WorldGate.tsx`):
+      on hover, on focus, or with the finger down, where it used to wait for the
+      flight to end. Nothing is fetched by a visitor who does not go near it.
