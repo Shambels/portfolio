@@ -9378,3 +9378,5 @@ for what a search opens. What it does not look at, one commit each:
       every page and a 1200 x 630 picture for each project and the front page:
       screenshots of the stage's own plates, so nothing was drawn twice. The
       build stops if a project has none.
+- [x] **A title says what the thing is** (`pageTitle`, per locale). "Tablo —
+      Sebastien Pinchetti" is only a result for somebody who knows both names.

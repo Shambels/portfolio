@@ -645,7 +645,7 @@ English carries the structural frontmatter (`year`, `stack`, `site`, `repo`,
 one that ships as a VS Code extension, and
 the world's `landmark`, `order`, `pos`, `size`, `radius`, `waypoint`, and the
 index chart's optional `mapScale`); `fr` and
-`nl` carry only `title` and `summary` beside their prose. A URL is never written
+`nl` carry only `title`, `pageTitle` and `summary` beside their prose. A URL is never written
 down three times. A locale with no file for a slug falls back to English rather
 than 404ing.
 

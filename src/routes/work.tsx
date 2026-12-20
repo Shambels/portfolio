@@ -332,7 +332,7 @@ export default function Work() {
 
   return (
     <>
-      <Head title={`${t.workTitle} — ${t.name}`} description={t.workDescription} />
+      <Head title={t.workPageTitle} description={t.workDescription} />
       <style dangerouslySetInnerHTML={{ __html: lit }} />
 
       <div className="atlas" data-on={ledger[on - 1]?.slug}>
