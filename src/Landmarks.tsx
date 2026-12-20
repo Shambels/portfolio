@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
+import { useGLTF } from './gltf'
 import * as THREE from 'three/webgpu'
 import {
   abs, atan, clamp, color, cos, exp, float, floor, fract, frontFacing, hash, length, max, min, mix, mod,

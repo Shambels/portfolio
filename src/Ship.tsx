@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import * as THREE from 'three/webgpu'
 import { abs, color, fract, normalLocal, oneMinus, positionLocal, sin, smoothstep, texture, time, uniform, uv, vec3 } from 'three/tsl'
 import { useFrame } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
+import { useGLTF } from './gltf'
 import { useInput } from './useInput'
 import { steer, swing } from './camera'
 import { PART, swell } from './Scenery'

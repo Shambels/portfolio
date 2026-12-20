@@ -302,7 +302,7 @@ Breaking one is allowed. Doing it without saying so is not.
   The two shipped files are meshopt-compressed by `gltfpack`, pinned and run
   through `npx` at the end of `tools/surfer.py` (`--no-pack` skips it; the
   file is then the same model, four times heavier). The decoder is already in
-  drei's `useGLTF`, so it costs the bundle nothing.
+  `useGLTF` (`src/gltf.ts`).
 - A screenshot Claude renders to *look* at the work is not an asset. It goes to
   the session's own scratchpad, not into this repo; a frame earns a file in
   `Claude outputs/` only when `docs/STATUS.md` cites it by name as the evidence
@@ -588,6 +588,7 @@ src/Resolution.tsx      the pixel ratio, stepping down when the frame rate falls
                         kept where it was put
 src/texture.ts          a model's texture as bytes where the browser hands over an
                         `<img>`, which Safari's WebGPU drops in silence
+src/gltf.ts             `useGLTF`: three's own loader with meshopt, instead of drei's
 src/Warm.tsx            a phone's shaders, built while riding and not on arriving
 src/straight.ts         a phone's frame, straight to the canvas: the tone mapping and
                         the sRGB at the end of every material, so three keeps no

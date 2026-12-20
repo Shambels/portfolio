@@ -9497,3 +9497,15 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
 - 4x MSAA is still on there. It is half the frame on swiftshader and nearly free
   on a tiled GPU: `?debug&off=msaa` says which, and it is the next lever.
 - Memojo's first photograph still builds its own set on the way in (`Shutter`).
+
+### And the first load
+
+Seb, off the same iPhone: still long. Timed on an emulated one, 10 Mbit/s and the
+processor held to a quarter, straight to `/en/world`: the canvas first drawn at
+3.1 s and the rider in it at 5.5.
+
+- [x] **One three** (`vite.config.ts`, `gltf.ts`). The canvas chunk carried the
+      WebGL renderer as well, which nothing uses, because react-three-fiber and
+      drei's loader import it. `three` is `three/webgpu` for everybody now and
+      the loader is three's own: 398 kB gz for 484, and a fifth less to start up.
+      `@react-three/drei` has no import left and can be uninstalled.

@@ -23,6 +23,9 @@ const rootRedirect: Plugin = {
 }
 
 export default defineConfig({
+  // One three. react-three-fiber and the model loader import `three`, which is
+  // the WebGL renderer with the same core; everything here is `three/webgpu`.
+  resolve: { alias: [{ find: /^three$/, replacement: 'three/webgpu' }] },
   plugins: [
     // `enforce: 'pre'` so MDX is compiled to JS before React Router looks at it.
     { enforce: 'pre', ...mdx({ remarkPlugins: [remarkFrontmatter, remarkMdxFrontmatter] }) },

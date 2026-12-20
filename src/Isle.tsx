@@ -1,5 +1,5 @@
 import { Suspense, useMemo } from 'react'
-import { useGLTF } from '@react-three/drei'
+import { useGLTF } from './gltf'
 import * as THREE from 'three/webgpu'
 import {
   clamp, mix, normalWorld, oneMinus, positionLocal, positionWorld,
