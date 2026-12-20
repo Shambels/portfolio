@@ -138,7 +138,7 @@ const fr: Strings = {
   workTitle: 'Projets',
   workPageTitle: 'Applications, outils et sites de Sebastien Pinchetti',
   worldPageTitle: 'Mes projets en 3D — Sebastien Pinchetti',
-  workIntro: "Ce que j'ai construit. Pour chacun, les choix que j'ai fait et ce que ça a coûté ; quand le code n'est pas public, juste une description.",
+  workIntro: "Ce que j'ai construit. Pour chacun, les choix que j'ai faits et ce que ça a coûté ; quand le code n'est pas public, juste une description.",
   workDescription: "Des apps et des outils : recherche de photos privée, piano, schémas électriques, analyse de Scrabble, extension VS Code, chatbot RAG et d'autres.",
   worldDescription: "Surfez, naviguez ou volez d'île en île dans votre navigateur. Chacune est un projet : un iceberg, un piano géant, un escalier de tiroirs.",
 
