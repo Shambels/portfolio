@@ -9,6 +9,13 @@ BASE="${DEPLOY_URL:-https://pinchs.be}"
 
 npm run build
 
+# Compressed here, once and as hard as it goes, rather than by nginx on every
+# request at level 1: `gzip_static` in `deploy/nginx.conf` sends the `.gz` when
+# it is there. `-n` keeps the date out of it, so the same file is the same
+# bytes. Fonts, images and AVIFs are compressed already.
+find build/client -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \
+  -o -name '*.data' -o -name '*.glb' \) -exec gzip -9 -n -k -f {} +
+
 # macOS ships openrsync, which has neither --chmod nor -z. Fix the modes here
 # instead: files in public/ are mode 600 in the repo, and rsync -a preserves
 # that, which nginx serves as a 403.
@@ -39,5 +46,12 @@ for probe in "/ 302" "/en 200" "/en/world 200" "/fr/work/sqrubs 200" "/nl/work 2
   code=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE$1")
   [ "$code" = "$2" ] || { echo "smoke: $1 -> $code, wanted $2"; exit 1; }
 done
+
+# And that a model goes out compressed, which needs `gzip_static` on the server.
+# A warning and not a failure: the site works without it, only heavier, and the
+# server's config is copied up by hand (README, "Deploying a new version").
+glb=$(cd build/client && ls assets/surfer-*.glb | head -1)
+curl -sS -o /dev/null -D - -H 'Accept-Encoding: gzip' "$BASE/$glb" | grep -qi '^content-encoding: gzip' \
+  || echo "warning: /$glb is not compressed — copy deploy/nginx.conf to the server"
 
 echo "deployed to $HOST:$DIR — smoke ok"

@@ -9282,3 +9282,17 @@ further down it.
       text at 4.5 to 1 or better in the dark; the turn both ways and its two
       ends; the flight; and no script, where the printed sea stands on its own
       dark water.
+
+## A performance pass
+
+Seven changes out of fourteen proposed, chosen by Seb from an audit of the live
+site on his MacBook and a build in Claude's container. One commit each, so any
+of them can go on its own.
+
+- [x] **Models travel compressed** (`deploy.sh`, `deploy/nginx.conf`). They never
+      had: `gzip_types` named `model/gltf-binary`, and nothing on the server
+      calls a `.glb` that. The eleven a first visit to the world loads were
+      3.15 MB on the wire and are 1.66. Scripts and pages were at gzip's level 1
+      and are at 9. Compressed once, at deploy. **The config has to be copied to
+      the server by hand**; until it is, the deploy warns and the site is as it
+      was.
