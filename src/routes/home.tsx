@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router'
 import { Grove } from '../Grove'
 import { Head } from '../Head'
+import { AboutMe } from '../JsonLd'
 import { Sea } from '../Sea'
 import { CONTACT, SOURCE_LOCALE, STRINGS, isLocale, type Locale } from '../i18n'
 import { HORIZON, ROWS, STILL, print } from '../waves'
@@ -94,6 +95,7 @@ export default function Home({ loaderData: { work, still } }: Route.ComponentPro
   return (
     <>
       <Head title={`${t.name} — ${t.role}`} description={t.tagline} />
+      <AboutMe locale={locale} />
 
       <div className="intro">
         <img

@@ -41,6 +41,10 @@ export type Project = {
    *  and the link is the reader's own locale's. */
   privacy?: string
   support?: string
+  /** For a project somebody can run: what kind of application it is, in
+   *  schema.org's words, and what it runs on. `free` where its page says it
+   *  costs nothing. Only `src/jsonld.tsx` reads it. */
+  app?: { category: string; os: string; free?: boolean }
   /** Which shape builds it — see `BUILD` in `src/Landmarks.tsx`. */
   landmark: string
   /** Island centre, XZ. The plateau height is one constant, `GROUND`. */
@@ -181,6 +185,7 @@ function build(slug: string, locale: Locale): Project {
     marketplace: typeof fm.marketplace === 'string' ? fm.marketplace : undefined,
     privacy: typeof fm.privacy === 'string' ? fm.privacy : undefined,
     support: typeof fm.support === 'string' ? fm.support : undefined,
+    app: fm.app as Project['app'],
     landmark: str(fm.landmark, file, 'landmark'),
     pos: [px, pz],
     size: [sx, sy, sz],
