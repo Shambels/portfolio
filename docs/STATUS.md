@@ -9384,3 +9384,6 @@ for what a search opens. What it does not look at, one commit each:
       characters at most). The summaries ran to 247 and were cut off in French
       and Dutch. The index's had counted seven projects over eight, so it does not
       count any more; the world's was "Software developer."
+- [x] **Structured data** (`JsonLd.tsx`): the person and the site on the front
+      page, the trail and the project on a case study, as an application where it
+      is one (`app`, in the English frontmatter).

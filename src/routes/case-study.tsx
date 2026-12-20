@@ -2,7 +2,8 @@ import type { ComponentType } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router'
 import { getProject, linksOf, loadProse, pagesOf, proseOf, type Plate } from '../content'
 import { Head } from '../Head'
-import { STRINGS, isLocale, type Locale } from '../i18n'
+import { AboutProject } from '../JsonLd'
+import { SITE_URL, STRINGS, isLocale, type Locale } from '../i18n'
 import { canRenderWorld, useWorld } from '../WorldGate'
 import type { Route } from './+types/case-study'
 import NotFound from './not-found'
@@ -133,6 +134,14 @@ export default function CaseStudy() {
   const article = (
     <article className="prose">
       {head}
+      <AboutProject
+        locale={locale}
+        slug={project.slug}
+        title={project.title}
+        description={project.description}
+        app={project.app}
+        links={linksOf(project).map((l) => new URL(l.href, SITE_URL).href)}
+      />
 
       <header>
         {meta}

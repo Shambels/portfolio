@@ -330,6 +330,8 @@ Breaking one is allowed. Doing it without saying so is not.
 src/root.tsx            the HTML document — <html lang>, stylesheet, Scripts
 src/routes.ts           the route table
 src/Head.tsx            a page's title, description and share card
+src/JsonLd.tsx          and what it is, in schema.org's words: the person and the
+                        site on the front page, the project on its own
 src/routes/locale.tsx   :lang layout — validates the locale, chrome, hreflang
 src/Menu.tsx            the top chrome — a <details> in the top right of the
                         `.topbar` row: home, work, the three languages, and the
