@@ -10,6 +10,12 @@ import { STATS, summary } from './stats'
  *  fetched the first time a route wants it, and after that it never unmounts. */
 const Scene = lazy(() => import('./Scene'))
 
+/** Starts on the canvas before its route does. The front page calls it when the
+ *  link into the world is about to be pressed, so that the flight is spent
+ *  loading; nobody who does not go near that link downloads anything. Failing
+ *  is nothing: the route asks again. */
+export const fetchWorld = () => { if (canRenderWorld()) import('./Scene').catch(() => {}) }
+
 /** The world's index, and the reason `/{lang}/world` no longer shows its panel.
  *  Its own chunk, for the same reason the canvas is one: the flat site never
  *  needs it. */

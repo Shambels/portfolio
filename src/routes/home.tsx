@@ -4,6 +4,7 @@ import { Grove } from '../Grove'
 import { Sea } from '../Sea'
 import { CONTACT, SOURCE_LOCALE, STRINGS, isLocale, type Locale } from '../i18n'
 import { HORIZON, ROWS, STILL, print } from '../waves'
+import { fetchWorld } from '../WorldGate'
 import type { Route } from './+types/home'
 import logo48 from '../assets/logo/logo-48.webp?no-inline'
 import logo72 from '../assets/logo/logo-72.webp?no-inline'
@@ -123,7 +124,17 @@ export default function Home({ loaderData: { work, still } }: Route.ComponentPro
             <a href={`mailto:${CONTACT.email}`}>{t.emailLabel}</a>
           </li>
           <li>
-            <Link to={world} className="to-world" onClick={fly}>
+            {/* A pointer over it, the keyboard on it or a finger down on it: the
+                world starts loading then, and not when the flight is over. */}
+            <Link
+              to={world}
+              className="to-world"
+              prefetch="intent"
+              onClick={fly}
+              onPointerEnter={fetchWorld}
+              onFocus={fetchWorld}
+              onPointerDown={fetchWorld}
+            >
               {t.exploreWorld}
               <span aria-hidden="true"> →</span>
             </Link>
