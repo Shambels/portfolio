@@ -50,7 +50,12 @@ export function Ink({ children }: { children: ReactNode }) {
     }
     if (PHONE) {
       edges.current = edges.current.filter((e) => e.parent)
-      for (const e of edges.current) e.visible = _at.setFromMatrixPosition(e.matrixWorld).distanceTo(camera.position) < FAR
+      for (const e of edges.current) {
+        // A landmark seen from afar is inked as what it is drawn with there
+        // (`distant` in `Landmarks`), and one with moving parts is not after.
+        e.material = ((e.parent as THREE.Mesh).material as THREE.Material).userData.ink as THREE.Material | undefined ?? INK
+        e.visible = _at.setFromMatrixPosition(e.matrixWorld).distanceTo(camera.position) < FAR
+      }
     }
   })
   return <group ref={group}>{children}</group>

@@ -366,12 +366,13 @@ function Planting({ plan, m }: { plan: Plan; m: Mats }) {
 }
 
 /** `isles` is which of them, and never changes: a phone makes the one he starts
- *  on first and the other after (`Later`). */
-export function Isle({ isles = ISLES }: { isles?: IsleData[] }) {
-  const { meshes, m, plans } = useMemo(() => ({
+ *  on first and the other after (`Later`). `bare` is without the stair and the
+ *  fall (`Away` in `Scene`). */
+export function Isle({ isles = ISLES, bare = false }: { isles?: IsleData[]; bare?: boolean }) {
+  const m = useMemo(() => materials(!bare && isles.some((i) => i.id === STAIR.isle)), [isles, bare])
+  const { meshes, plans } = useMemo(() => ({
     meshes: isles.map(terrain),
     plans: isles.map(plant),
-    m: materials(isles.some((i) => i.id === STAIR.isle)),
   }), [isles])
 
   return (
@@ -388,11 +389,11 @@ export function Isle({ isles = ISLES }: { isles?: IsleData[] }) {
               geometry is in world coordinates already — it is swept along the
               same rail the walk is held to — so it is not inside the placed
               group's transform, only inside its key. */}
-          {isle.id === STAIR.isle && <Stair />}
+          {!bare && isle.id === STAIR.isle && <Stair />}
           {/* ...and the fall off its landing pad, which is scenery with a job:
               it is what the doorway at the bottom of that stair hides behind.
               `fall.check.ts` holds it to that. */}
-          {isle.id === FALL.isle && <Fall />}
+          {!bare && isle.id === FALL.isle && <Fall />}
           <Suspense fallback={null}>
             <Planting plan={plans[i]!} m={m} />
           </Suspense>

@@ -9548,4 +9548,9 @@ call back later. So resolution and frame rate were no help, and fewer shaders wa
       a uniform buffer, whose length is in the text; they go as an attribute.
 - [x] **See-through and two-sided is one pass** (`forceSinglePass`): the wake, the
       fall, the beams, the hologram. It was two shaders, and a third that the
-      preparing built and nothing drew.
+      preparing built and nothing drew.- [x] **A landmark is a colour until he is on his way to it** (`standIns`,
+      `useBuilt`, a phone). From 40 units its own shaders are built one by one and
+      worn as they arrive. 46 off, the two can hardly be told apart, but for the
+      hologram, a pale square until 65. The far isle has its stair and its fall
+      from 130. 22 to load the world, seven of them after he is there; and on
+      the way to each landmark between none and twelve, once.

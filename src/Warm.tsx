@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
 import { useGLTF } from './gltf'
 import { PROP_SETS } from './plateau'
-import { surfboardUrl, surferUrl } from './Ship'
+import { PHONE } from './device'
+import { SHIP, surfboardUrl, surferUrl } from './Ship'
 import { LANDMARKS } from './world'
 
 /** A layer no camera sees. What is being made ready stands on it. */
@@ -16,6 +17,17 @@ const APART = 120
 /** And the longest anything stays out of sight, seconds, ready or not. A model
  *  that never arrives must not keep the other seven with it. */
 const AT_MOST = 12
+
+/** Whether he has been within `within` of a point yet. Once he has, it stays:
+ *  what was made for it is made. A computer does not wait, and nor does what a
+ *  link opened on (`now`). */
+export function useClose(x: number, z: number, within: number, now = false): boolean {
+  const [close, setClose] = useState(!PHONE || now)
+  useFrame(() => {
+    if (!close && Math.hypot(SHIP.pos.x - x, SHIP.pos.z - z) < within) setClose(true)
+  })
+  return close
+}
 
 /**
  * Everything that is not in front of the visitor when the world opens, on a

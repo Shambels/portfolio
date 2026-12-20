@@ -591,6 +591,7 @@ src/texture.ts          a model's texture as bytes where the browser hands over 
 src/gltf.ts             `useGLTF`: three's own loader with meshopt, instead of drei's
 src/Warm.tsx            `Later` — on a phone, everything but the sea, his isle and him:
                         mounted after him, out of sight, its shaders built there
+                        — and `useClose`, what waits until he is near it
 src/straight.ts         a phone's frame, straight to the canvas: the tone mapping and
                         the sRGB at the end of every material, so three keeps no
                         buffer of its own
