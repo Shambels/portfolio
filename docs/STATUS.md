@@ -9460,3 +9460,4 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
       `Scenery.tsx`): a quarter of the triangles, and the same water under the
       hull. It was proposed as a mesh half as fine everywhere, which would have
       put three vertices on a crest and the boat beside its own wave.
+- [x] **The world's panels are solid on a phone** (`index.css`), not blurred glass.

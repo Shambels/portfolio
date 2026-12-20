@@ -3497,6 +3497,16 @@ canvas {
   backdrop-filter: blur(14px);
 }
 
+/* Not glass on a phone. A blur over a canvas that changes every frame is worked
+   out again every frame, for as many panels as are up, on the GPU that is
+   already busy with the canvas. The same query as `PHONE` in `device.ts`. */
+@media (hover: none) and (pointer: coarse) {
+  .world :is(main, .map, .brand, .leave, .menu summary, .menu nav) {
+    backdrop-filter: none;
+    background-color: #0f1a20f2;
+  }
+}
+
 /* Ink on bright water, for the same reason as `.hud` below. */
 .world .foot {
   color: #04343a;
