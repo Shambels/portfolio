@@ -232,5 +232,3 @@ export const CONTACT = {
   email: 'pinchetti.dev@gmail.com',
   github: 'https://github.com/Shambels',
 } as const
-
-export const SITE_URL = 'https://pinchs.be'

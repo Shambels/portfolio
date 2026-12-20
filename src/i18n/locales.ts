@@ -1,6 +1,8 @@
 /** Locale lives in the route. No i18n library — see CLAUDE.md. */
 export const LOCALES = ['en', 'fr', 'nl'] as const
 
+export const SITE_URL = 'https://pinchs.be'
+
 export type Locale = (typeof LOCALES)[number]
 
 /** English is the source of truth for content and for every structural field. */
