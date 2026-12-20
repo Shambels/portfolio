@@ -85,7 +85,7 @@ export default function LocaleLayout() {
       {reading && (
         <Link
           className="leave prev"
-          to={`/${lang}/work/${reading}`}
+          to={`/${lang}/work/${reading}?world`}
           replace
           viewTransition
           aria-label={t.backToWorld}
@@ -146,7 +146,7 @@ export default function LocaleLayout() {
         {reading && (
           <Link
             className="leave"
-            to={`/${lang}/work/${reading}`}
+            to={`/${lang}/work/${reading}?world`}
             replace
             viewTransition
             aria-label={t.closeStudy}

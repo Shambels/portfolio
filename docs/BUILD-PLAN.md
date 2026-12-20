@@ -63,7 +63,7 @@ because mines have carts.
 - Walking within a landmark's radius opens its panel and pushes
   `/{lang}/work/{slug}` to history without remounting anything. Walking away
   pops back.
-- Hitting `/{lang}/work/{slug}` cold: if the world loads, spawn beside that
+- Hitting `/{lang}/work/{slug}?world` cold (the plain URL is the article): if the world loads, spawn beside that
   landmark with the panel open. If it does not, the prerendered flat page is
   already there and complete.
 - `/{lang}/work` is the flat index the skip link points at.

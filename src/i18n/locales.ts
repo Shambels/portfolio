@@ -30,20 +30,23 @@ export function withLocale(pathname: string, locale: Locale): string {
 
 /**
  * Where the world is allowed to show through: `/{lang}/world`, and a case study
- * reached by flying to it or by deep link. Everything else — the front page
+ * with `?world` on it, which is how flying to one opens it. Everything else — the front page
  * at `/{lang}`, the flat index the skip link points at, the 404 — is a still
  * surface with nothing moving behind it.
  *
- * `?read` is the way out, and it is a query rather than client state so that it
- * survives a reload, a share and the back button. The flat index links carry
- * it, and so does the panel's "read the case study": choosing to read never
- * leaves a scene running behind the prose.
+ * The plain URL is the article, because it is the canonical one: what a search
+ * result, a shared link and a crawler open is the page with the words on it. It
+ * was the other way round, with `?read` on the article, and everybody who came
+ * from a search landed in the sea. Old `?read` links still open the article.
+ *
+ * A query rather than client state so that a card survives a reload and the
+ * back button.
  */
 export function isWorldPath(pathname: string, search = ''): boolean {
-  if (new URLSearchParams(search).has('read')) return false
   const [, lang, section, slug, ...rest] = canonicalPath(pathname).split('/')
   if (!isLocale(lang) || rest.length) return false
-  return (section === 'world' && !slug) || (section === 'work' && !!slug)
+  if (section === 'world') return !slug
+  return section === 'work' && !!slug && new URLSearchParams(search).has('world')
 }
 
 /** The case study a world path is showing, if it is showing one. */

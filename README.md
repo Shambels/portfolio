@@ -67,7 +67,7 @@ Check, in order:
    `src/Ship.tsx`). Under `prefers-reduced-motion` it responds without
    oscillating.
 4. **Proximity.** Fly into one of the three landmarks. Inside its radius it
-   turns light blue, the URL becomes `/en/work/{slug}` and the panel opens with
+   turns light blue, the URL becomes `/en/work/{slug}?world` and the panel opens with
    that project's card — no reload, and the scene does not restart. Fly out and
    both revert, with the history no deeper than it was. Radii and positions come
    from the English frontmatter; `src/world.ts` maps them.
@@ -90,7 +90,7 @@ Check, in order:
    with the world on, then again with it off (`chrome://flags` → *WebGL* →
    Disabled, or just tab through it on a phone). Both have to read as finished:
    with the world, a card and a link; without it, the whole case study. From the
-   card, *read the case study* goes to `?read`, which is the same URL with
+   card, *read the case study* goes to the same URL without `?world`, with
    nothing running behind it and is what the flat index links to.
 10. **Reachable without flying.** `Tab` from a cold load: the skip link is first
    and goes to `/en/work`, and every landmark is a link on the home panel. Press

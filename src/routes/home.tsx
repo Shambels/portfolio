@@ -145,9 +145,7 @@ export default function Home({ loaderData: { work, still } }: Route.ComponentPro
         <ul className="shelf">
           {work.map(({ slug, title }) => (
             <li key={slug}>
-              {/* `?read`, as on the index: a case study opened from here is
-                  read, not flown to (`isWorldPath`). */}
-              <Link to={`/${locale}/work/${slug}?read`}>{title}</Link>
+              <Link to={`/${locale}/work/${slug}`}>{title}</Link>
             </li>
           ))}
         </ul>
