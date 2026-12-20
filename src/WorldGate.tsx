@@ -5,16 +5,50 @@ import {
 import { useLocation, useNavigate } from 'react-router'
 import { SOURCE_LOCALE, STRINGS, isWorldPath, localeOf, slugOf } from './i18n'
 import { STATS, summary } from './stats'
+import surferFull from './models/surfer.glb?url'
+import surferPhone from './models/surfer.phone.glb?url'
+import surfboardUrl from './models/surfboard.glb?url'
+import palmUrl from './models/palm.glb?url'
 
 /** Invariant 3 and the bundle budget in one line: the canvas is a chunk that is
  *  fetched the first time a route wants it, and after that it never unmounts. */
-const Scene = lazy(() => import('./Scene'))
+const scene = () => import('./Scene')
+const Scene = lazy(scene)
+
+/**
+ * The three files that are in front of the visitor when the world opens, asked
+ * for along with its code. The canvas asks for them itself, but only once its
+ * code has arrived, started and drawn a frame, which on a phone was two seconds
+ * after it could have. Same request, so it is answered by this one.
+ *
+ * Only URLs: nothing is in this chunk but three strings. The query is `PHONE`'s
+ * in `device.ts`, which is in the canvas's chunk.
+ */
+const fetchFiles = () => {
+  const tier = new URLSearchParams(window.location.search).get('tier')
+  const phone = tier ? tier === 'phone' : window.matchMedia('(hover: none) and (pointer: coarse)').matches
+  for (const href of [phone ? surferPhone : surferFull, surfboardUrl, palmUrl]) {
+    if (document.head.querySelector(`link[href="${href}"]`)) continue
+    // By hand: React's own `preload` does nothing until React has started.
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'fetch'
+    link.crossOrigin = 'anonymous'
+    link.fetchPriority = 'low' // than the code, without which they are no use
+    link.href = href
+    document.head.append(link)
+  }
+}
 
 /** Starts on the canvas before its route does. The front page calls it when the
  *  link into the world is about to be pressed, so that the flight is spent
  *  loading; nobody who does not go near that link downloads anything. Failing
  *  is nothing: the route asks again. */
-export const fetchWorld = () => { if (canRenderWorld()) import('./Scene').catch(() => {}) }
+export const fetchWorld = () => {
+  if (!canRenderWorld()) return
+  fetchFiles()
+  scene().catch(() => {})
+}
 
 /** The world's index, and the reason `/{lang}/world` no longer shows its panel.
  *  Its own chunk, for the same reason the canvas is one: the flat site never
@@ -92,6 +126,10 @@ export function canRenderWorld(): boolean {
   gl?.getExtension('WEBGL_lose_context')?.loseContext() // probing is not a reason to hold a context
   return (capable = !!gl)
 }
+
+// A visitor who lands in the world does not wait for the page to come alive
+// first, which is the only other thing that would ask.
+if (typeof window !== 'undefined' && isWorldPath(window.location.pathname, window.location.search)) fetchWorld()
 
 export function WorldGate({ children }: { children: ReactNode }) {
   const { pathname, search, state } = useLocation()

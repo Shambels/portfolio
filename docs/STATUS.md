@@ -9509,3 +9509,6 @@ processor held to a quarter, straight to `/en/world`: the canvas first drawn at
       drei's loader import it. `three` is `three/webgpu` for everybody now and
       the loader is three's own: 398 kB gz for 484, and a fifth less to start up.
       `@react-three/drei` has no import left and can be uninstalled.
+- [x] **The rider's files start with the world's code** (`WorldGate`). They were
+      asked for by the scene once it was running. A `<link rel=preload>` each, by
+      hand, because React's own `preload()` does nothing until React has started.
