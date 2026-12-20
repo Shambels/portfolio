@@ -9454,8 +9454,9 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
       shadow on them are the same on a computer, where there are enough pixels to
       see a fold in. That a phone does something more to them than draw them
       small was looked for and not found.
-- [x] **A far landmark has no outline** on a phone (`FAR` in `Ink.tsx`): past 90
-      units, looked at twice a second. A quarter of the spawn's draw calls.
+- [x] **A far landmark has no outline** on a phone (`FAR` in `Ink.tsx`): past 110
+      units, looked at twice a second. One draw call in ten at the spawn, more
+      out among the islands.
 - [x] **A phone's sea is fine only round the craft** (`phoneSea` in
       `Scenery.tsx`): a quarter of the triangles, and the same water under the
       hull. It was proposed as a mesh half as fine everywhere, which would have
@@ -9470,3 +9471,23 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
       (`tools/phone_models.py`): 18 thousand for 91, and 23 for 117, each drawn
       twice because of the ink. Same rig, same clips, same textures. 1.10 MB of
       rider is 0.65 and 1.05 MB of boat is 0.46, before compression.
+- [x] **Reaching a landmark no longer stops the world on a phone** (`Warm.tsx`). Its
+      shaders were built on the frame it was first drawn, and the highlighted set
+      on the frame it was reached. All of them are built while the visitor rides,
+      once the models are in, and so is the page the card is on. On WebGPU with
+      the processor held to a quarter, the longest the thread was held on
+      arriving went from 130 to 555 ms, at six of the eight, to 190 at the most.
+
+### Verified, on a throwaway install in Claude's container
+
+- [x] `tsc -b`, the checks and a build. Both backends, WebGPU with its canvas
+      swapped for a texture, since the container cannot present one: every craft,
+      and the landmarks with light of their own. A computer's frame before and
+      after, the saucer's hull apart.
+
+### Open, and Seb's
+
+- A real phone: everything above was measured on an emulated one.
+- 4x MSAA is still on there. It is half the frame on swiftshader and nearly free
+  on a tiled GPU: `?debug&off=msaa` says which, and it is the next lever.
+- Memojo's first photograph still builds its own set on the way in (`Shutter`).

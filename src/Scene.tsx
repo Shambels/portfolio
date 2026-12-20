@@ -14,6 +14,7 @@ import { Profiler } from './Profiler'
 import { Resolution, ratioNow } from './Resolution'
 import { Ink } from './Ink'
 import { straight } from './straight'
+import { Warm } from './Warm'
 import type { Sea, ShipModel } from './WorldGate'
 
 extend(THREE as never)
@@ -135,6 +136,8 @@ export default function Scene({
       <Sound on={sound && active} />
       {/* The chain on a computer, a plain render on a phone (`POST`). */}
       {POST ? <Post /> : <Direct />}
+      {/* And builds the shaders ahead where it is the second of those. */}
+      {!POST && <Warm />}
       {/* Lowers the pixel ratio when the frame rate falls; holds otherwise. */}
       <Resolution />
       {debug && <Debug />}

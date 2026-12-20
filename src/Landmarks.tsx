@@ -1637,7 +1637,19 @@ export function Landmarks({ near }: { near: string | null }) {
   // The one a deep link opened on does not wait. Read once: a landmark that
   // changed its mind would unmount, and take its loose props with it.
   const [opened] = useState(near)
-  const [cold, hot] = useMemo(() => [makeMats(false), makeMats(true)], [])
+  const [cold, hot] = useMemo(() => {
+    const [cold, hot] = [makeMats(false), makeMats(true)]
+    // Each one's highlighted self, for `Warm` to find. Some are the same one.
+    const pair = (a: Record<string, unknown>, b: Record<string, unknown>) => {
+      for (const k in a) {
+        const from = a[k], to = b[k]
+        if (from instanceof THREE.Material && to instanceof THREE.Material && from !== to) from.userData.hot = to
+      }
+    }
+    pair(cold, hot)
+    pair(cold.byName, hot.byName)
+    return [cold, hot]
+  }, [])
   useFrame((state, dt) => {
     // The sudoku's settle: one number both ways, like `RIDE.land` — up while
     // the sudoku is the landmark that is near, back down once it is not. The
