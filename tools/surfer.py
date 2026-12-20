@@ -1,4 +1,8 @@
 """
+The rider, fifth pass: his hair is cut (`haircut`) and his suit is painted again
+in panels this world's light can be seen on (`paint`). Run `tools/flatten.py`
+and `tools/phone_models.py` after this. What follows is the fourth pass's.
+
 The rider, fourth pass — the third's mesh and rig, with the drawing painted
 back onto his front (`look`) and captured motion for everything he does on
 foot (`retarget`, `animate`). See those two sections; what follows is the
@@ -796,7 +800,7 @@ def _sample(img: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
             + img[y0 + 1, x0] * (1 - fx) * fy + img[y0 + 1, x0 + 1] * fx * fy)
 
 
-def look(body: bpy.types.Object) -> None:
+def look(body: bpy.types.Object) -> tuple[np.ndarray, np.ndarray]:
     """The drawing onto the front of him, in his own atlas, before the rig.
 
     Three things are baked into the atlas's own layout by Cycles, because it
@@ -804,7 +808,8 @@ def look(body: bpy.types.Object) -> None:
     position, the normal, and whether the front view sees that point at all —
     a ray from in front of each vertex, which catches the inside of the arm,
     the gap between the legs and the underside of the chin. The rest is
-    arithmetic on the three."""
+    arithmetic on the three. The place of every texel, and which are on him
+    at all, go back to the caller: `paint` is drawn by them."""
     from mathutils.bvhtree import BVHTree  # noqa: PLC0415
     me = body.data
     mat = me.materials[0]
@@ -886,6 +891,334 @@ def look(body: bpy.types.Object) -> None:
     src.image.pixels.foreach_set(have.reshape(-1))
     src.image.pack()
     print(f"[surfer] look: {(w > 0.5).sum() / used.sum():.0%} of the atlas from the drawing")
+    return pos, used
+
+
+# ------------------------------------------------------------------- the hair
+# Seb: shorter. The generator read the drawing's curls as a helmet, five
+# centimetres thick all round and more at the ears, and at the size he is drawn
+# that is a head too big for him. It is cut on the mesh: every vertex of it is
+# drawn in along its own line from the middle of the skull to a layer `CROP`
+# deep, deepest on top and nothing at the nape, with `CURL` of the waves kept.
+# The topology and the UVs do not move, so the texture goes on fitting.
+SKULL = (0.0, 1.563, 0.006)
+SKULL_R = (0.079, 0.102, 0.104)
+CROP = (0.004, 0.021)  # metres over the skull: at the ears, on top
+CURL = 0.8
+FOREHEAD = 0.004  # and how far off the skull is a lock and not the forehead
+FRINGE = 1.628  # where the hair starts over the forehead
+
+
+def hair_of(body: bpy.types.Object) -> np.ndarray:
+    """Which vertices are hair: the big dark patch on the head, by the colour
+    the atlas has at them. The brows, the eyes and the beard are dark as well
+    and are not joined to it."""
+    me = body.data
+    img = next(n for n in me.materials[0].node_tree.nodes if n.type == "TEX_IMAGE").image
+    N = img.size[0]
+    px = np.empty(N * N * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(N, N, 4)
+    uv = np.empty(len(me.loops) * 2, np.float32)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    uv = (uv.reshape(-1, 2) * N).astype(int) % N
+    vi = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", vi)
+    lum = np.zeros(len(me.vertices))
+    cnt = np.zeros(len(me.vertices))
+    np.add.at(lum, vi, px[uv[:, 1], uv[:, 0], :3].max(1))
+    np.add.at(cnt, vi, 1)
+    lum /= np.maximum(cnt, 1)
+    P = three(body)
+    dark = (lum < 0.26) & (P[:, 1] > 1.425) & (np.abs(P[:, 0]) < 0.16)
+    e = np.empty(len(me.edges) * 2, np.int32)
+    me.edges.foreach_get("vertices", e)
+    e = e.reshape(-1, 2)
+    e = e[dark[e].all(1)]
+    # Flood from the crown.
+    label = np.arange(len(P))
+    while True:
+        m = np.minimum(label[e[:, 0]], label[e[:, 1]])
+        new = label.copy()
+        np.minimum.at(new, e[:, 0], m)
+        np.minimum.at(new, e[:, 1], m)
+        if (new == label).all():
+            break
+        label = new[new]
+    crown = label[np.argmax(P[:, 1])]
+    return dark & (label == crown)
+
+
+def haircut(body: bpy.types.Object) -> np.ndarray:
+    """Cuts it, and returns which vertices it was."""
+    me = body.data
+    hair = hair_of(body)
+    P = three(body)
+    c, R = np.array(SKULL), np.array(SKULL_R)
+    e = np.empty(len(me.edges) * 2, np.int32)
+    me.edges.foreach_get("vertices", e)
+    e = e.reshape(-1, 2)
+
+    def soften(v, rounds, only):
+        for _ in range(rounds):
+            s = v.copy()
+            n = np.ones(len(v))
+            np.add.at(s, e[:, 0], v[e[:, 1]])
+            np.add.at(s, e[:, 1], v[e[:, 0]])
+            np.add.at(n, e[:, 0], 1)
+            np.add.at(n, e[:, 1], 1)
+            s /= n[:, None] if v.ndim > 1 else n
+            v = np.where(only[:, None] if v.ndim > 1 else only, s, v)
+        return v
+
+    Q = P.copy()
+    # The locks hanging over the forehead go back up to the hairline first.
+    low = hair & (P[:, 2] > 0.03) & (P[:, 1] < FRINGE + 0.02) & (np.abs(P[:, 0]) < 0.075)
+    Q[low, 1] = FRINGE + (Q[low, 1] - FRINGE) * 0.25
+    # And the undersides of those locks, which are painted skin: whatever stands
+    # off the forehead up there is hair too.
+    d = P - c
+    off = np.linalg.norm(d, axis=1)
+    off = off - off / np.maximum(np.linalg.norm(d / R, axis=1), 1e-9)
+    box = (P[:, 1] > 1.585) & (P[:, 2] > 0.03) & (np.abs(P[:, 0]) < 0.10) & ~hair
+    near = hair.copy()
+    for _ in range(14):
+        near[e[near[e].any(1)].ravel()] = True
+    under = box & near & (off > FOREHEAD)
+    for _ in range(3):  # and what is caught between two of them
+        n = np.zeros(len(P))
+        np.add.at(n, e[:, 0], (hair | under)[e[:, 1]])
+        np.add.at(n, e[:, 1], (hair | under)[e[:, 0]])
+        under |= box & near & (n >= 3)
+    Q[under, 1] = np.maximum(Q[under, 1], FRINGE + (Q[under, 1] - FRINGE) * 0.25)
+    paint = hair
+    hair = hair | under
+    d = Q - c
+    far = np.linalg.norm(d, axis=1)
+    d /= np.maximum(far, 1e-6)[:, None]
+    skull = 1 / np.linalg.norm(d / R, axis=1)
+    wave = np.clip(far - soften(far, 40, hair), -0.012, 0.012)
+    up = np.clip((Q[:, 1] - 1.53) / 0.10, 0, 1)
+    up = up * up * (3 - 2 * up)
+    deep = CROP[0] + (CROP[1] - CROP[0]) * up
+    want = np.minimum(skull + deep + CURL * wave * (0.4 + 0.6 * up), far)
+    new = np.where(hair[:, None], c + d * want[:, None], P)
+    # And a soft join with the skin, where the old edge stood proud of it.
+    rim = np.zeros(len(P), bool)
+    edge = e[hair[e].sum(1) == 1]
+    rim[edge.ravel()] = True
+    for _ in range(3):
+        rim[e[rim[e].any(1)].ravel()] = True
+    new = soften(new, 6, rim & hair)
+    for i in np.nonzero(hair)[0]:
+        me.vertices[i].co = T(*new[i])
+    me.update()
+    print(f"[surfer] haircut: {hair.sum()} verts, {1000 * (far - want)[hair].mean():.0f} mm off on average, "
+          f"crown {P[:, 1].max():.3f} -> {three(body)[:, 1].max():.3f}")
+    return paint
+
+
+def mend(body: bpy.types.Object) -> None:
+    """The small of his back, smoothed. The generator drew a waistband there as
+    a ridge that folds back under itself, and an outline is the mesh pushed out
+    along its normals: every fold came through the suit as a black dash."""
+    me = body.data
+    P = three(body)
+    e = np.empty(len(me.edges) * 2, np.int32)
+    me.edges.foreach_get("vertices", e)
+    e = e.reshape(-1, 2)
+    _, y, z = P.T
+    w = np.clip((0.085 - np.abs(y - 1.01)) / 0.03, 0, 1) * np.clip((-0.01 - z) / 0.03, 0, 1) * (np.abs(P[:, 0]) < 0.19)
+    v = P.copy()
+    for _ in range(40):
+        t, n = np.zeros_like(v), np.zeros(len(v))
+        np.add.at(t, e[:, 0], v[e[:, 1]])
+        np.add.at(t, e[:, 1], v[e[:, 0]])
+        np.add.at(n, e.ravel(), 1)
+        v += (t / np.maximum(n, 1)[:, None] - v) * (0.6 * w)[:, None]
+    for i in np.nonzero(w)[0]:
+        me.vertices[i].co = T(*v[i])
+    me.update()
+    print(f"[surfer] mend: {(w > 0).sum()} verts, {1000 * np.linalg.norm(v - P, axis=1).max():.0f} mm at most")
+
+
+# ------------------------------------------------------------------ the paint
+# What the generator painted was a black suit with its own highlights on it,
+# and this world lights by multiplying: a colour at one per cent has no shadow
+# side and no sunlit side, and from astern, where he is nearly always seen
+# from, he was a hole in the picture with a tan edge. So the suit is painted
+# again, flat, in panels the bands can be seen on. Every texel knows where on
+# the standing man it is (`look` bakes that), so a panel is arithmetic on a
+# place and not a shape in the atlas: it runs across every island of it, and no
+# island takes a neighbour's skin along its edge.
+#
+# The skin and the face are the ones he had, in fewer tones; the hair is two.
+# It goes straight to an indexed PNG, which `tools/flatten.py` puts in the glb.
+PAINT = "tools/art/surfer-paint.png"
+SUIT = {
+    "base": (60, 98, 126), "yoke": (98, 150, 170), "side": (30, 46, 66),
+    "line": (14, 23, 35), "trim": (150, 214, 208), "cord": (168, 236, 43),
+}
+HAIR = ((56, 37, 31), (102, 67, 48))
+FACE_TONES, SKIN_TONES = 12, 3
+
+
+def _tones(rgb: np.ndarray, k: int) -> np.ndarray:
+    """`rgb` in `k` of its own colours."""
+    from scipy.cluster.vq import kmeans2  # noqa: PLC0415
+    rng = np.random.default_rng(3)
+    some = rgb[rng.choice(len(rgb), min(len(rgb), 60000), replace=False)].astype(np.float64)
+    centres, _ = kmeans2(some, k, seed=3, minit="++")
+    from scipy.spatial import cKDTree  # noqa: PLC0415
+    return centres[cKDTree(centres).query(rgb)[1]]
+
+
+def _along(p: np.ndarray, a: Vector, b: Vector) -> tuple[np.ndarray, np.ndarray]:
+    """How far along a -> b each point is, in metres, and how far off it."""
+    A, d = np.array(a), np.array(b - a)
+    L = np.linalg.norm(d)
+    d = d / L
+    t = (p - A) @ d
+    return t, np.linalg.norm(p - A - np.clip(t, 0, L)[:, None] * d, axis=1)
+
+
+def paint(body: bpy.types.Object, pos: np.ndarray, used: np.ndarray, stood: np.ndarray,
+          hair: np.ndarray, J: dict[str, Vector]) -> None:
+    from PIL import Image, ImageFilter  # noqa: PLC0415
+    from scipy.ndimage import distance_transform_edt, median_filter  # noqa: PLC0415
+    from scipy.spatial import cKDTree  # noqa: PLC0415
+    img = next(n for n in body.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE").image
+    N = img.size[0]
+    had = np.empty(N * N * 4, np.float32)
+    img.pixels.foreach_get(had)
+    had = had.reshape(N, N, 4)[..., :3]
+    k = N // TEX
+    had = had.reshape(TEX, k, TEX, k, 3).mean((1, 3))
+    pos, used = pos[k // 2::k, k // 2::k], used[k // 2::k, k // 2::k]
+    calm = np.stack([median_filter(had[..., i], 5) for i in range(3)], -1)
+    P = np.stack([pos[..., 0], pos[..., 2], -pos[..., 1]], -1)[used]  # three.js, as `J`
+    C, calm = had[used] * 255, calm[used] * 255
+    x, y, z = P.T
+    ax = np.abs(x)
+    # The generator's back of him is towards -z, its front towards +z.
+    _, near = cKDTree(stood).query(P, workers=-1)
+    warm = (C[:, 0] - C[:, 2] > 28) & (C.max(1) > 70)
+    out = np.empty_like(C)
+    suit = np.ones(len(P), bool)
+
+    # Where the suit ends: at the wrist, the ankle and the collar.
+    arm = np.zeros(len(P), bool)
+    fore = np.full(len(P), -1.0)
+    upper = np.full(len(P), -1.0)
+    for s, tag in ((1, "L"), (-1, "R")):
+        S_, E_, W_, H_ = (J[f"{n}_{tag}"] for n in ("shoulder", "elbow", "wrist", "hand"))
+        t1, d1 = _along(P, S_, E_)
+        t2, d2 = _along(P, E_, W_)
+        mine = (np.sign(x) == s) & (np.minimum(d1, d2) < 0.085) & (ax > 0.115 * HEIGHT + 0.012 + np.clip(1.30 - y, 0, 0.12) * 0.35)
+        hand = (np.sign(x) == s) & ((H_ - W_).length > 0) & (_along(P, W_, H_)[1] < 0.09) & (t2 > (W_ - E_).length * 0.8)
+        arm |= mine | hand
+        fore = np.where(mine | hand, t2 / (W_ - E_).length, fore)
+        upper = np.where(mine, t1 / (E_ - S_).length, upper)
+    def cut(v, where):
+        """The value of `v` that best splits skin from suit."""
+        g = np.linspace(v[where].min(), v[where].max(), 200)
+        wm = warm[where]
+        order = np.sort(v[where][wm]); cold = np.sort(v[where][~wm])
+        wrong = np.searchsorted(order, g) + (len(cold) - np.searchsorted(cold, g))
+        return g[np.argmin(wrong)]
+    cuff = cut(fore, arm & (fore > 0.6))
+    low = y < 0.25
+    sock = -cut(-y, low)
+    print(f"[surfer] paint: cuff at {cuff:.2f} of the forearm, ankle at y {sock:.3f}")
+    suit &= ~(arm & (fore > cuff)) & ~(y < sock)
+    head = y > 1.385
+    # The nape is hair and the underside of the chin is beard, and both are as
+    # dark as the collar they stand over.
+    skin_up = (head & (warm | (y > J["neck"].y + 0.055) | ((z > 0.045) & (y > 1.422)))) | (hair[near] & (y > 1.40))
+    suit &= ~skin_up
+
+    # The panels, nearest the skin last.
+    lab = np.full(len(P), "base", dtype="<U5")
+    torso = ~arm & (y > J["crotch"].y + 0.02)
+    leg = ~arm & ~torso
+    front = z > J["chest"].z
+    # A yoke over the shoulders, down the outside of the arm to the elbow, its
+    # edge a shallow V on the back and the drawing's own chest seam in front.
+    edge = np.where(front, 1.295 + 0.10 * ax, 1.215 + 0.42 * ax)
+    yoke = torso & (y > edge)
+    yoke_d = np.where(torso, y - edge, 9.0)
+    sleeve = arm & (fore <= cuff)
+    lab[yoke] = "yoke"
+    lab[sleeve & (upper < 0.80) & (fore < 0.02)] = "yoke"
+    # A dark side from the armpit to the ankle, waisted, which is what draws a
+    # waist on him from astern.
+    w_at = np.interp(y, [0.78, 0.92, 1.03, 1.15, 1.30], [0.135, 0.128, 0.098, 0.108, 0.150])
+    side = torso & ~yoke & (ax > w_at)
+    side_d = np.where(torso & ~yoke, ax - w_at, 9.0)
+    lab[side] = "side"
+    out_leg = np.full(len(P), 9.0)
+    knee = np.full(len(P), 9.0)
+    for s, tag in ((1, "L"), (-1, "R")):
+        hip, kn, an = J[f"hip_{tag}"], J[f"knee_{tag}"], J[f"ankle_{tag}"]
+        cx = np.interp(y, [an.y, kn.y, hip.y], [an.x, kn.x, hip.x])
+        mine = leg & (np.sign(x) == s)
+        out_leg = np.where(mine, ax - np.interp(y, [an.y, kn.y, J["crotch"].y + 0.02],
+                                                [abs(an.x) + 0.016, abs(kn.x) + 0.030, 0.135]), out_leg)
+        cz = np.interp(y, [an.y, kn.y, hip.y], [an.z, kn.z, hip.z])
+        knee = np.where(mine & (z > cz + 0.005),
+                        np.hypot((x - cx) / 0.058, (y - kn.y - 0.005) / 0.085) - 1, knee)
+    lab[leg & (out_leg > 0)] = "side"
+    lab[leg & (knee < 0)] = "side"
+    lab[sleeve & (fore > 0.02)] = "base"
+    cuffs = (sleeve & (fore > cuff - 0.10)) | (leg & (y < sock + 0.028)) | (~arm & (y > 1.425) & suit)
+    lab[cuffs] = "side"
+    # Seams, and the one light line, where the yoke ends.
+    def line(d, half):
+        return np.abs(d) < half
+    lab[torso & line(side_d, 0.0028) & ~yoke] = "line"
+    lab[leg & line(out_leg, 0.0028)] = "line"
+    lab[leg & line(knee * 0.07, 0.0026)] = "line"
+    lab[torso & line(yoke_d + 0.002, 0.0075)] = "trim"
+    lab[sleeve & (fore < 0.02) & (np.abs(upper - 0.80) < 0.03)] = "trim"
+    # The zip up the back, and its cord.
+    back = torso & ~front
+    lab[back & (ax < 0.0045) & (y > 1.02)] = "line"
+    lab[back & (np.abs(x - 0.014) < 0.0045) & (y > 1.12) & (y < 1.41)] = "cord"
+    for n, c in SUIT.items():
+        out[suit & (lab == n)] = c
+
+    # Skin: the face in the tones it needs to be a face, the rest in three.
+    skin = ~suit
+    isha = skin & hair[near] & (C.max(1) < 120)
+    visage = skin & ~isha & (y > 1.385)
+    limbs = skin & ~isha & ~visage
+    out[visage] = _tones(C[visage], FACE_TONES)
+    # Hands and feet: what the suit's edge left dark in them is not skin.
+    c = calm[limbs]
+    dull = ~((c[:, 0] - c[:, 2] > 28) & (c.max(1) > 70))
+    c[dull] = np.median(c[~dull], axis=0)
+    out[limbs] = _tones(c, SKIN_TONES)
+    light = calm[isha].max(1)
+    out[isha] = np.where((light > np.percentile(light, 80))[:, None], HAIR[1], HAIR[0])
+
+    # Regions with edges, and nothing between the islands that is not the colour
+    # of the nearest one.
+    flat = np.zeros((TEX, TEX, 3))
+    flat[used] = out
+    iy, ix = distance_transform_edt(~used, return_distances=False, return_indices=True)
+    flat = flat[iy, ix].round().astype(np.uint8)
+    pal, idx = np.unique(flat.reshape(-1, 3), axis=0, return_inverse=True)
+    assert len(pal) <= 64, f"{len(pal)} colours: something was not flattened"
+    im = Image.fromarray(idx.reshape(TEX, TEX).astype(np.uint8), "L").filter(ImageFilter.ModeFilter(3))
+    im = im.transpose(Image.Transpose.FLIP_TOP_BOTTOM)  # Blender's rows run up
+    im.putpalette(pal.tobytes())
+    im.save(PAINT, optimize=True)
+    show = np.ones((TEX, TEX, 4), np.float32)
+    show[..., :3] = pal[np.asarray(im)][::-1] / 255
+    img.scale(TEX, TEX)
+    img.pixels.foreach_set(show.reshape(-1))
+    img.pack()
+    print(f"[surfer] paint: {len(pal)} colours, {os.path.getsize(PAINT) // 1024} kB")
 
 
 # ------------------------------------------------------------------ the clips
@@ -1204,10 +1537,13 @@ if __name__ == "__main__":
     fit_board(board)
     body = load(SRC_RIDER, "surfer")
     fit_rider(body)
-    look(body)
-    J = joints(three(body))
+    pos, used = look(body)
+    stood = three(body)
+    J = joints(stood)
     for k, v in J.items():
         print(f"[surfer]   {k:11s} {tuple(round(c, 3) for c in v)}")
+    paint(body, pos, used, stood, haircut(body), J)
+    mend(body)
     rig_obj = rig(body, J)
     seat(body, J)
     clips = retarget(rig_obj)

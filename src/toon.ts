@@ -89,11 +89,20 @@ const VIOLET = vec3(1.36, 0.87, 1.1)
 const lambert = () => BRDF_Lambert({ diffuseColor: diffuseColor.rgb }) as unknown as THREE.Node<'vec3'>
 
 class CelLightingModel extends THREE.LightingModel {
+  /** How much sun the edge of it takes, and how edge-on that is. */
+  private glance: number
+  private from: number
+  constructor(glance = 0.12, from = 0.72) {
+    super()
+    this.glance = glance
+    this.from = from
+  }
+
   direct({ lightDirection, lightColor, reflectedLight }: THREE.LightingModelDirectInput) {
     const ndl = normalView.dot(lightDirection as THREE.Node<'vec3'>)
     const t = band(0.01, ndl, 0.03).mul(0.55).add(band(0.45, ndl, 0.03).mul(0.45))
     const edge = oneMinus(clamp(normalView.dot(positionViewDirection), 0, 1))
-    const rim = band(0.72, edge, 0.03).mul(band(0.2, ndl, 0.05)).mul(0.12)
+    const rim = band(this.from, edge, 0.03).mul(band(0.2, ndl, 0.05)).mul(this.glance)
     const light = lightColor as THREE.Node<'vec3'>
     ;(reflectedLight.directDiffuse as THREE.Node<'vec3'>).addAssign(light.mul(t).mul(lambert()).add(light.mul(rim)))
   }
@@ -110,6 +119,17 @@ class CelLightingModel extends THREE.LightingModel {
   const cel = () => new CelLightingModel()
   ;(THREE.MeshStandardNodeMaterial.prototype as unknown as { setupLightingModel: () => THREE.LightingModel }).setupLightingModel = cel
   ;(THREE.MeshPhysicalNodeMaterial.prototype as unknown as { setupLightingModel: () => THREE.LightingModel }).setupLightingModel = cel
+}
+
+/**
+ * The same light with next to none of the rim. It is sun added to whatever the
+ * surface is, over the last quarter of its turning away: a line on a hull, and
+ * on a man a hand's width of tan down one side of him, which read as skin
+ * through his suit.
+ */
+export function rimless(mat: THREE.MeshStandardNodeMaterial): THREE.MeshStandardNodeMaterial {
+  ;(mat as unknown as { setupLightingModel: () => THREE.LightingModel }).setupLightingModel = () => new CelLightingModel(0.05, 0.86)
+  return mat
 }
 
 /* -------------------------------------------------------------------- ink

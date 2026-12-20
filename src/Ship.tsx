@@ -24,7 +24,7 @@ import { AIR_CLEAR, AIR_JUMP, AIR_PUSH, airLeft, pickTrick, stepTrick, tucked, t
 import { STAIR_LATERAL, atDoor, stairAt, stairLength, stairNearest, stairStepOff } from './stairs'
 import { glow } from './straight'
 import { asBytes } from './texture'
-import { THIN_INK } from './toon'
+import { THIN_INK, rimless } from './toon'
 import type { ShipModel } from './WorldGate'
 import { PHONE, STAGE, TURN as TURN_AROUND, off } from './device'
 import surferFull from './models/surfer.glb?url'
@@ -2640,10 +2640,10 @@ const lit = (loaded: THREE.Material, dark = true): THREE.MeshStandardNodeMateria
   const map = own && asBytes(own)
   if (import.meta.env.DEV && !map) throw new Error(`${loaded.name}: no basecolour — rebuild it with its tools/ script`)
   const mat = new THREE.MeshStandardNodeMaterial({ map, roughness: 0.55, metalness: 0 })
-  // A phone draws him four centimetres tall, from behind, in a suit that is
-  // #191922 under a violet fill a quarter as bright: a hole in the picture. The
+  // A phone draws the boat small and from behind, in timbers that are nearly
+  // black under a violet fill a quarter as bright: a hole in the picture. The
   // darks are lifted there and leaned toward blue, and the lights hardly move.
-  // `dark` is him and the boat: his board was never hard to see.
+  // `dark` is the boat's alone since he was painted in colours that are not.
   if (PHONE && dark && map) {
     mat.colorNode = texture(map).rgb.pow(0.72).mul(1.15).add(vec3(0.02, 0.025, 0.04))
     mat.userData.ink = THIN_INK
@@ -3666,7 +3666,7 @@ function Rider({ visible, onLoad }: { visible: boolean; onLoad: () => void }) {
   const rig = useMemo(() => {
     const mesh = scene.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh | undefined
     if (!mesh) throw new Error('surfer.glb: not skinned — rebuild it with tools/surfer.py')
-    mesh.material = lit(mesh.material as THREE.Material)
+    mesh.material = rimless(lit(mesh.material as THREE.Material, false))
     // The outline is the same geometry and the *same skeleton*, not a copy of
     // either: one set of bone matrices, computed once, read by both draws. It
     // is added beside the rider rather than under it so the two share a parent

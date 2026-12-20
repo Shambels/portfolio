@@ -9658,3 +9658,45 @@ smoothly, if he moves off before it is done, sooner the faster he is going.
 coast, the top and he are all in the frame from every side. Looked at on a throwaway
 copy, on both tiers. Open, and Seb's: the nine units, and the frame rate of a whole
 island on a phone, which nothing here can time.
+
+## The rider, fifth pass — a haircut, a suit the light can be seen on, and weight (20 December 2026)
+
+Seb: review the surfer, in texture, shape and movement, and make him more natural
+without leaving the world's look. And then: cut his hair shorter.
+
+What the review found, worst first. **The suit was a hole in the picture.** Its
+colour was about one per cent, this world lights by multiplying, and three bands of
+nearly nothing are one band: from astern, which is nearly always, he was a black
+cut-out with a hand's width of tan down the sunlit edge. **The hair was a helmet**,
+five centimetres thick. **On the board he was in one piece**, in one crouch folded
+to half the length of his legs whether parked or charging, with every joint
+answering on the same frame. His face, his build, the rig and the motion on foot
+were good, and are as they were.
+
+- [x] **Shorter hair** (`haircut` in `tools/surfer.py`). Cut on the mesh: every vertex
+      of it drawn in toward the skull, 2 cm deep on top and nothing at the nape, the
+      waves kept. 16 mm off on average. The locks over the forehead went back to the
+      hairline. Topology and UVs are the generator's still.
+- [x] **The suit painted again** (`paint`), slate blue in flat panels: a lighter yoke
+      over the shoulders, dark sides from the armpit to the ankle, knee pads, a pale
+      line where the yoke ends, a zip up the back with a cord in the cuff's green.
+      Each texel is coloured by where on the standing man it is, so no island of the
+      atlas takes a neighbour's skin along its edge, which is what the flecks were.
+      His skin and his face are the ones he had, in fewer tones.
+- [x] **Next to no rim on him** (`rimless` in `toon.ts`). The rim is sun added to
+      whatever is under it: the tan patches. Everything else keeps its own.
+- [x] **The ridge at the small of his back is smoothed** (`mend`): it folded under
+      itself and the outline came through it as black dashes.
+- [x] **He stands up when nothing is happening**: 13 cm taller than the crouch parked,
+      5 at cruise, all the way down for a charge, a carve or a landing.
+- [x] **A turn goes down him** (`BODY`): hips, then chest, then the arms, which come
+      late, go past and settle. A landing sinks, comes up a little high, and is over.
+- [x] **He pumps at cruise**, 0.85 times a second, when he is going straight; and
+      looks round when he is standing, on the board and on the sand.
+- [x] Reduced motion: no pump, no looking round, and nothing overshoots.
+- [x] The phone's darks are no longer lifted for him, only for the boat.
+
+`surfer.glb` 1,123 kB to 925, `surfer.phone.glb` 649 to 452. Looked at on a throwaway
+copy in stills, stepped: from eight sides, on both tiers, at rest, cruising, charging,
+carving both ways, in the tricks and running into the sea. Open, and Seb's: the pump
+and the springs in motion, and the blue.

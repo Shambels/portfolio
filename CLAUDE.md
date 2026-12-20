@@ -217,7 +217,7 @@ Breaking one is allowed. Doing it without saying so is not.
   the crouch, which is applied as the rest pose. On the board there is still
   no clip: `Ship.tsx` bends him from the flight controller's own numbers
   every frame, the upper body by FK and the legs by a two-bone solve against
-  ankles that are fixed to the deck, and with no input every bone is at rest,
+  ankles that are fixed to the deck, and before `ride` has run every bone is at rest,
   which is the model exactly. **On foot, since the fourth pass, he plays
   motion capture**: seven clips in the file — idle, walk, jog, run, sprint,
   and the jump's flight and landing — retargeted from Mixamo by
@@ -299,8 +299,8 @@ Breaking one is allowed. Doing it without saying so is not.
   because at 0.72 a colour is cyan by the time anyone is close enough to see it.
   `docs/STATUS.md`, "Memojo's island is made of something". The surfer's two files are the exception and the only one — a face,
   a suit and a board graphic are not materials a prefix can name, so each
-  carries a basecolour texture (2048² on him, 1024² on the board, JPEG, with
-  no lighting painted in) and its own UVs, and both are lit like the world —
+  carries a basecolour texture (2048² on him, an indexed PNG `tools/surfer.py`
+  paints by where on the man a texel is; 1024² on the board; no lighting painted in) and its own UVs, and both are lit like the world —
   `MeshStandardNodeMaterial` with the texture under the same sun — with an
   inverted-hull ink outline round each, which is the one thing that kept the
   shadow side legible on every rider. The second rider's toon shading, rim
@@ -327,7 +327,7 @@ Breaking one is allowed. Doing it without saying so is not.
 | First-route JS | ≤ 200 kB gz, excluding canvas chunk |
 | Canvas chunk | ≤ 600 kB gz |
 | Per landmark model | ≤ 300 kB compressed, ≤ 25k triangles |
-| The rider, `surfer.glb` | ~38k triangles, ~600 kB compressed — **a guideline, not a limit.** Its own row since the second pass, and loosened by Seb for the same reason it was raised: it is the one model that is looked at rather than walked past, so it is judged by how it reads at the size it is drawn and not by the number. Going over is a decision to write down, not a gate to fail. Meshopt is the lever if it has to come down. **Over since the third pass, on purpose:** 91k triangles and 964 kB (809 kB gz), all of the generator's mesh kept at Seb's choice of fidelity over size, and meshopt already pulled — `docs/STATUS.md`, "The rider, third pass". **1.09 MB (914 kB gz) since the fourth**, with seven motion-capture clips in it — "The rider, fourth pass". **1.10 MB since the anime repaint**: the generator's JPEG swapped for a 14-colour PNG (`tools/flatten.py`) |
+| The rider, `surfer.glb` | ~38k triangles, ~600 kB compressed — **a guideline, not a limit.** Its own row since the second pass, and loosened by Seb for the same reason it was raised: it is the one model that is looked at rather than walked past, so it is judged by how it reads at the size it is drawn and not by the number. Going over is a decision to write down, not a gate to fail. Meshopt is the lever if it has to come down. **Over since the third pass, on purpose:** 91k triangles and 964 kB (809 kB gz), all of the generator's mesh kept at Seb's choice of fidelity over size, and meshopt already pulled — `docs/STATUS.md`, "The rider, third pass". **1.09 MB (914 kB gz) since the fourth**, with seven motion-capture clips in it — "The rider, fourth pass". **1.10 MB since the anime repaint**: the generator's JPEG swapped for a 14-colour PNG (`tools/flatten.py`). **925 kB since the fifth**, with a 23-colour one painted by the script — "The rider, fifth pass" |
 | The board, `surfboard.glb` | 10k triangles, ~100 kB since the anime repaint — decimated from the generator's 95k; nobody looks at it for long |
 | The ship, `pirate_ship.glb` | 117k triangles, 1.05 MB since the anime repaint (1.15 MB before). **Over what a landmark may have, on purpose**, and the largest single thing in the world. Every triangle the generator sent, kept at Seb's choice; the 20 MB that left were two texture maps nothing here samples. `docs/STATUS.md`, "The boat is a ship" |
 | Whole world, compressed | ≤ 3 MB, loaded progressively — 2.67 MB of it spent (Tablo's rail +105 kB gz, Pianow's keys +13 kB gz, RAG Lab's cabinet +111 kB gz) |
@@ -616,8 +616,9 @@ src/Ink.tsx             the outlines — every lit mesh under it, inked
 tools/phone_models.py   the rider and the boat for a phone, a fifth of the triangles
                         each: run after flatten.py
 tools/flatten.py        the repaint — a glb's texture reduced to a dozen flat
-                        colours and written back in; run after surfer.py or
-                        pirate_ship.py
+                        colours and written back in, or for the rider the one
+                        surfer.py painted (tools/art/surfer-paint.png); run after
+                        surfer.py or pirate_ship.py, then phone_models.py
 src/Ship.tsx            the character: the flight controller, and the hulls
                         it drives — a hovering saucer and a boat on the water —
                         and the saucer's glow on the ground and the chips of
@@ -766,7 +767,10 @@ folding — which is the absorption, and is why the legs have a solver and the
 arms do not. A deck heeled 17 degrees leaves his torso 2.5 degrees off vertical.
 The rest stance is off a photograph Seb sent, since the third rider: trunk
 across the board facing the wave, head down the line, front knee over the
-front toes, seat at knee height, one arm down the line and one aft — and
+front toes, seat at knee height, one arm down the line and one aft. Since the
+fifth pass that is how he rides a charge, a carve and a landing: parked he stands
+13 cm taller out of it, at cruise five, and pumps. A turn goes down him through
+springs, hips then chest then arms (`BODY` in `Ship.tsx`) — and
 on foot the clips take over from it, blended in by `RIDE.land`. Width still comes on every
 change of direction: the arm on the *outside* of the turn goes up, so turning
 right raises his left and turning left raises his right. Weights are bone

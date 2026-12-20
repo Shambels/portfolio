@@ -34,14 +34,8 @@ from PIL import Image, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(HERE, '..', 'src', 'models')
 
-# name: (colours, output size). The rider gets the most colours: his face is
-# drawn into the texture (the fourth pass), and fewer than fourteen loses it.
-#
-# The size is the source's own for the rider: his texture is an atlas of
-# hundreds of small islands, skin beside wetsuit, and anything smaller or a
-# wider filter lets one bleed into the other along every seam.
+# name: (colours, output size, filter).
 JOBS = {
-    'surfer': (14, 2048, 3),
     'surfboard': (8, 512, 5),
     'pirate_ship': (12, 1024, 5),
 }
@@ -133,6 +127,17 @@ def flatten(name, k, size, kernel):
     print(f'{name}: {k} colours, {size}², {before // 1024} kB -> {os.path.getsize(path) // 1024} kB')
 
 
+def painted(name):
+    """The rider's is flat already: `tools/surfer.py` paints it, by where on the
+    man a texel is, and leaves it here. It only has to go in as it is."""
+    path = os.path.join(MODELS, f'{name}.glb')
+    gltf, binary = read_glb(path)
+    png = open(os.path.join(HERE, 'art', f'{name}-paint.png'), 'rb').read()
+    write_glb(path, gltf, binary, png)
+    print(f'{name}: painted, {len(png) // 1024} kB -> {os.path.getsize(path) // 1024} kB')
+
+
 if __name__ == '__main__':
+    painted('surfer')
     for name, (k, size, kernel) in JOBS.items():
         flatten(name, k, size, kernel)
