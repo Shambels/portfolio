@@ -4069,9 +4069,9 @@ main {
   height of window, and are never written on the glow.
 */
 .home {
-  /* What the column above leaves of one screen (it is 38.7rem tall, and the
+  /* What the column above leaves of one screen (35rem at its tallest, and the
      sea tucks 13% of itself under it), within reason. */
-  --sea-h: clamp(11rem, calc((100dvh - 38.7rem) / 0.87), 23rem);
+  --sea-h: clamp(11rem, calc((100dvh - 35rem) / 0.87), 23rem);
   --line: calc(100% - var(--sea-h) * 24 / 38);
   --sky-1: #10142a;
   --sky-2: #1e1b38;
@@ -4201,41 +4201,6 @@ main {
   translate: 0.2rem 0;
 }
 
-.intro .label {
-  margin: 0 0 0.6rem;
-  color: var(--paper-dim);
-  font-family: var(--sans); /* a label, not a heading to look at */
-  font-size: 0.6875rem;
-  font-weight: 560;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.shelf {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.2rem 1.6rem;
-  max-width: 32rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.9375rem;
-  line-height: 1.9;
-}
-
-
-.shelf a {
-  color: var(--paper-dim);
-  text-decoration: none;
-  transition: color 140ms ease;
-}
-
-.shelf a:hover,
-.shelf a:focus-visible {
-  color: var(--paper);
-}
-
 /* The sea: full bleed under the column, thirty-eight rows of characters
    whatever its height (`ROWS`), so a character is a thirty-eighth of it. Its top third is sky with
    only the sun and the spray in it, and reaches up behind the last of the
@@ -4362,8 +4327,6 @@ main {
   .intro > :nth-child(2) { animation-delay: 70ms; }
   .intro > :nth-child(3) { animation-delay: 140ms; }
   .intro > :nth-child(4) { animation-delay: 210ms; }
-  .intro > :nth-child(5),
-  .intro > :nth-child(6) { animation-delay: 300ms; }
 }
 
 @keyframes front-in {

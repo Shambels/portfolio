@@ -8749,7 +8749,7 @@ who came to hire or read, so it moved one door in and kept everything it had.
       the glint breathes and the swell drifts — all CSS, all inside
       `prefers-reduced-motion: no-preference`. With reduced motion it is the
       same picture standing still. With JS off it is the whole page.
-- [x] **The titles are read at build time.** Importing `content.ts` from the
+- [x] *(Gone since 20 December, with the titles.)* **The titles are read at build time.** Importing `content.ts` from the
       front page put the whole MDX chunk (62 kB gz) on the first route, which
       the old landing never loaded. A `loader` on a prerendered route runs at
       build time and is stripped from the client, so the page carries six
@@ -9415,3 +9415,12 @@ for what a search opens. What it does not look at, one commit each:
   sentence: drafted by Claude.
 - Search Console: submit `https://pinchs.be/sitemap.xml`, then see what it has
   indexed.
+
+### The work came off the front page (20 December 2026)
+
+- [x] **No "Selected work", and no titles under it**, at Seb's direction: the
+      name, the sentence, the four links, the beach. The work is one click away,
+      behind the first of them. The column is five rem shorter and the sea has
+      most of that (`--sea-h`), so the page is one screen on a phone 360 wide too,
+      where it scrolled before. The case studies lose a link each from the front
+      page: the index, the sitemap and each other are what leads to them now.

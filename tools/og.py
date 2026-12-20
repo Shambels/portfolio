@@ -46,7 +46,7 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={'width': 1200, 'height': 630}, color_scheme='dark')
         page.goto(f'{base}/en')
         page.add_style_tag(content="""
-            .topbar, .tagline, .reach, .intro .label, .shelf { display: none !important }
+            .topbar, .tagline, .reach { display: none !important }
             .home { --sea-h: 19rem !important }
             .intro { padding: 0 !important }""")
         page.wait_for_timeout(4000)
