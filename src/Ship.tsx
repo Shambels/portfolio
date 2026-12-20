@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three/webgpu'
-import { abs, color, fract, normalLocal, oneMinus, positionLocal, sin, smoothstep, time, uniform, uv } from 'three/tsl'
+import { abs, color, fract, normalLocal, oneMinus, positionLocal, sin, smoothstep, texture, time, uniform, uv, vec3 } from 'three/tsl'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { useInput } from './useInput'
@@ -21,8 +21,9 @@ import {
   BOARD, PROP_SETS, RIDER_MASS, inFront, inShot, stepProps, type Beam, type Board, type Terrain, type Zap,
 } from './plateau'
 import { STAIR_LATERAL, atDoor, stairAt, stairLength, stairNearest, stairStepOff } from './stairs'
+import { THIN_INK } from './toon'
 import type { ShipModel } from './WorldGate'
-import { TURN as TURN_AROUND, off } from './device'
+import { PHONE, TURN as TURN_AROUND, off } from './device'
 import surferUrl from './models/surfer.glb?url'
 import surfboardUrl from './models/surfboard.glb?url'
 import pirateUrl from './models/pirate_ship.glb?url'
@@ -2481,10 +2482,19 @@ function Surfer({ visible, onRider }: { visible: boolean; onRider: () => void })
  * flat colours by `tools/flatten.py` and written back into the glb — and the
  * light on it is `toon.ts`'s cel bands, like every standard material here.
  */
-const lit = (loaded: THREE.Material): THREE.MeshStandardNodeMaterial => {
+const lit = (loaded: THREE.Material, dark = true): THREE.MeshStandardNodeMaterial => {
   const map = (loaded as THREE.Material & { map?: THREE.Texture | null }).map ?? null
   if (import.meta.env.DEV && !map) throw new Error(`${loaded.name}: no basecolour — rebuild it with its tools/ script`)
-  return new THREE.MeshStandardNodeMaterial({ map, roughness: 0.55, metalness: 0 })
+  const mat = new THREE.MeshStandardNodeMaterial({ map, roughness: 0.55, metalness: 0 })
+  // A phone draws him four centimetres tall, from behind, in a suit that is
+  // #191922 under a violet fill a quarter as bright: a hole in the picture. The
+  // darks are lifted there and leaned toward blue, and the lights hardly move.
+  // `dark` is him and the boat: his board was never hard to see.
+  if (PHONE && dark && map) {
+    mat.colorNode = texture(map).rgb.pow(0.72).mul(1.15).add(vec3(0.02, 0.025, 0.04))
+    mat.userData.ink = THIN_INK
+  }
+  return mat
 }
 
 /**
@@ -2508,7 +2518,8 @@ const lit = (loaded: THREE.Material): THREE.MeshStandardNodeMaterial => {
  * this expression is built, and the outline follows every bone the rider has.
  */
 const OUTLINE = new THREE.MeshBasicNodeMaterial({ color: '#0a0d14', side: THREE.BackSide })
-OUTLINE.positionNode = positionLocal.add(normalLocal.mul(0.011))
+// Half of it on a phone, where a centimetre is a pixel and every fold has two.
+OUTLINE.positionNode = positionLocal.add(normalLocal.mul(PHONE ? 0.005 : 0.011))
 
 /* ------------------------------------------------------------ the rider moves
  *
@@ -3551,7 +3562,7 @@ function Surfboard() {
   const board = useMemo(() => {
     const mesh = scene.getObjectByProperty('isMesh', true) as THREE.Mesh | undefined
     if (!mesh) throw new Error('surfboard.glb: no mesh — rebuild it with tools/surfer.py')
-    mesh.material = lit(mesh.material as THREE.Material)
+    mesh.material = lit(mesh.material as THREE.Material, false)
     if (!scene.getObjectByName('outline')) {
       const edge = new THREE.Mesh(mesh.geometry, OUTLINE)
       edge.name = 'outline'

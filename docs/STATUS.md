@@ -9449,3 +9449,8 @@ tablet is too, and leaves a computer's frame alone, except the saucer's hull.
       wound inside out, as the islands were: its faces were culled and what was
       left was the inside of its ink. It is the light grey it was always written
       as, so this changes a computer's picture too, with Seb's yes.
+- [x] **The rider and the boat are legible** (`lit` and `OUTLINE` in `Ship.tsx`):
+      their darks lifted and their outline half as thick. Their textures and the
+      shadow on them are the same on a computer, where there are enough pixels to
+      see a fold in. That a phone does something more to them than draw them
+      small was looked for and not found.

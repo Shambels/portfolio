@@ -120,14 +120,16 @@ class CelLightingModel extends THREE.LightingModel {
  * with the push grown with distance, so a landmark sixty metres off is inked
  * as thick on screen as the board under your feet.
  */
-const inkAt = (position: THREE.Node<'vec3'>) => {
+const inkAt = (position: THREE.Node<'vec3'>, width = 0.0016) => {
   const ink = new THREE.MeshBasicNodeMaterial({ color: '#0a0d14', side: THREE.BackSide })
   ink.positionNode = position.add(
-    normalLocal.mul(cameraPosition.distance(modelPosition).mul(0.0016).div(modelScale.x)),
+    normalLocal.mul(cameraPosition.distance(modelPosition).mul(width).div(modelScale.x)),
   )
   return ink
 }
 export const INK = inkAt(positionLocal)
+/** Half as thick, for a hull that is all small parts on a small screen. */
+export const THIN_INK = inkAt(positionLocal, 0.0008)
 
 /** A material whose vertices the shader moves a long way — RAG Lab's drawers —
  *  with an outline that goes with them: sets the position on both. `Ink.tsx`
