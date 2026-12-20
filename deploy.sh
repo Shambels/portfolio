@@ -13,7 +13,7 @@ npm run build
 # request at level 1: `gzip_static` in `deploy/nginx.conf` sends the `.gz` when
 # it is there. `-n` keeps the date out of it, so the same file is the same
 # bytes. Fonts, images and AVIFs are compressed already.
-find build/client -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \
+find build/client -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name '*.xml' \
   -o -name '*.data' -o -name '*.glb' \) -exec gzip -9 -n -k -f {} +
 
 # macOS ships openrsync, which has neither --chmod nor -z. Fix the modes here
@@ -39,7 +39,7 @@ rsync -a --delete build/client/ "$HOST:$DIR/"
 # Pianow's are per locale — `public/{en,fr,nl}/pianow/{privacy,support}/` —
 # and the build copies the English pair to `/pianow/…`, the locale-less URLs
 # both stores' listings point at, which must stay English.
-for probe in "/ 302" "/en 200" "/en/world 200" "/fr/work/sqrubs 200" "/nl/work 200" "/nope 404" \
+for probe in "/ 302" "/en 200" "/en/world 200" "/robots.txt 200" "/sitemap.xml 200" "/fr/work/sqrubs 200" "/nl/work 200" "/nope 404" \
              "/sudoku 301" "/sudoku/ 200" "/sqrubs/privacy 200" "/pianow/privacy 200" \
              "/pianow/support 200" "/fr/pianow/privacy 200" "/nl/pianow/support 200"; do
   set -- $probe

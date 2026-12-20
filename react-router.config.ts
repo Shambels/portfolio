@@ -1,7 +1,7 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Config } from '@react-router/dev/config'
-import { LOCALES } from './src/i18n/locales.ts'
+import { LOCALES, SITE_URL, SOURCE_LOCALE } from './src/i18n/locales.ts'
 
 /**
  * Slugs come from the content directory, not from a list kept in sync by hand —
@@ -11,17 +11,29 @@ import { LOCALES } from './src/i18n/locales.ts'
 const dir = fileURLToPath(new URL('./src/content/projects', import.meta.url))
 const slugs = [...new Set(readdirSync(dir).filter((f) => f.endsWith('.mdx')).map((f) => f.split('.')[0]))].sort()
 
+/** Every page worth finding, without its locale. */
+const pages = ['', '/world', '/work', ...slugs.map((s) => `/work/${s}`)]
+
+/** Each page once per language, and each naming the other two. No `lastmod`:
+ *  the build does not know it, and a date that is always today is ignored. */
+const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${pages.flatMap((page) => {
+  const alternates = [...LOCALES.map((l) => [l, l]), ['x-default', SOURCE_LOCALE]]
+    .map(([hreflang, l]) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${SITE_URL}/${l}${page}"/>`)
+    .join('')
+  return LOCALES.map((l) => `<url><loc>${SITE_URL}/${l}${page}</loc>${alternates}</url>`)
+}).join('\n')}
+</urlset>
+`
+
 export default {
   appDirectory: 'src',
   // No server anywhere: every route below is written to disk at build time and
   // served as a file. `deploy/nginx.conf` sends `/` to a locale and serves
   // 404.html for anything unmatched.
   ssr: false,
-  prerender: LOCALES.flatMap((l) => [
-    `/${l}`,
-    `/${l}/world`,
-    `/${l}/work`,
-    `/${l}/404`,
-    ...slugs.map((s) => `/${l}/work/${s}`),
-  ]),
+  prerender: LOCALES.flatMap((l) => [...pages, '/404'].map((page) => `/${l}${page}`)),
+  buildEnd: ({ reactRouterConfig }) =>
+    writeFileSync(`${reactRouterConfig.buildDirectory}/client/sitemap.xml`, sitemap()),
 } satisfies Config

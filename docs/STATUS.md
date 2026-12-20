@@ -9369,3 +9369,7 @@ for what a search opens. What it does not look at, one commit each:
       and 55 once the script had run. The card is `?world` now (`isWorldPath`),
       and an old `?read` link still opens the article. What changes: a shared
       `/en/work/sqrubs` opens the words, and `?world` is what flies there.
+- [x] **A sitemap and a `robots.txt`.** The sitemap is written by the build from
+      the same list it prerenders (`react-router.config.ts`), so a new project is
+      in it without anybody adding it. Three languages a page, each naming the
+      others.
