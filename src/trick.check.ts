@@ -61,5 +61,15 @@ assert.deepEqual(pickTrick(1, -1, true), { kind: 'air', way: 1 })
 // Not steered, three in turn; and never the board alone from under his arm.
 assert.equal(new Set([0, 1, 2].map((n) => pickTrick(n, 0, false).kind)).size, 3)
 for (let n = 0; n < 6; n++) assert.equal(pickTrick(n, 0, true).kind, 'flip')
+// A flick picks, whatever the turn and the stick: across is the spin the way
+// steering that way would give, up the backflip, down the kickflip — on foot
+// the flip, the one he can do with the board under his arm.
+for (let n = 0; n < 3; n++) {
+  assert.deepEqual(pickTrick(n, 0, false, 1, 0.2), pickTrick(0, 1, false))
+  assert.deepEqual(pickTrick(n, 1, false, -1, 0), { kind: 'air', way: 1 })
+  assert.deepEqual(pickTrick(n, 0, false, 0.1, 1), { kind: 'flip', way: 1 })
+  assert.deepEqual(pickTrick(n, 0, false, 0, -1), { kind: 'kickflip', way: 1 })
+  assert.deepEqual(pickTrick(n, 0, true, 0, -1), { kind: 'flip', way: 1 })
+}
 
 console.log('trick: ok')

@@ -44,3 +44,40 @@ export function stick(dx: number, dy: number): Stick {
   const scale = Math.min(len, STICK) / STICK / len
   return { x: dx * scale, y: -dy * scale, boost: len > STICK * BOOST_AT }
 }
+
+/**
+ * The other finger. A second finger — or a third, or any finger going down
+ * while one is steering — is Space: it jumps, and pressed again in the air it
+ * is the trick. Moved this many pixels before it lifts, it is a *flick*, and
+ * the trick goes the way it went (`pickTrick` in `trick.ts`). Small enough to
+ * be done in the half second a hop gives, big enough that a tap that wobbles
+ * is still a tap.
+ */
+export const FLICK = 20
+
+/**
+ * How long a trick waits to find out whether the press is a flick, in seconds:
+ * past this a finger still down and still is a tap. The flick decides as soon
+ * as it is made and a lift as soon as it lifts, so this is only the case of a
+ * finger held still.
+ */
+export const SETTLE = 0.15
+
+/**
+ * Pixels from where the other finger went down, to the way it flicked: a unit
+ * vector in `move`'s terms (y forward, so up the screen is +y), or null while
+ * it is still a tap.
+ */
+export function flick(dx: number, dy: number): { x: number; y: number } | null {
+  const len = Math.hypot(dx, dy)
+  return len < FLICK ? null : { x: dx / len, y: -dy / len }
+}
+
+/**
+ * A tap with the steering finger, when nothing else is down — the jump with
+ * one hand: down and up inside `TAP_MS`, never further than the stick's dead
+ * zone from where it went down. It is read at the lift, because until then it
+ * might be the start of a drag.
+ */
+export const TAP_MS = 220
+export const isTap = (ms: number, moved: number) => ms <= TAP_MS && moved < DEAD

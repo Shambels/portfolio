@@ -6,7 +6,7 @@
  *   node src/stick.check.ts
  */
 import assert from 'node:assert/strict'
-import { BOOST_AT, STICK, stick } from './stick.ts'
+import { BOOST_AT, STICK, stick, FLICK, TAP_MS, flick, isTap } from './stick.ts'
 
 const near = (a: number, b: number, what: string) =>
   assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`)
@@ -40,5 +40,16 @@ assert.equal(stick(0, -STICK).boost, false, 'full deflection alone is not boost'
 assert.equal(stick(0, -STICK * BOOST_AT - 1).boost, true, 'past the ring is boost')
 assert.equal(stick(0, STICK * BOOST_AT + 1).boost, true, 'and backwards too')
 near(stick(0, -STICK * BOOST_AT - 1).y, 1, 'boosting is still full deflection')
+
+// The other finger: a tap is no direction, a flick is the way it went, in
+// `move`'s terms — up the screen is forward — and a still wobble stays a tap.
+assert.equal(flick(FLICK - 1, 0), null, 'under the flick is a tap')
+near(flick(0, -FLICK)!.y, 1, 'up the screen is +y')
+near(flick(-40, 0)!.x, -1, 'left is -x')
+near(Math.hypot(flick(30, 30)!.x, flick(30, 30)!.y), 1, 'a flick is a unit vector')
+// The one-handed tap: short and still, or it is a drag.
+assert.ok(isTap(120, 3), 'a quick still touch is a tap')
+assert.ok(!isTap(TAP_MS + 1, 0), 'a held touch is not a tap')
+assert.ok(!isTap(80, 12), 'a touch that moved is a drag')
 
 console.log('stick: ok')

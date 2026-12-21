@@ -153,7 +153,8 @@ Breaking one is allowed. Doing it without saying so is not.
   is pure arithmetic so that `beach.check.ts` can walk him onto the real island
   in node; it is a *floor* and not a fade, and the difference between those two
   words is a man on the beach against a man inside it.
-  Space again in the air is a second push and a trick (`src/trick.ts`): a spin
+  Space again in the air — on a phone a tap, or a flick that picks it — is a
+  second push and a trick (`src/trick.ts`): a spin
   if he is being steered sideways, otherwise a backflip, a kickflip and a spin
   in turn, and on foot the backflip. It turns the man and the board as drawn,
   never the craft, and its pace is what is left of the air, read every frame.
@@ -798,7 +799,10 @@ third pass" what the stance did to them.
 Touch is drag-to-fly, not tap-to-move: a drag on the world is a thumb stick
 (`src/stick.ts`) read into `useInput`'s `move`, boost is the same push further,
 rise is a second finger. Nothing is cut on a phone, and the whole phase cost
-528 bytes gz. `docs/STATUS.md` has the layout it changed and the one camera
+528 bytes gz. Since "A trick on a phone", every other finger is Space pressed
+(`taps`, counted, so a tap between two frames is not lost), a still tap with
+the steering finger alone is a jump, and in the air a flick of the other
+finger picks the trick (`flick`, `gesture`, and `pickTrick`'s `fx, fy`). `docs/STATUS.md` has the layout it changed and the one camera
 number it changed with it.
 
 The surfer rides the three project islands. Up the beach onto the plateau on
@@ -1035,7 +1039,7 @@ route. `docs/STATUS.md`, "The archipelago is spread out".
 
 What is open is Seb's: the first deploy and DNS/TLS (Phase 2's exit), Track B's
 *is traversal interesting or a chore* judgement, reviewing the unreviewed
-FR/NL UI strings (`worldControls`, `sound`, `worldControlsTouch`, the boat's two
+FR/NL UI strings (`worldControls`, `sound`, `worldControlsTouch`, `worldControlsSurferTouch`, the boat's two
 control hints, the three craft labels, the reading view's `closeStudy` and
 `backToWorld`, and now `linkPlay`, `linkAppStore`, `linkMarketplace`, the two reworded `work`
 strings, PolarSense's new FR and NL summaries, the whole of Memojo's FR and NL prose and now the whole of the Sudoku

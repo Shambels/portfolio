@@ -20,6 +20,7 @@ import { glide, kick, shove, stepBerg } from './berg'
 import {
   BOARD, PROP_SETS, RIDER_MASS, inFront, inShot, stepProps, type Beam, type Board, type Terrain, type Zap,
 } from './plateau'
+import { SETTLE } from './stick'
 import { AIR_CLEAR, AIR_JUMP, AIR_PUSH, airLeft, pickTrick, stepTrick, tucked, turned, type Trick } from './trick'
 import { STAIR_LATERAL, atDoor, stairAt, stairLength, stairNearest, stairStepOff } from './stairs'
 import { glow } from './straight'
@@ -901,8 +902,14 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   const groundY = useRef(0)  // the sand under his feet — `follow` in `beach.ts`
   const hop = useRef(0)      // how far off the sand a jump has him, and how fast
   const hopVel = useRef(0)
-  const held = useRef(false)
-  const overSand = useRef(false)  // in the air off the water, above the sand // last frame's Space, so a jump is a press
+  /** The count of Space presses last frame — `taps` in `useInput`. Null until
+   *  the first frame, so presses from before this craft was picked are not
+   *  one now. */
+  const seenTaps = useRef<number | null>(null)
+  /** A trick pressed for and not yet picked: the push has happened, and which
+   *  trick it is waits on whether the finger flicks (`SETTLE`). */
+  const pending = useRef<{ n: number; afoot: boolean; at: number } | null>(null)
+  const overSand = useRef(false)  // in the air off the water, above the sand
   // The second jump (`trick.ts`): the trick under way, whether this time in
   // the air has had its one, and how many there have been, which picks the next.
   const trick = useRef<Trick | null>(null)
@@ -1035,13 +1042,15 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     // Space. The saucer's is a *held* climb to a ceiling — one damped value,
     // nothing to time and nothing to land on — and this is the opposite: an
     // edge, once, and then a ballistic arc. So they read the same key and only
-    // one of them reads it this way, which is what `held` is for.
+    // one of them reads it this way: a count of presses (`taps`), so a tap that
+    // went down and up between two frames is still a jump.
     //
     // The surfer alone, and the argument is not that he is the newest craft: a
     // person can jump and a hull cannot. It is the one craft in this world that
     // is a body rather than a boat.
-    const jump = walks && input.ascend && !held.current
-    held.current = input.ascend
+    const tapped = seenTaps.current !== null && input.taps !== seenTaps.current
+    seenTaps.current = input.taps
+    const jump = walks && tapped
     // The same press, until something has used it: the one that takes him off
     // Tablo's rail has him in the air already, and is not his second.
     let press = jump
@@ -1068,7 +1077,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     let moveY = input.move.y
     let boost = input.boost
     if (dash.current) {
-      const taken = moveX !== 0 || moveY !== 0 || boost || input.ascend
+      const taken = moveX !== 0 || moveY !== 0 || boost || input.ascend || tapped
       if (taken || afoot <= 0) dash.current = false
       else if (ready.current && STAGE.open) {
         moveX = 0
@@ -1566,16 +1575,31 @@ const RISE = 10
       const start = (afootNow: boolean) => {
         spent.current = true
         // The push and no somersault for whoever asked for less motion.
-        if (!REDUCED) trick.current = { ...pickTrick(tricks.current++, moveX, afootNow), p: 0 }
+        if (!REDUCED) pending.current = { n: input.gesture.n, afoot: afootNow, at: state.clock.elapsedTime }
       }
       const over = Math.max(surface, bed)
-      if (!flying && hop.current <= 0) spent.current = false
+      if (!flying && hop.current <= 0) {
+        spent.current = false
+        pending.current = null
+      }
       else if (press && flying && afoot < 0.5 && !spent.current && hull.current - over > AIR_CLEAR) {
         hullVel.current = Math.min(Math.max(hullVel.current + AIR_PUSH, AIR_JUMP), water.launch)
         start(false)
       } else if (press && afoot > 0.9 && hop.current > AIR_CLEAR && !spent.current && caveS.current === null) {
         hopVel.current = Math.max(hopVel.current + AIR_PUSH, AIR_JUMP)
         start(true)
+      }
+      // Which trick: a key has said already, and a finger says when it
+      // flicks, lifts, or has been held still for `SETTLE` — or when another
+      // press has come since, which settles this one as a tap.
+      const want = pending.current
+      if (want) {
+        const g = input.gesture
+        const mine = g.n === want.n
+        if (!mine || g.settled || state.clock.elapsedTime - want.at > SETTLE) {
+          trick.current = { ...pickTrick(tricks.current++, moveX, want.afoot, mine ? g.x : 0, mine ? g.y : 0), p: 0 }
+          pending.current = null
+        }
       }
       if (trick.current) {
         // What is left of the air, over whichever he will come down on: the
@@ -1848,7 +1872,7 @@ const RISE = 10
     // are where his feet are — the pace over the ground, which `afoot()`
     // turns into a blend and a phase, and the hop's vertical speed, which it
     // turns into a place in the jump.
-    if (!walks) trick.current = null
+    if (!walks) trick.current = pending.current = null
     const doing = trick.current
     if (doing) TRICK.kind = doing.kind
     TRICK.turn = doing ? doing.way * turned(doing.p) : 0

@@ -41,8 +41,16 @@ const READY = 0.14
 const FASTEST = 7
 
 /** Pushed sideways it is the spin, that way round. Otherwise they take turns,
- *  and with the board under his arm there is only the one to do. */
-export function pickTrick(n: number, side: number, afoot: boolean): { kind: TrickKind; way: number } {
+ *  and with the board under his arm there is only the one to do.
+ *
+ *  `fx, fy` is a flick of the other finger on a phone (`flick` in `stick.ts`),
+ *  and it outranks the stick: across the screen is the spin that way, as
+ *  steering is; up is the backflip; down the kickflip, or on foot the flip. */
+export function pickTrick(n: number, side: number, afoot: boolean, fx = 0, fy = 0): { kind: TrickKind; way: number } {
+  if (fx !== 0 || fy !== 0) {
+    if (Math.abs(fx) >= Math.abs(fy)) return { kind: 'air', way: fx > 0 ? -1 : 1 }
+    return { kind: fy > 0 || afoot ? 'flip' : 'kickflip', way: 1 }
+  }
   if (Math.abs(side) > 0.5) return { kind: 'air', way: side > 0 ? -1 : 1 }
   if (afoot) return { kind: 'flip', way: 1 }
   const kind = (['flip', 'kickflip', 'air'] as const)[n % 3]!

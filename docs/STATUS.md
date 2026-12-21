@@ -9927,3 +9927,32 @@ against their 60–100° — so he reads lower over the board; the clips' arms a
 a hand thrown forward or back for balance every second or so, where his move only with
 the water and the turn; and Video 1's back knee folds in toward the front foot, which
 `TOES` now argues against.
+
+## A trick on a phone (21 December 2026)
+
+Seb could not get the trick on a phone. It was there — a second finger was Space, so
+tapping it again in the air was the trick — but three things lost it, and the hint
+never said so.
+
+- [x] **A press is counted, not read off a level** (`taps` in `useInput`). Ship looked
+      at `ascend` once a frame, so a finger down and up between two frames — a quick
+      tap on a phone dropping frames — was never seen. Keys go through the same count,
+      one per keydown and none on repeat.
+- [x] **Every other finger is a press.** Only one was tracked, so a jump with the
+      second finger still held made a third finger's tap nothing.
+- [x] **One hand jumps**: the steering finger alone, down and up inside 220 ms and
+      inside the stick's dead zone (`isTap` in `stick.ts`), is a press. Read on the
+      lift, since until then it may be a drag. It was nothing before.
+- [x] **A flick picks the trick**: the other finger moved `FLICK` (20 px) before it
+      lifts is the way it went — across is the spin that way, up the backflip, down
+      the kickflip (on foot the flip). The push comes on the press; which trick waits
+      for the flick, the lift, or `SETTLE` (0.15 s) held still, so a tap is never late
+      by more than that and a key is never late at all (`gesture`, `pending` in Ship).
+- [x] The surfer's touch hint says it, in three languages: "Drag to surf · tap to
+      jump, tap or flick in the air for a trick". **FR and NL unreviewed.**
+- [x] Held: `flick` and `isTap` in `stick.check.ts`, the flick's tricks in
+      `trick.check.ts`. And `useInput` itself was driven outside the repo with fingers
+      that tap, hold, overlap, flick, drag and are cancelled, and keys that repeat.
+
+Seb's, on a phone: whether 20 px is a flick a thumb makes without meaning to, and
+whether 0.15 s is a wait anyone feels on a short hop.
