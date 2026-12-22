@@ -266,6 +266,63 @@ export function WorldGate({ children }: { children: ReactNode }) {
   // toggle that lies about its own state.
   const [sound, setSound] = useState(false)
 
+  // Memojo's print, once it is out: a button to keep it, for half a minute.
+  const [keep, setKeep] = useState<(() => Promise<Blob>) | null>(null)
+  useEffect(() => {
+    let id = 0
+    const printed = (e: Event) => {
+      const take = (e as CustomEvent<() => Promise<Blob>>).detail
+      setKeep(() => take)
+      clearTimeout(id)
+      id = window.setTimeout(() => setKeep(null), 30_000)
+    }
+    window.addEventListener('pinchs:print', printed)
+    return () => {
+      window.removeEventListener('pinchs:print', printed)
+      clearTimeout(id)
+    }
+  }, [])
+  const savePhoto = useCallback(async () => {
+    if (!keep) return
+    const url = URL.createObjectURL(await keep())
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'memojo-pinchs.png'
+    a.click()
+    // Not at once: Safari has not read it yet when `click` returns.
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }, [keep])
+
+  // The slalom's clock, from `Life.tsx`, and the best run kept for each craft.
+  type Run = { state: 'run' | 'done' | 'off'; time: number; missed: number; best?: number; record?: boolean }
+  const [slalom, setSlalom] = useState<Run | null>(null)
+  useEffect(() => {
+    let id = 0
+    const heard = (e: Event) => {
+      const run = (e as CustomEvent<Run>).detail
+      clearTimeout(id)
+      if (run.state === 'off') return setSlalom(null)
+      if (run.state === 'run') return setSlalom(run)
+      const key = `pinchs.slalom.${model}`
+      let best = Infinity
+      try { best = Number(localStorage.getItem(key)) || Infinity } catch { /* no record to beat */ }
+      const record = run.time < best
+      if (record) try { localStorage.setItem(key, run.time.toFixed(2)) } catch { /* not kept */ }
+      setSlalom({ ...run, best: Math.min(best, run.time), record })
+      id = window.setTimeout(() => setSlalom(null), 8000)
+    }
+    window.addEventListener('pinchs:slalom', heard)
+    return () => {
+      window.removeEventListener('pinchs:slalom', heard)
+      clearTimeout(id)
+    }
+  }, [model])
+  const slalomLine = slalom && [
+    `${STRINGS[locale].slalom} ${slalom.time.toFixed(1)} s`,
+    slalom.missed ? `${STRINGS[locale].slalomMissed}: ${slalom.missed}` : '',
+    slalom.state !== 'done' ? '' : slalom.record ? STRINGS[locale].slalomRecord : `${STRINGS[locale].slalomBest} ${slalom.best!.toFixed(1)} s`,
+  ].filter(Boolean).join(' · ')
+
   const [backend, setBackend] = useState('detecting…')
   // `?debug`'s readout. `Profiler`, inside the canvas, writes `STATS` every
   // frame; this prints it twice a second. Lines rather than one string, so a
@@ -345,6 +402,21 @@ export function WorldGate({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <MiniMap locale={locale} slug={slug} />
         </Suspense>
+      )}
+
+      {active && keep && (
+        // Blurred once pressed, or the space bar he jumps with would press it again.
+        <button type="button" className="snap" onClick={(e) => { e.currentTarget.blur(); void savePhoto() }}>
+          {STRINGS[locale].savePhoto}
+        </button>
+      )}
+
+      {active && (
+        <>
+          {slalomLine && <p className="slalom" aria-hidden="true">{slalomLine}</p>}
+          {/* Read out once, at the finish, and not ten times a second. */}
+          <p className="said" role="status">{slalom?.state === 'done' ? slalomLine : ''}</p>
+        </>
       )}
 
       {active && debug && perf.length > 0 && (

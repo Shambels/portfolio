@@ -588,7 +588,11 @@ const AIM_DOWN = window.matchMedia('(pointer: coarse)').matches ? 1.15 : 0
  * other interest in it. `CAM_OFFSET` above is exported for the same kind of
  * reason. Nothing writes to this but the frame loop below.
  */
-export const SHIP = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), sea: 0, saucer: false }
+export const SHIP = {
+  pos: new THREE.Vector3(), vel: new THREE.Vector3(), sea: 0, saucer: false,
+  /** The surfer with his soles on the ground, on foot: what leaves prints. */
+  walking: false,
+}
 
 /** Which way the input points on the ice, as a unit vector — `glide`'s. */
 const _want = { x: 0, z: 0 }
@@ -1909,6 +1913,7 @@ const RISE = 10
     // position is one from each. Published here, after both have settled.
     SHIP.pos.set(g.position.x, body.current.position.y, g.position.z)
     SHIP.vel.copy(vel.current)
+    SHIP.walking = walks && afoot > 0.9 && hop.current <= 0 && caveS.current === null
     // Pianow's keys. The one under the board goes down and stays down while
     // he is on it; arriving on one strikes it — riding onto it as hard as he
     // is going, and landing on it from a jump harder. On foot it is the key

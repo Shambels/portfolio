@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { SHIP } from './Ship'
 import { seaRoll } from './Scenery'
-import { HITS, LANDMARKS, overWater, type Landmark } from './world'
+import { HITS, ISLES, LANDMARKS, isleShore, overWater, type Landmark } from './world'
 import type { Hit } from './plateau'
 import { RIDING } from './tablo'
 import { HELD, KEYS, hz } from './pianow'
@@ -50,6 +50,7 @@ const FADE = 0.25 // time constant of the master fade, in and out. A gain that s
 // already a particle system.
 const SEA_HZ = 420
 const SEA = 0.26
+const SURF = 0.2
 const SEA_LAND = 0.5 // of that, parked on an island — the landmark's voice needs the room
 const SWELL = 0.35 // depth of the two slow swells below
 // And what the menu's second sea does to it: the surf is the one layer already
@@ -253,6 +254,55 @@ const VOICES: Record<string, (ctx: AudioContext, noise: AudioNode, out: AudioNod
         }
       },
       period: 2.9,
+    }
+  },
+
+  // Memojo's camera on its self-timer: two beeps and a third, higher, and
+  // then the focus motor finding him.
+  ramp(ctx, noise, out) {
+    const tone = osc(ctx, 'square', 1760)
+    const beep = new GainNode(ctx, { gain: 0 })
+    tone.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 3200 })).connect(beep)
+    beep.connect(out)
+    const motor = new GainNode(ctx, { gain: 0 })
+    noise.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 800, Q: 9 })).connect(motor)
+    motor.connect(out)
+    return {
+      pulse: (t) => {
+        tone.frequency.setValueAtTime(1760, t)
+        tone.frequency.setValueAtTime(2350, t + 0.5)
+        for (const [at, len] of [[0, 0.07], [0.25, 0.07], [0.5, 0.18]] as const) {
+          beep.gain.setValueAtTime(ZERO, t + at)
+          beep.gain.exponentialRampToValueAtTime(0.16, t + at + 0.005)
+          beep.gain.exponentialRampToValueAtTime(ZERO, t + at + len)
+        }
+        strike(motor.gain, t + 0.9, 0.08, 0.3, 0.7)
+      },
+      period: 3.2,
+    }
+  },
+
+  // The hologram settling: a handful of small pure notes, one a digit, in the
+  // order the solver fills a row — never the same run twice.
+  sudoku(ctx, _noise, out) {
+    const tone = osc(ctx, 'sine', 660)
+    const env = new GainNode(ctx, { gain: 0 })
+    tone.connect(env)
+    env.connect(out)
+    let run = 0
+    return {
+      pulse: (t) => {
+        run++
+        for (let i = 0; i < 5; i++) {
+          // Nine digits, nine notes of a pentatonic.
+          const d = (run * 7 + i * 4) % 9
+          tone.frequency.setValueAtTime(440 * 2 ** (([0, 2, 4, 7, 9][d % 5]! + 12 * Math.floor(d / 5)) / 12), t + i * 0.11)
+          env.gain.setValueAtTime(ZERO, t + i * 0.11)
+          env.gain.exponentialRampToValueAtTime(0.26, t + i * 0.11 + 0.008)
+          env.gain.exponentialRampToValueAtTime(ZERO, t + i * 0.11 + 0.1)
+        }
+      },
+      period: 2.1,
     }
   },
 
@@ -476,6 +526,56 @@ const KNOCKS: Record<Hit['kind'], (ctx: AudioContext, noise: AudioNode, out: Aud
     thump.connect(out)
     return (t, force) => strike(thump.gain, t, 0.002, 0.06, 0.25 + 0.35 * force)
   },
+  // A foot in dry sand: a short soft hush with no body to it.
+  step(ctx, noise, out) {
+    const env = new GainNode(ctx, { gain: 0 })
+    noise.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1500, Q: 0.7 })).connect(env)
+    env.connect(out)
+    return (t, force) => strike(env.gain, t, 0.012, 0.08, 0.14 + 0.14 * force)
+  },
+  // A herring gull: two falling notes, nasal, the second shorter.
+  gull(ctx, _noise, out) {
+    const tone = osc(ctx, 'sawtooth', 1200)
+    const env = new GainNode(ctx, { gain: 0 })
+    tone.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1900, Q: 2.4 })).connect(env)
+    env.connect(out)
+    return (t, force) => {
+      tone.frequency.cancelScheduledValues(t)
+      for (const [at, len] of [[0, 0.3], [0.38, 0.2]] as const) {
+        tone.frequency.setValueAtTime(1050, t + at)
+        tone.frequency.linearRampToValueAtTime(1420, t + at + 0.06)
+        tone.frequency.exponentialRampToValueAtTime(820, t + at + len)
+      }
+      env.gain.cancelScheduledValues(t)
+      env.gain.setValueAtTime(ZERO, t)
+      for (const [at, len] of [[0, 0.3], [0.38, 0.2]] as const) {
+        env.gain.exponentialRampToValueAtTime(0.3 * force, t + at + 0.05)
+        env.gain.exponentialRampToValueAtTime(ZERO, t + at + len)
+      }
+    }
+  },
+  // Water broken: a dolphin's way out and back, and a firework's burst, which
+  // is the same hiss with more behind it.
+  splash(ctx, noise, out) {
+    const env = new GainNode(ctx, { gain: 0 })
+    const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 1800 })
+    noise.connect(lp).connect(env)
+    env.connect(out)
+    return (t, force) => strike(env.gain, t, 0.015, 0.2 + 0.4 * force, 0.2 + 0.6 * force)
+  },
+  // The slalom: a small bell for a buoy rounded, a flat low note for one missed.
+  gate(ctx, _noise, out) {
+    const env = new GainNode(ctx, { gain: 0 })
+    for (const f of [1318, 1976]) osc(ctx, 'sine', f).connect(env)
+    env.connect(out)
+    return (t, force) => strike(env.gain, t, 0.004, 0.25 + 0.3 * force, 0.1 + 0.15 * force)
+  },
+  miss(ctx, _noise, out) {
+    const env = new GainNode(ctx, { gain: 0 })
+    osc(ctx, 'square', 147).connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 700 })).connect(env)
+    env.connect(out)
+    return (t) => strike(env.gain, t, 0.01, 0.3, 0.2)
+  },
   metal(ctx, noise, out) {
     const hp = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 160 })
     const ring = new GainNode(ctx, { gain: 0 })
@@ -549,6 +649,8 @@ type Rig = {
   ctx: AudioContext
   master: GainNode
   sea: GainNode
+  /** The break on an isle's beach, when he is near one. */
+  surf: GainNode
   wind: GainNode
   hum: GainNode
   tone: OscillatorNode[]
@@ -570,6 +672,7 @@ function build(): Rig {
   noise.start()
 
   const sea = tap(ctx, noise, master, new BiquadFilterNode(ctx, { type: 'lowpass', frequency: SEA_HZ, Q: 0.6 }))
+  const surf = tap(ctx, noise, master, new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 900, Q: 0.5 }))
   const wind = tap(ctx, noise, master, new BiquadFilterNode(ctx, { type: 'bandpass', frequency: WIND_HZ, Q: 0.7 }))
 
   const tone = [osc(ctx, 'triangle', HUM_HZ), osc(ctx, 'triangle', HUM_HZ, DETUNE)]
@@ -605,7 +708,7 @@ function build(): Rig {
   buzz.connect(grind)
   grind.connect(bus)
 
-  return { ctx, master, sea, wind, hum, tone, voices, knocks, grind, strings: piano(ctx, bus), held: -1 }
+  return { ctx, master, sea, surf, wind, hum, tone, voices, knocks, grind, strings: piano(ctx, bus), held: -1 }
 }
 
 /**
@@ -653,6 +756,17 @@ export function Sound({ on }: { on: boolean }) {
     set(r.sea.gain, SEA * (1 + (SWELL / 4) * (Math.sin(t * 0.62) + Math.sin(t * 0.41)))
       * (overWater(x, z) ? 1 : SEA_LAND)
       * (1 + seaRoll() * SEA_ROLL), t, 0.5)
+
+    // The break on a beach: loudest at an isle's waterline, gone twelve metres
+    // either side of it, and coming in as waves do, a rush and a draw-back.
+    let off = Infinity
+    for (const i of ISLES) {
+      const dx = x - i.pos[0]
+      const dz = z - i.pos[1]
+      off = Math.min(off, Math.abs(Math.hypot(dx, dz) - isleShore(i, Math.atan2(dz, dx))))
+    }
+    const wave = Math.max(0, Math.sin(t * 0.9 + Math.sin(t * 0.23)))
+    set(r.surf.gain, SURF * fade(off, 2, 12) * (0.25 + 0.75 * wave * wave), t, 0.25)
 
     // Height above the *water*, not above the origin: since the rollers the sea
     // itself is metres up often enough that an absolute height would open the

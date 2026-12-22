@@ -1,0 +1,342 @@
+/**
+ * What is alive in the world besides him, as arithmetic: the gulls, the
+ * dolphins, what floats loose on the sea, the prints in the sand and the
+ * fireworks. No three and no content, so `life.check.ts` runs it in node;
+ * `Life.tsx` draws it.
+ */
+
+const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v)
+
+// ------------------------------------------------------------------- gulls
+
+/** How near he has to come for a flock to go up, how far off for it to come
+ *  down again, and how long it waits before it does. */
+export const SPOOK = 7
+export const SETTLE_FAR = 16
+export const SETTLE_AFTER = 4
+const RISE = 1.6 // seconds from the ground to circling height
+
+export type Flock = {
+  x: number
+  z: number
+  /** 0 standing, 1 up. */
+  up: number
+  flying: boolean
+  away: number
+  /** Seconds since it last went up. */
+  t: number
+}
+
+export const makeFlock = (x: number, z: number): Flock => ({ x, z, up: 0, flying: false, away: 0, t: 0 })
+
+/** True on the frame the flock takes off, which is when it cries. */
+export function stepFlock(f: Flock, dt: number, x: number, z: number): boolean {
+  const d = Math.hypot(x - f.x, z - f.z)
+  let took = false
+  if (d < SPOOK) {
+    if (!f.flying) { f.flying = took = true; f.t = 0 }
+    f.away = 0
+  } else if (f.flying) {
+    f.away = d > SETTLE_FAR ? f.away + dt : 0
+    if (f.away > SETTLE_AFTER) f.flying = false
+  }
+  f.t += dt
+  f.up = clamp(f.up + (f.flying ? dt / RISE : -dt / (RISE * 1.8)), 0, 1)
+  return took
+}
+
+export type Bird = { x: number; y: number; z: number; yaw: number; flap: number; air: number }
+
+/**
+ * Bird `i` of a flock, as an offset from the flock's own spot: standing in a
+ * loose huddle at 0, wheeling over it at 1, and on the way between.
+ */
+export function bird(f: Flock, i: number, clock: number, out: Bird): Bird {
+  const a = i * 2.4
+  const r = 0.5 + (i % 4) * 0.42
+  const gx = Math.cos(a) * r
+  const gz = Math.sin(a) * r
+  // Each leaves a moment after the last.
+  const k = clamp(f.up * 1.4 - (i % 5) * 0.09, 0, 1)
+  const e = k * k * (3 - 2 * k)
+  const w = 0.55 + (i % 3) * 0.08
+  const th = a + clock * w
+  const R = 3.5 + (i % 4) * 1.1
+  const fx = Math.cos(th) * R
+  const fz = Math.sin(th) * R
+  out.x = gx + (fx - gx) * e
+  out.z = gz + (fz - gz) * e
+  // No higher than the camera can see: it looks a little down.
+  out.y = e * (1.7 + (i % 3) * 0.5 + Math.sin(clock * 1.3 + i) * 0.3)
+  // Along the circle when up, any old way when down.
+  out.yaw = e > 0.05 ? Math.atan2(-Math.sin(th), Math.cos(th)) : a * 1.7
+  out.air = e
+  // Wingtip height: beating hard on the way up, mostly gliding once there.
+  const beat = Math.sin(clock * (e < 0.9 ? 17 : 7) + i * 1.9)
+  out.flap = e < 0.02 ? -0.06 : beat * (e < 0.9 ? 0.42 : 0.2)
+  return out
+}
+
+// ---------------------------------------------------------------- dolphins
+
+/** Under this he is pottering, and nothing comes to look. */
+export const POD_SPEED = 4.5
+const JOIN = 1.5 // seconds of open water at speed before they come
+const LEAP = 1.25 // seconds in the air
+const CYCLE = 3.1 // and between one leap and the next
+
+export type Pod = { wait: number; with: boolean; t: number }
+export const makePod = (): Pod => ({ wait: 0, with: false, t: 0 })
+
+export function stepPod(p: Pod, dt: number, speed: number, open: boolean): void {
+  const want = open && speed > POD_SPEED
+  p.wait = want ? p.wait + dt : 0
+  if (!p.with && p.wait > JOIN) { p.with = true; p.t = 0 }
+  if (p.with) {
+    p.t += dt
+    // They leave between leaps, never out of the middle of one.
+    if ((!open || speed < 1.5) && !leaping(p.t, 0) && !leaping(p.t, 1) && !leaping(p.t, 2)) p.with = false
+  }
+}
+
+const phase = (t: number, i: number) => ((t + i * 0.55) % CYCLE) / LEAP
+export const leaping = (t: number, i: number) => phase(t, i) < 1
+
+/** Where dolphin `i` is beside him: across and along his heading, how far out
+ *  of the water, and its nose's pitch. Under it between leaps. */
+export function dolphin(t: number, i: number, out: { side: number; along: number; y: number; pitch: number }) {
+  const u = phase(t, i)
+  out.side = [-2.6, 2.9, -4.2][i]!
+  out.along = [1.6, 0.4, -1.4][i]! + Math.sin(t * 0.7 + i * 2) * 0.6
+  if (u < 1) {
+    out.y = Math.sin(u * Math.PI) * 1.5 - 0.25
+    out.pitch = Math.atan(Math.cos(u * Math.PI) * 1.1)
+  } else {
+    out.y = -1.2
+    out.pitch = 0
+  }
+  return out
+}
+
+// ------------------------------------------------------------- what floats
+
+/** A buoy or a crate: home, where it has been knocked to, and its drift. */
+export type Float = {
+  hx: number; hz: number
+  x: number; z: number
+  vx: number; vz: number
+  yaw: number; w: number
+  r: number
+  /** Seconds since it was last hit. */
+  idle: number
+}
+
+export const HOME_AFTER = 9
+
+export const makeFloat = (x: number, z: number, r: number): Float =>
+  ({ hx: x, hz: z, x, z, vx: 0, vz: 0, yaw: x * 1.7, w: 0, r, idle: HOME_AFTER })
+
+/**
+ * The floats against the hull — a disc of `hr` — and each other, on the flat:
+ * their height is the sea's and is read where they are drawn. Returns how hard
+ * the hull hit, 0 for not at all. The hull is not slowed: it is a hundred times
+ * the weight of anything here.
+ */
+export function stepFloats(all: Float[], dt: number, x: number, z: number, vx: number, vz: number,
+  hr: number, low: boolean): number {
+  let hit = 0
+  for (const f of all) {
+    f.idle += dt
+    if (low) {
+      const dx = f.x - x
+      const dz = f.z - z
+      const d = Math.hypot(dx, dz)
+      const gap = d - (hr + f.r)
+      if (gap < 0) {
+        const nx = d > 1e-6 ? dx / d : 1
+        const nz = d > 1e-6 ? dz / d : 0
+        f.x -= nx * gap
+        f.z -= nz * gap
+        const vn = (f.vx - vx) * nx + (f.vz - vz) * nz
+        if (vn < 0) {
+          f.vx -= 1.35 * vn * nx
+          f.vz -= 1.35 * vn * nz
+          f.w += (vx * nz - vz * nx) * 0.5
+          hit = Math.max(hit, Math.min(-vn / 7, 1))
+        }
+        f.idle = 0
+      }
+    }
+  }
+  for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length; k++) {
+    const a = all[i]!
+    const b = all[k]!
+    const dx = b.x - a.x
+    const dz = b.z - a.z
+    const d = Math.hypot(dx, dz)
+    const gap = d - (a.r + b.r)
+    if (gap >= 0 || d < 1e-6) continue
+    const nx = dx / d
+    const nz = dz / d
+    a.x += (nx * gap) / 2; a.z += (nz * gap) / 2
+    b.x -= (nx * gap) / 2; b.z -= (nz * gap) / 2
+    const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz
+    if (vn < 0) {
+      a.vx += vn * nx * 0.7; a.vz += vn * nz * 0.7
+      b.vx -= vn * nx * 0.7; b.vz -= vn * nz * 0.7
+      a.idle = Math.min(a.idle, b.idle); b.idle = a.idle
+    }
+  }
+  const drag = Math.exp(-1.1 * dt)
+  for (const f of all) {
+    f.x += f.vx * dt
+    f.z += f.vz * dt
+    f.yaw += f.w * dt
+    f.vx *= drag; f.vz *= drag; f.w *= drag
+    // Left alone long enough, it drifts back to where it was moored.
+    if (f.idle > HOME_AFTER) {
+      const k = 1 - Math.exp(-0.5 * dt)
+      f.x += (f.hx - f.x) * k
+      f.z += (f.hz - f.z) * k
+    }
+  }
+  return hit
+}
+
+// ------------------------------------------------------------------ prints
+
+export const PRINTS_MAX = 72
+export const PRINT_LIFE = 14
+const STRIDE = 0.42
+const ACROSS = 0.11
+
+export type Print = { x: number; z: number; yaw: number; age: number }
+export type Trail = { all: Print[]; next: number; lx: number; lz: number; left: boolean }
+
+export const makeTrail = (): Trail => ({
+  all: Array.from({ length: PRINTS_MAX }, () => ({ x: 0, z: 0, yaw: 0, age: PRINT_LIFE })),
+  next: 0, lx: 1e9, lz: 1e9, left: false,
+})
+
+/** True when a foot comes down. `sand` is whether what is under him takes one. */
+export function stepTrail(t: Trail, dt: number, x: number, z: number, sand: boolean): boolean {
+  for (const p of t.all) p.age += dt
+  if (!sand) { t.lx = t.lz = 1e9; return false }
+  if (t.lx > 1e8) { t.lx = x; t.lz = z; return false }
+  const dx = x - t.lx
+  const dz = z - t.lz
+  const d = Math.hypot(dx, dz)
+  if (d < STRIDE) return false
+  t.lx = x
+  t.lz = z
+  if (d > STRIDE * 4) return false // put there, not walked
+  const yaw = Math.atan2(dx, dz)
+  t.left = !t.left
+  const s = t.left ? ACROSS : -ACROSS
+  const p = t.all[t.next]!
+  t.next = (t.next + 1) % PRINTS_MAX
+  p.x = x + Math.cos(yaw) * s
+  p.z = z - Math.sin(yaw) * s
+  p.yaw = yaw
+  p.age = 0
+  return true
+}
+
+// --------------------------------------------------------------- fireworks
+
+export const BURSTS = 7
+export const SPARKS = 56
+export const SHOW = 8.5 // seconds, start to the last spark gone
+
+/** Spark `k` of burst `b`, `t` seconds into the show, from the show's own
+ *  centre. False while there is nothing of it to draw. */
+export function spark(b: number, k: number, t: number, out: { x: number; y: number; z: number; s: number }): boolean {
+  const age = t - b * 0.95
+  if (age < 0 || age > 2.2) return false
+  // An even spread over a sphere, the golden angle round it.
+  const up = 1 - (2 * (k + 0.5)) / SPARKS
+  const round = Math.sqrt(1 - up * up)
+  const a = k * 2.39996
+  const reach = 5.5 * (1 - Math.exp(-2.6 * age))
+  out.x = ((b * 7) % 11) - 5 + Math.cos(a) * round * reach
+  out.y = 2.6 + ((b * 5) % 7) * 0.35 + up * reach - 0.8 * age * age
+  out.z = ((b * 13) % 9) - 4 + Math.sin(a) * round * reach
+  out.s = (1 - age / 2.2) * (0.7 + 0.3 * Math.sin(k + age * 20))
+  return true
+}
+
+// ------------------------------------------------------------------ slalom
+
+export const GATES = 6
+export const GATE_GAP = 10
+/** Seconds added for a buoy passed on the wrong side, or too wide of it. */
+export const PENALTY = 3
+/** How close to a buoy is on neither side of it, and how wide is past it. */
+const NEAR = 0.8
+const WIDE = 7
+
+/** Buoy `i` stands `i * GATE_GAP` along `(ux, uz)` from the first. */
+export type Course = { x: number; z: number; ux: number; uz: number }
+
+/**
+ * A straight run of open water for it, the nearest to `(sx, sz)` and then the
+ * nearest to `bearing` (a yaw: 0 is +z), with room to weave and to run in and
+ * out. `free` says what is open water. Null if there is none.
+ */
+export function layCourse(sx: number, sz: number, bearing: number, free: (x: number, z: number) => boolean): Course | null {
+  for (const d of [16, 22, 28, 36]) {
+    for (let k = 0; k < 24; k++) {
+      const a = bearing + ((k + 1) >> 1) * (k % 2 ? 1 : -1) * (Math.PI / 12)
+      const ux = Math.sin(a)
+      const uz = Math.cos(a)
+      const c = { x: sx + ux * d, z: sz + uz * d, ux, uz }
+      let ok = true
+      for (let along = -8; ok && along <= (GATES - 1) * GATE_GAP + 8; along += 3) {
+        for (const lat of [-9, -4.5, 0, 4.5, 9]) ok &&= free(c.x + ux * along - uz * lat, c.z + uz * along + ux * lat)
+      }
+      if (ok) return c
+    }
+  }
+  return null
+}
+
+export const makeSlalom = () => ({
+  running: false, next: 0, side: 1, t: 0, missed: 0, along: 0, lat: 0, x: Infinity, z: Infinity,
+})
+export type Slalom = ReturnType<typeof makeSlalom>
+
+/** Which side of the next buoy to pass: they alternate from the first. */
+export const wanted = (s: Slalom) => (s.next % 2 ? -s.side : s.side)
+
+/**
+ * One frame of a run. It starts by passing the first buoy, on either side, and
+ * each after it wants the other side. `time` is the run so far, penalties
+ * apart. Turning back, straying or jumping across the map abandons it.
+ */
+export function stepSlalom(s: Slalom, c: Course, dt: number, x: number, z: number): 'start' | 'gate' | 'miss' | 'done' | 'off' | null {
+  const along = (x - c.x) * c.ux + (z - c.z) * c.uz
+  const lat = -(x - c.x) * c.uz + (z - c.z) * c.ux
+  const jumped = Math.hypot(x - s.x, z - s.z) > 6
+  const was = { along: s.along, lat: s.lat }
+  Object.assign(s, { x, z, along, lat })
+  if (s.running) s.t += dt
+  if (s.running && (jumped || along < -6 || Math.abs(lat) > WIDE * 2 || s.t > 90)) {
+    s.running = false
+    return 'off'
+  }
+  const at = (s.running ? s.next : 0) * GATE_GAP
+  if (jumped || !(was.along < at && along >= at)) return null
+  const cross = was.lat + (lat - was.lat) * ((at - was.along) / (along - was.along))
+  if (!s.running) {
+    if (Math.abs(cross) < NEAR || Math.abs(cross) > WIDE) return null
+    Object.assign(s, { running: true, next: 1, side: Math.sign(cross), t: 0, missed: 0 })
+    return 'start'
+  }
+  const ok = cross * wanted(s) >= NEAR && Math.abs(cross) <= WIDE
+  if (!ok) s.missed++
+  if (++s.next === GATES) {
+    s.running = false
+    return 'done'
+  }
+  return ok ? 'gate' : 'miss'
+}

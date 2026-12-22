@@ -148,6 +148,13 @@ const inkAt = (position: THREE.Node<'vec3'>, width = 0.0016) => {
   return ink
 }
 export const INK = inkAt(positionLocal)
+/** The same for an instanced mesh standing at the origin, whose `positionLocal`
+ *  is already where each instance is: the width goes by that, not by the model's. */
+export const INSTANCE_INK = (() => {
+  const ink = new THREE.MeshBasicNodeMaterial({ color: '#0a0d14', side: THREE.BackSide })
+  ink.positionNode = positionLocal.add(normalLocal.mul(cameraPosition.distance(positionLocal).mul(0.0016)))
+  return ink
+})()
 /** Half as thick, for a hull that is all small parts on a small screen. */
 export const THIN_INK = inkAt(positionLocal, 0.0008)
 

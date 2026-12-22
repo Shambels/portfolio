@@ -2,8 +2,8 @@ import { Suspense, useMemo } from 'react'
 import { useGLTF } from './gltf'
 import * as THREE from 'three/webgpu'
 import {
-  clamp, mix, normalWorld, oneMinus, positionLocal, positionWorld,
-  sin, smoothstep, vec3, vertexStage,
+  clamp, mix, normalWorld, oneMinus, positionGeometry, positionLocal, positionWorld,
+  sin, smoothstep, time, vec3, vertexStage,
 } from 'three/tsl'
 import { fractal } from './noise'
 import { band, toon } from './toon'
@@ -13,6 +13,9 @@ import { FALL } from './falls'
 import { Stair } from './Stair'
 import { Fall } from './Fall'
 import palmUrl from './models/palm.glb?url'
+
+/** The wind's clock. Stopped where less motion was asked for (invariant 6). */
+const T = time.mul(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1)
 
 /**
  * The isle: an island that is a place rather than a project.
@@ -185,15 +188,29 @@ function materials(doors: boolean) {
     land.alphaTest = 0.5
   }
 
+  // The wind: the top of everything planted leans and comes back, out of step
+  // from one end of the beach to the other. Read off the height above the
+  // foot, so a trunk and its own crown move as one, and off where it stands,
+  // which `positionLocal` already is by here: instancing comes first.
+  const sway = (from: number, much: number) => {
+    const h = positionGeometry.y.sub(from).max(0)
+    const at = positionLocal.x.mul(0.11).add(positionLocal.z.mul(0.07))
+    const gust = sin(T.mul(1.3).add(at)).add(sin(T.mul(2.9).add(at.mul(2.3))).mul(0.35))
+    return positionLocal.add(vec3(1, 0, 0.6).mul(gust).mul(h.mul(h)).mul(much))
+  }
+
   // Two tones up the trunk, ring and gap.
   const bark = new THREE.MeshBasicNodeMaterial()
-  bark.colorNode = toon(mix(BARK_DARK, BARK, band(0, sin(positionLocal.y.mul(10.5)), 0.15)))
+  bark.colorNode = toon(mix(BARK_DARK, BARK, band(0, sin(positionGeometry.y.mul(10.5)), 0.15)))
+  bark.positionNode = sway(1, 0.0022)
 
   const frond = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide })
   frond.colorNode = toon(FROND, { twoSided: true, sunlit: FROND_LIT })
+  frond.positionNode = sway(1, 0.0022)
 
   const bush = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide })
   bush.colorNode = toon(SHRUB, { twoSided: true, sunlit: FROND_LIT.mul(0.8) })
+  bush.positionNode = sway(0.2, 0.05)
 
   const rock = new THREE.MeshBasicNodeMaterial()
   rock.colorNode = toon(mix(ROCK, CRAG, band(0.08, fractal(positionWorld.mul(1.9), 2), 0.02)))

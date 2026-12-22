@@ -8,6 +8,7 @@ import { ISLES } from './isles'
 import { Landmarks } from './Landmarks'
 import { Particles } from './Particles'
 import { Sound } from './Sound'
+import { Life } from './Life'
 import { Debug } from './Debug'
 import { Direct, Post } from './Post'
 import { POST, PROFILE, off } from './device'
@@ -150,6 +151,9 @@ export default function Scene({
           <Landmarks near={slug} />
         </Ink>
       </group>
+      {/* After `Ship`, whose position it reads, and before `Sound`, which plays
+          what it says happened. */}
+      <Life />
       <Opening model={model} onFiles={onFiles} onOpen={onOpen} />
       {/* Reads the ship too, and rides this frame loop rather than one of its own. */}
       <Sound on={sound && active} />

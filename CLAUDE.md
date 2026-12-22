@@ -36,7 +36,8 @@ and `plateau` — and all of them pass. **As of the fourth project there is no
 `node_modules` in this folder at all**, so neither command runs here: both
 went to the throwaway copy in the container on a real `npm install`, and
 `npm run build` with them. The check script runs ten since the hologram:
-`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth, `waves` the seventeenth and `body` the eighteenth. `react-router typegen` and `oxlint` are *not* safe:
+`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth, `waves` the seventeenth and `body` the eighteenth, and `life` the
+nineteenth. `react-router typegen` and `oxlint` are *not* safe:
 both ship native bindings built for macOS arm64, so they fail outright from
 Claude's Linux VM and `tsc` runs against whatever types typegen last wrote.
 Anything that needs a real install, a real build, typegen or the linter, Claude
@@ -524,6 +525,13 @@ src/isles.ts            the isle: an island that is a place and not a project,
 src/Isle.tsx            that height function as a mesh, its colours, and where
                         its thirty-eight palms stand (plural filename: macOS
                         cannot tell `isles.ts` from `Isle.tsx` without the s)
+src/life.ts             what else moves: gulls, dolphins, buoys and crates,
+                        footprints, fireworks, and the slalom (`COURSE` in
+                        `world.ts`) — pure, `life.check.ts` beside it
+src/Life.tsx            and all of it drawn, instanced where there are many.
+                        The minimap's passport (`pinchs.visited`) sets the
+                        fireworks off through `PARTY` in `world.ts`; the Memojo
+                        print is saved through a `pinchs:print` window event
 src/Shutter.tsx         what the giant camera does when it goes off: the
                         burst, the frame it takes — a second camera at the
                         lens, one render into a target — and the print that

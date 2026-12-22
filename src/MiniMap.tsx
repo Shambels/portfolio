@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { LABEL, PROJECTS } from './content'
-import { ISLAND_SPREAD, ISLES, VIEW, isleShore, lagoonDist } from './world'
+import { COURSE, ISLAND_SPREAD, ISLES, PARTY, VIEW, isleShore, lagoonDist } from './world'
+import { GATES, GATE_GAP } from './life'
 import { SOURCE_LOCALE, STRINGS, type Locale } from './i18n'
 
 /**
@@ -118,10 +119,51 @@ function place(p: { pos: [number, number]; radius: number }) {
 
 const size = (p: { radius: number }) => `${((reach(p) * 2) / SPAN) * 100}%`
 
+/** The islands this visitor has been to, kept between visits. */
+const SEEN_KEY = 'pinchs.visited'
+function remembered(): string[] {
+  try {
+    const all: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')
+    const known = new Set(PROJECTS[SOURCE_LOCALE].map((p) => p.slug))
+    return Array.isArray(all) ? all.filter((s): s is string => typeof s === 'string' && known.has(s)) : []
+  } catch { return [] } // blocked or garbled: an empty passport
+}
+
+/**
+ * The passport: every island he has arrived at is stamped on the map, and the
+ * last one sets off the fireworks (`PARTY`, played by `Life.tsx`). Returns the
+ * stamps and whether the last has just been earned.
+ */
+function usePassport(slug: string | null) {
+  const [seen, setSeen] = useState(remembered)
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    if (!slug || seen.includes(slug) || !PROJECTS[SOURCE_LOCALE].some((p) => p.slug === slug)) return
+    const next = [...seen, slug]
+    setSeen(next)
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(next))
+    } catch { /* the stamp lasts as long as the page does */ }
+    if (next.length === PROJECTS[SOURCE_LOCALE].length) {
+      PARTY.age = 0
+      setDone(true)
+    }
+  }, [slug, seen])
+  useEffect(() => {
+    if (!done) return
+    const id = setTimeout(() => setDone(false), 12_000)
+    return () => clearTimeout(id)
+  }, [done])
+  return { seen, done, again: () => { PARTY.age = 0; setDone(true) } }
+}
+
 export default function MiniMap({ locale, slug }: { locale: Locale; slug: string | null }) {
   const coast = useRef<SVGSVGElement>(null!)
   const me = useRef<HTMLDivElement>(null!)
   const discs = useRef(new Map<string, HTMLAnchorElement>())
+  const { seen, done, again } = usePassport(slug)
+  const total = PROJECTS[SOURCE_LOCALE].length
+  const tally = `${seen.length} / ${total}`
 
   // One rAF loop writing a handful of properties on a handful of elements.
   // Not React state: the window moves every frame and nothing else on the
@@ -147,6 +189,9 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
   }, [])
 
   return (
+    <>
+    {/* Outside the map, which a phone hides while a panel is open. */}
+    <p className="party" role="status">{done ? STRINGS[locale].allSeen : ''}</p>
     <nav className="map" aria-label={STRINGS[locale].worldMap}>
       {/* Scenery, not a link: the isle has no route to go to. */}
       <svg ref={coast} className="coast" viewBox={box()} aria-hidden="true">
@@ -155,6 +200,10 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
         ))}
         {LAGOON.map((c) => (
           <path key={`${c.id}-lagoon`} d={c.d} vectorEffect="non-scaling-stroke" />
+        ))}
+        {/* The slalom's marks. */}
+        {COURSE && Array.from({ length: GATES }, (_, i) => (
+          <circle key={i} cx={COURSE!.x + COURSE!.ux * i * GATE_GAP} cy={COURSE!.z + COURSE!.uz * i * GATE_GAP} r={1.1} />
         ))}
       </svg>
 
@@ -173,6 +222,7 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
             aria-label={p.title}
             title={p.title}
             data-far={at.far || undefined}
+            data-seen={seen.includes(p.slug) || undefined}
             data-wide={(LABEL.get(p.slug)?.length ?? 1) > 1 || undefined}
             style={{ left: at.left, top: at.top, width: size(p), height: size(p) }}
           >
@@ -181,8 +231,18 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
         )
       })}
 
+      {/* How full the passport is. All of it, and it is the button that plays
+          the fireworks again. */}
+      {seen.length === total ? (
+        <button type="button" className="tally" onClick={(e) => { e.currentTarget.blur(); again() }}
+          aria-label={`${STRINGS[locale].islandsSeen}: ${tally}`}>★ {tally}</button>
+      ) : (
+        <span className="tally" aria-label={`${STRINGS[locale].islandsSeen}: ${tally}`}>{tally}</span>
+      )}
+
       {/* Centred by the CSS: the window is drawn around the character. */}
       <div ref={me} className="me" style={{ rotate: `${-VIEW.yaw}rad` }} />
     </nav>
+    </>
   )
 }

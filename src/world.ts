@@ -1,5 +1,5 @@
 import { PROJECTS } from './content'
-import { ISLES, RIM_MAX, ground, isleHeight, isleShore, pushOut } from './isles'
+import { ISLES, RIM_MAX, ground, isleHeight, isleShore, pushOut, spawn } from './isles'
 import { GROUND, RAMPS, deckAt, fractionAt, profileAt, profileOf, rampLift, rampRun, rim, seedOf, type Hit } from './plateau'
 import { railDistance } from './tablo'
 import { APRON, FLOATS, apronWeight, bergLift, bergProfile, onIce } from './berg'
@@ -39,6 +39,7 @@ export { GROUND }
 
 /** The isles are their own module — pure arithmetic, no content import, so
  *  `node src/isle.check.ts` can run it. This is where the world is read from. */
+import { layCourse } from './life.ts'
 export { ISLES, ISLE_EXTENT, ground, isleHeight, isleShore, lagoonDist, pushOut, spawn, type Isle } from './isles'
 
 /**
@@ -83,6 +84,10 @@ export const HITS: Hit[] = []
  */
 export const FLASH = { age: 99, ufo: false }
 
+/** Seconds since every island had been visited: the fireworks. `MiniMap.tsx`
+ *  sets it to 0, `Life.tsx` plays it and winds it on. */
+export const PARTY = { age: 99 }
+
 export const LANDMARKS: Landmark[] = PROJECTS[SOURCE_LOCALE].map((p) => ({
   slug: p.slug,
   landmark: p.landmark,
@@ -108,7 +113,7 @@ export const ISLAND_SPREAD = 1.9
 const SHORE = 0.93
 
 /** Where an island's profile meets the water, in world units. */
-const shoreOf = (l: Landmark) => l.radius * ISLAND_SPREAD * SHORE
+export const shoreOf = (l: Landmark) => l.radius * ISLAND_SPREAD * SHORE
 
 /** Which way a landmark's group is turned: to face the world's centre, which
  *  is where the visitor comes from. `Landmarks` turns the model by it,
@@ -603,3 +608,11 @@ if (import.meta.env.DEV) {
     }
   }
 }
+
+/** The slalom: the nearest straight of open water off the spawn (`life.ts`). */
+export const COURSE = (() => {
+  const s = spawn(false)
+  const l = LANDMARKS[0]!
+  return layCourse(s.x, s.z, Math.atan2(l.pos[0] - s.x, l.pos[2] - s.z), (x, z) =>
+    overWater(x, z) && LANDMARKS.every((m) => Math.hypot(x - m.pos[0], z - m.pos[2]) > m.radius + 3))
+})()

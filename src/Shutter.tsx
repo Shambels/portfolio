@@ -136,6 +136,77 @@ const REARM_AT = 70
  */
 const RECHECK = 1
 
+/** Linear light to what the screen shows: three's ACES filmic curve and then
+ *  sRGB, which is what `Post` does to the card on a computer. */
+function screen(r: number, g: number, b: number, out: Uint8ClampedArray, at: number) {
+  r /= 0.6; g /= 0.6; b /= 0.6
+  const fit = (v: number) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081)
+  const x = fit(0.59719 * r + 0.35458 * g + 0.04823 * b)
+  const y = fit(0.076 * r + 0.90834 * g + 0.01566 * b)
+  const z = fit(0.0284 * r + 0.13383 * g + 0.83777 * b)
+  const srgb = (v: number) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.max(v, 0) ** (1 / 2.4) - 0.055)
+  out[at] = srgb(1.60475 * x - 0.53108 * y - 0.07367 * z)
+  out[at + 1] = srgb(-0.10208 * x + 1.10813 * y - 0.00605 * z)
+  out[at + 2] = srgb(-0.00327 * x - 0.07276 * y + 1.07602 * z)
+  out[at + 3] = 255
+}
+
+/**
+ * The last photograph as a file: read back off its target and drawn onto a
+ * card like the one in the slot. Only when somebody asks for it — a readback
+ * stalls, and nothing here is needed to show the print.
+ */
+async function develop(gl: unknown, target: THREE.RenderTarget, print: Print): Promise<Blob> {
+  const r = gl as THREE.Renderer
+  const n = target.width
+  const data = await r.readRenderTargetPixelsAsync(target, 0, 0, n, n) as Uint16Array | Uint8Array
+  // WebGPU pads each row and hands the top one first; WebGL the other way up.
+  const stride = n > 1 ? (data.length - n * 4) / (n - 1) : 0
+  const webgpu = !!(r.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
+  const bgr = String(target.texture.internalFormat ?? '').startsWith('bgra')
+  const img = new ImageData(n, n)
+  for (let y = 0; y < n; y++) {
+    const row = (webgpu ? y : n - 1 - y) * stride
+    for (let x = 0; x < n; x++) {
+      const i = row + x * 4
+      const at = (y * n + x) * 4
+      if (data instanceof Uint16Array) {
+        const h = THREE.DataUtils.fromHalfFloat
+        screen(h(data[i]!), h(data[i + 1]!), h(data[i + 2]!), img.data, at)
+      } else {
+        img.data[at] = data[i + (bgr ? 2 : 0)]!
+        img.data[at + 1] = data[i + 1]!
+        img.data[at + 2] = data[i + (bgr ? 0 : 2)]!
+        img.data[at + 3] = 255
+      }
+    }
+  }
+  const shot = document.createElement('canvas')
+  shot.width = shot.height = n
+  shot.getContext('2d')!.putImageData(img, 0, 0)
+
+  // The card at a size worth keeping, in the print's own proportions.
+  const W = 1080
+  const k = W / print.w
+  const card = document.createElement('canvas')
+  card.width = W
+  card.height = Math.round(print.h * k)
+  const c = card.getContext('2d')!
+  c.fillStyle = '#eceae3'
+  c.fillRect(0, 0, card.width, card.height)
+  const side = print.img * k
+  const edge = print.border * k
+  // A sighting is meant to be a bad photograph, so it keeps its pixels.
+  c.imageSmoothingEnabled = n > 100
+  c.drawImage(shot, edge, edge, side, side)
+  c.fillStyle = '#4a463f'
+  c.font = `${Math.round((card.height - side - edge) * 0.28)}px system-ui, sans-serif`
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.fillText('Memojo · pinchs.be', W / 2, (card.height + side + edge) / 2)
+  return new Promise((ok, no) => card.toBlob((b) => (b ? ok(b) : no(new Error('no picture'))), 'image/png'))
+}
+
 const _up = new THREE.Vector3(0, 1, 0)
 const _m = new THREE.Matrix4()
 const _at = new THREE.Vector3()
@@ -152,6 +223,8 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
   /** Seconds since the last shutter, on the clock the card is fed by, and the
    *  last age we saw — a shot is `FLASH.age` going *backwards*. */
   const since = useRef(-1)
+  /** A print is out and nobody has been told it can be kept. */
+  const offer = useRef(false)
   const wasAge = useRef(FLASH.age)
   /** Whether the pass is compiled for this approach: `idle` out of range,
    *  `warming` while `compileAsync` works through it, `warm` once it has. */
@@ -281,6 +354,7 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
     if (FLASH.age < wasAge.current) {
       shoot()
       since.current = 0
+      offer.current = true
     } else if (since.current >= 0) {
       since.current += dt
     }
@@ -294,6 +368,13 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
       outAt.value = p.out
       devAt.value = p.dev
       if (card.current) card.current.scale.set(print.w, print.h * Math.max(p.out, 1e-4), 1)
+      // Developed: the chrome may offer it (`WorldGate`), which cannot be
+      // imported from in here without dragging the canvas into its chunk.
+      if (offer.current && p.dev >= 1) {
+        offer.current = false
+        const target = FLASH.ufo ? lo : rt
+        window.dispatchEvent(new CustomEvent('pinchs:print', { detail: () => develop(gl, target, print) }))
+      }
     }
 
     // Compile the photograph before it is taken. Measured from the lens, in

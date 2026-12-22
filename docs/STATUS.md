@@ -9956,3 +9956,54 @@ never said so.
 
 Seb's, on a phone: whether 20 px is a flick a thumb makes without meaning to, and
 whether 0.15 s is a wait anyone feels on a short hop.
+
+## The world comes alive (23 December 2026)
+
+Seven small things, none with a new dependency or a change to the render
+pipeline. The arithmetic is `src/life.ts` (held by `life.check.ts`), the drawing
+`src/Life.tsx`.
+
+- [x] **Gulls** on the berg, the beaches and the islands, and one flock wheeling
+      over the home isle. They take off as he comes within 7 m and settle once he
+      has been 16 m away for 4 s. One instanced draw; the flap is in the vertex
+      shader.
+- [x] **Dolphins** join at cruise in open water, leap beside him with a splash
+      ring, and leave near land.
+- [x] **Buoys and crates** moored on the ways out from the spawn, knocked by the
+      hull and home again 9 s later. Their own few lines of physics rather than
+      `plateau.ts`'s props, which are built for ground and tidy up differently.
+      Instanced, with `INSTANCE_INK` (`toon.ts`) for the outline: four draws.
+- [x] **Island passport**: a gold ring round a visited logo on the minimap and a
+      tally, kept in `localStorage` (`pinchs.visited`). All eight: fireworks and
+      a note; the tally then replays them. No fireworks under reduced motion.
+- [x] **Palms, ferns and fronds sway**; still under reduced motion.
+- [x] **Footprints** on the isles' sand, fading over 14 s.
+- [x] **Keep your Memojo photo**: once the print has developed, a button saves it
+      as a polaroid PNG (`Shutter.tsx` → `pinchs:print` → `WorldGate.tsx`).
+- [x] **Sounds**, synthesised as before: footsteps, gulls, splashes, surf near the
+      isles, the camera's self-timer, the hologram's blips.
+- [x] Reduced motion: gulls stand, no dolphins, no sway, no fireworks.
+
+Cost, read off `?debug` in a software renderer at 900 × 560, before → after:
+spawn 198 → 204 draw calls, 503k → 507k triangles; the isle's beach 35 → 41;
+a crossing 38 → 44. Frame rate is not measured: swiftshader has no opinion.
+
+Seb's: the sounds by ear; the frame rate on the laptop and a phone; the photo
+download on WebGPU (only WebGL2 was tried) and in iOS Safari; **FR and NL
+unreviewed** (`islandsSeen`, `allSeen`, `savePhoto`).
+
+## A buoy slalom (23 December 2026)
+
+Six flagged marks 10 m apart on the nearest straight of open water off the spawn
+(`COURSE` in `world.ts`, found rather than written down), dotted on the minimap.
+
+- [x] Passing the first mark, on either side, starts the clock; each after it
+      wants the other side, shown by a ring on the water. A miss is 3 s.
+- [x] Turning back, straying 14 m off or jumping across the map abandons the run.
+- [x] Best time per craft in `localStorage` (`pinchs.slalom.<craft>`).
+- [x] The marks bend out of the way and knock; a bell for a mark rounded, a low
+      note for a miss. Held in `life.check.ts`.
+
+Seb's: whether 10 m gaps are fair on each craft by hand (it was run by moving
+him along the weave, not by steering), and the **unreviewed FR and NL** strings
+(`slalom`, `slalomMissed`, `slalomBest`, `slalomRecord`).

@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict'
+import {
+  BURSTS, GATES, GATE_GAP, HOME_AFTER, layCourse, makeSlalom, stepSlalom, PRINT_LIFE, SETTLE_AFTER, SHOW, SPARKS, SPOOK, bird, dolphin, leaping, makeFlock,
+  makeFloat, makePod, makeTrail, spark, stepFloats, stepFlock, stepPod, stepTrail, type Bird,
+} from './life.ts'
+
+const dt = 1 / 60
+const run = (secs: number, f: () => void) => { for (let t = 0; t < secs; t += dt) f() }
+
+// A flock stands, goes up once when he comes near, and lands after he has gone.
+const flock = makeFlock(0, 0)
+const b: Bird = { x: 0, y: 0, z: 0, yaw: 0, flap: 0, air: 0 }
+assert.equal(bird(flock, 3, 1, b).y, 0)
+let cries = 0
+run(3, () => { if (stepFlock(flock, dt, SPOOK - 1, 0)) cries++ })
+assert.equal(cries, 1)
+assert.equal(flock.up, 1)
+assert.ok(bird(flock, 3, 4, b).y > 1)
+run(SETTLE_AFTER + 6, () => { stepFlock(flock, dt, 100, 0) })
+assert.equal(flock.up, 0)
+
+// Dolphins come to speed in open water, and only leave between leaps.
+const pod = makePod()
+run(1, () => stepPod(pod, dt, 2, true))
+assert.ok(!pod.with)
+run(2, () => stepPod(pod, dt, 7.5, true))
+assert.ok(pod.with)
+const d = { side: 0, along: 0, y: 0, pitch: 0 }
+run(8, () => {
+  const was = pod.with
+  stepPod(pod, dt, 0, false)
+  if (was && !pod.with) for (let i = 0; i < 3; i++) assert.ok(!leaping(pod.t, i) && dolphin(pod.t, i, d).y < -1)
+})
+assert.ok(!pod.with)
+
+// A float is knocked the way it was hit, and finds its way home.
+const f = makeFloat(2, 0, 0.3)
+let x = 0
+let hardest = 0
+run(0.5, () => { x += 6 * dt; hardest = Math.max(hardest, stepFloats([f], dt, x, 0, 6, 0, 0.6, true)) })
+assert.ok(hardest > 0.5 && f.x > 3)
+run(HOME_AFTER + 14, () => { stepFloats([f], dt, 100, 0, 0, 0, 0.6, true) })
+assert.ok(Math.abs(f.x - 2) < 0.05)
+// And not from over its head.
+assert.equal(stepFloats([f], dt, f.x, f.z, 6, 0, 0.6, false), 0)
+
+// Prints: one a stride, left and right of the line, gone in the end.
+const trail = makeTrail()
+let steps = 0
+let z = 0
+run(2, () => { z += 2.7 * dt; if (stepTrail(trail, dt, 0, z, true)) steps++ })
+assert.ok(steps >= 11 && steps <= 13, `${steps} steps`)
+assert.ok(trail.all[0]!.x * trail.all[1]!.x < 0)
+run(PRINT_LIFE, () => stepTrail(trail, dt, 0, z, false))
+assert.ok(trail.all.every((p) => p.age >= PRINT_LIFE))
+
+// Every spark is out by the end of the show.
+const s = { x: 0, y: 0, z: 0, s: 0 }
+for (let n = 0; n < BURSTS; n++) for (let k = 0; k < SPARKS; k++) assert.ok(!spark(n, k, SHOW, s))
+
+console.log('life: gulls, dolphins, floats, prints and fireworks hold')
+
+// The slalom: laid on water, woven clean, ridden straight, and given up.
+const sea = (_x: number, z: number) => !(z > 10 && z < 30)
+const course = layCourse(0, 0, 0, sea)!
+for (let a = 0; a <= (GATES - 1) * GATE_GAP; a++) assert.ok(sea(course.x + course.ux * a, course.z + course.uz * a))
+assert.equal(layCourse(0, 0, 0, () => false), null)
+const ride = (lat: (along: number) => number, upTo = (GATES - 1) * GATE_GAP + 2) => {
+  const s = makeSlalom()
+  const events: string[] = []
+  for (let a = -4; a < upTo; a += 0.1) {
+    const l = lat(a)
+    const e = stepSlalom(s, course, dt, course.x + course.ux * a - course.uz * l, course.z + course.uz * a + course.ux * l)
+    if (e) events.push(e)
+  }
+  return { s, events }
+}
+const weave = ride((a) => 2.5 * Math.cos((a / GATE_GAP) * Math.PI))
+assert.deepEqual(weave.events, ['start', 'gate', 'gate', 'gate', 'gate', 'done'])
+assert.equal(weave.s.missed, 0)
+assert.equal(ride((a) => -2.5 * Math.cos((a / GATE_GAP) * Math.PI)).s.missed, 0)
+assert.equal(ride(() => 2).s.missed, 3)
+assert.deepEqual(ride(() => 0).events, [])
+const left = ride(() => 2, 25)
+assert.equal(stepSlalom(left.s, course, dt, course.x + 90, course.z), 'off')
+
+console.log('life: the slalom holds')
