@@ -10099,3 +10099,10 @@ Seb's: whether dusk is bright enough on a phone outdoors.
 
 Seb's: whether 0.35 s feels right by hand. Longer is a softer step off; shorter is
 later.
+
+## The map's logos are one size (23 December 2026)
+
+- [x] A project on the minimap is its logo and nothing else, 1.6 rem for all eight. It
+      was a disc as big as its island with the logo standing in it, so the four big
+      islands wore a margin. A visited one has the gold ring on the logo's own edge.
+      The home isles and the lagoon are still drawn to scale.

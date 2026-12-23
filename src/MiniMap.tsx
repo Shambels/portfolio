@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { LABEL, PROJECTS } from './content'
-import { COURSE, ISLAND_SPREAD, ISLES, PARTY, VIEW, isleShore, lagoonDist } from './world'
+import { COURSE, ISLES, PARTY, VIEW, isleShore, lagoonDist } from './world'
 import { GATES, GATE_GAP } from './alive'
 import { SOURCE_LOCALE, STRINGS, type Locale } from './i18n'
 
@@ -32,16 +32,12 @@ import { SOURCE_LOCALE, STRINGS, type Locale } from './i18n'
  */
 const SPAN = 120
 
-/** Island radius on the map — the same coastline `Islands` revolves out to. */
-const reach = (p: { radius: number }) => p.radius * ISLAND_SPREAD
-
 /**
- * A disc is never drawn smaller than `.map .isle`'s `min-width` in the
- * CSS — a tap target, not a scale — so this is that floor as a radius in
- * fractions of the box, taken at the phone's map width, where it is largest.
- * Only the edge hold reads it; the disc's own size is the island's.
+ * Half a logo, as a fraction of the box: every one is the same size, `.map .isle`
+ * in the CSS, whatever the size of its island. Taken at the phone's map width,
+ * where it is largest. The edge hold reads it.
  */
-const DISC_MIN = 0.1
+const DISC = 0.1
 
 /** Between a held disc and the border, as a fraction of the box. */
 const GAP = 0.02
@@ -104,10 +100,10 @@ const LAGOON = ISLES.filter((i) => i.lagoon).map((i) => {
  * square's edge along a ray is the Chebyshev clamp: scale by the larger of
  * the two distances.
  */
-function place(p: { pos: [number, number]; radius: number }) {
+function place(p: { pos: [number, number] }) {
   let dx = (p.pos[0] - VIEW.x) / SPAN
   let dz = (p.pos[1] - VIEW.z) / SPAN
-  const lim = 0.5 - Math.max(reach(p) / SPAN, DISC_MIN) - GAP
+  const lim = 0.5 - DISC - GAP
   const m = Math.max(Math.abs(dx), Math.abs(dz))
   const far = m > lim
   if (far) {
@@ -116,8 +112,6 @@ function place(p: { pos: [number, number]; radius: number }) {
   }
   return { left: `${(dx + 0.5) * 100}%`, top: `${(dz + 0.5) * 100}%`, far }
 }
-
-const size = (p: { radius: number }) => `${((reach(p) * 2) / SPAN) * 100}%`
 
 /** The islands this visitor has been to, kept between visits. */
 const SEEN_KEY = 'pinchs.visited'
@@ -224,7 +218,7 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
             data-far={at.far || undefined}
             data-seen={seen.includes(p.slug) || undefined}
             data-wide={(LABEL.get(p.slug)?.length ?? 1) > 1 || undefined}
-            style={{ left: at.left, top: at.top, width: size(p), height: size(p) }}
+            style={{ left: at.left, top: at.top }}
           >
             {p.logo ? <img src={p.logo} alt="" draggable={false} /> : LABEL.get(p.slug)}
           </Link>

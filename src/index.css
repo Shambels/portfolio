@@ -3751,19 +3751,22 @@ canvas {
 .map .isle {
   position: absolute;
   translate: -50% -50%;
-  min-width: 1.5rem;
-  min-height: 1.5rem;
+  width: 1.6rem;
+  height: 1.6rem;
   display: grid;
   place-items: center;
-  border: 1px solid #d5ac7259;
   border-radius: 50%;
-  background: #d5ac7226;
   color: #fff;
   font-weight: 700;
   font-size: 0.95rem;
   line-height: 1;
   text-decoration: none;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: box-shadow 140ms ease;
+}
+
+/* A project with no logo has its letter, and something to stand it on. */
+.map .isle:not(:has(img)) {
+  background: #3a3226;
 }
 
 /* Two projects whose slugs start with the same letter get two letters each
@@ -3774,43 +3777,24 @@ canvas {
   letter-spacing: -0.01em;
 }
 
-/* The project's own logo, where it has one: the whole disc on a small island, and
-   standing in the middle of a big one. */
+/* The project's own logo, and nothing round it: every one the same size. */
 .map .isle img {
   display: block;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  transition: scale 140ms ease, opacity 140ms ease;
 }
 
-/* And smaller out of the window, below. */
-.map .isle[data-far] img {
-  scale: 0.78;
-  opacity: 0.8;
+/* Out of the window, and held on the edge in the direction it lies: fainter, so
+   a logo at the border reads as "out that way" and not as an island there. Darker
+   and not see-through, or two held in one place show through each other. */
+.map .isle[data-far]:not(:hover, :focus-visible) {
+  filter: brightness(0.75);
 }
 
-/* Out of the window, and held on the edge in the direction it lies: drawn
-   fainter, so a disc at the border reads as "out that way" and not as an
-   island at the border. */
-.map .isle[data-far] {
-  border-color: transparent;
-  background: #d5ac7212;
-}
-
-.map .isle:hover,
-.map .isle:focus-visible {
-  background: #e9a85140;
-  border-color: var(--gold);
-  color: #fff;
-}
-
-/* The landmark whose case study is open. Gold like every other current link on
-   the site, and with the panel down the left the map is where a visitor can see
-   which island they are parked at. */
-.map [aria-current] {
-  border-color: var(--gold);
-  background: #e9a8512e;
+.map .isle:is(:hover, :focus-visible) {
+  z-index: 1;
+  box-shadow: 0 0 0 2px #fff;
 }
 
 /* The character: a dart on the running lights' own blue, pointing where the
@@ -3827,10 +3811,15 @@ canvas {
   filter: drop-shadow(0 0 3px #7dd3fc80);
 }
 
-/* The passport: a visited island is ringed in gold and solid, and the others
-   wait in outline. */
-.map .isle[data-seen] {
-  border: 2px solid var(--gold);
+/* The passport: a visited island is ringed in gold, right on the logo's edge and
+   drawn as a shadow so that it is no bigger for it. The one he is at glows, and
+   the rest wait in grey. */
+.map .isle[data-seen]:not(:hover, :focus-visible) {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.map .isle[aria-current]:not(:hover, :focus-visible) {
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--gold), 0 0 9px 3px #e9a851b0;
 }
 .map .isle:not([data-seen]) img {
   filter: grayscale(0.85) brightness(0.8);
