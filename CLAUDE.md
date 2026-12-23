@@ -493,6 +493,9 @@ src/cast.ts             the shadows on the land and the lamps' pools: painted on
 src/weather.ts          the shower that goes over now and then: when, where, how hard,
                         and the rainbow — pure, with `weather.check.ts` beside it
 src/Rain.tsx            and drawn: the cloud on its legs, the drops, the bow
+src/passing.ts          what goes by a long way off: the boat under sail and the
+                        pelicans — pure, with `passing.check.ts` beside it
+src/Offing.tsx          and drawn, with the lighthouse on its rock
 src/Glimmer.tsx         the shade under what moves, and the lamps on the water
 src/Scenery.tsx         sky, sun, ocean, clouds — all TSL, no assets
 src/Post.tsx            the render pipeline — FXAA, and bloom off emissive only;

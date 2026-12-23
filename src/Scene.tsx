@@ -12,6 +12,7 @@ import { Life } from './Life'
 import { Cabin } from './Cabin'
 import { Glimmer } from './Glimmer'
 import { Rain } from './Rain'
+import { Offing } from './Offing'
 import { Wildlife } from './Wildlife'
 import { Debug } from './Debug'
 import { Direct, Post } from './Post'
@@ -165,6 +166,8 @@ export default function Scene({
       <group visible={!off('islands')}>
         <Wildlife />
       </group>
+      {/* The boat under sail, the lighthouse, the pelicans. */}
+      <Offing />
       {/* Shade under what moves, and the lamps on the water: after what puts them there. */}
       <Glimmer />
       {/* The shower that goes over now and then. */}

@@ -70,7 +70,7 @@ function Streaks() {
       _o.rotation.set(0, Math.atan2(dx, dz), 0)
       // Rough water draws it out toward him, the more the flatter he looks.
       const flat = Math.min((d * k) / up, 14)
-      _o.scale.set((0.24 + d * 0.008) * l.s ** 0.5, 1, Math.min(0.8 + flat * 1.3 * l.s ** 0.5, d * 0.45))
+      _o.scale.set(Math.min(0.24 + d * 0.008, 0.9) * l.s ** 0.5, 1, Math.min(0.8 + flat * 1.3 * l.s ** 0.5, d * 0.45))
       _o.updateMatrix()
       m.setMatrixAt(i, _o.matrix)
     })

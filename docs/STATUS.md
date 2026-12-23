@@ -10222,3 +10222,17 @@ motion. In development `__rain(20)` is a shower twenty seconds in.
 Found on the way: a cloud low in the sky came down to the horizon as a pink block
 with straight sides, by day and at dusk. `clouds` stops above where its projection
 does now.
+
+## Something on the horizon (23 December 2026)
+
+A sloop sails round the archipelago, seven minutes or so a turn, two hundred metres
+off the middle where the home isle is in the way and a hundred and fifty elsewhere
+(`src/passing.ts`; the check sails her round and holds her clear of every coast).
+Four pelicans in a line cross low in front of him every minute or two, where there
+is nothing but water the whole way. And there is a lighthouse on a rock in the
+north-east, whose two beams come round at dusk and catch the eye as they pass.
+
+All drawn with the pen (`src/Offing.tsx`), no model. The boat and the rock are solid
+to every craft, which is the first thing at sea the pirate ship can run into that is
+not a coast (`AT_SEA` in `Ship.tsx`). Neither is on the map: they are for whoever
+goes to see.

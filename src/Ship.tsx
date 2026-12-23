@@ -611,6 +611,8 @@ const ARRIVE = 0.35
 const BOAT_LEAN = 1.2
 
 /** The board as `plateau.ts` sees it, filled once a frame — see `SIT`. */
+/** What stands in open water, which the boat can get to as well (`Offing.tsx`). */
+const AT_SEA = new Set(['light', 'sloop'])
 const _board: Board = {
   x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, spin: 0, len: BOARD.len, r: BOARD.r, m: RIDER_MASS,
 }
@@ -1269,7 +1271,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       // for the saucer, which hovers low enough over them now to run into a
       // table and to take the tiles (`BEAM` in `plateau.ts`) — and for him
       // on foot, the board under his arm, since he walks the islands too.
-      // The boat cannot get there. The mine's wall
+      // The boat cannot get there, only to what is at sea. The mine's wall
       // writes the position and the velocity straight back.
       const ufo = model === 'saucer'
       const b = ufo ? _saucer : _board
@@ -1289,7 +1291,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       for (const set of PROP_SETS.values()) {
         const wasVx = b.vx
         const wasVz = b.vz
-        stepProps(set, dt, b, ufo || (walks && !grind.current), terrain, HITS, ufo ? _beam : null, ZAPS)
+        stepProps(set, dt, b, ufo || (walks && !grind.current) || AT_SEA.has(set.slug), terrain, HITS, ufo ? _beam : null, ZAPS)
         // The board off the berg's mountain: what the wall took out of his
         // velocity is what it put into the berg, which rolls along it.
         if (BERG_AT && set.slug === BERG_AT.slug && !REDUCED) {
