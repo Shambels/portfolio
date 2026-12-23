@@ -3768,7 +3768,7 @@ canvas {
   transition: scale 140ms ease, opacity 140ms ease;
 }
 
-/* Small enough for the dashes to show round it. */
+/* And smaller out of the window, below. */
 .map .isle[data-far] img {
   scale: 0.78;
   opacity: 0.8;
@@ -3778,7 +3778,7 @@ canvas {
    fainter, so a disc at the border reads as "out that way" and not as an
    island at the border. */
 .map .isle[data-far] {
-  border-style: dashed;
+  border-color: transparent;
   background: #d5ac7212;
 }
 

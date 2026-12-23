@@ -10008,3 +10008,9 @@ Six flagged marks 10 m apart on the nearest straight of open water off the spawn
 Seb's: whether 10 m gaps are fair on each craft by hand (it was run by moving
 him along the weave, not by steering), and the **unreviewed FR and NL** strings
 (`slalom`, `slalomMissed`, `slalomBest`, `slalomRecord`).
+
+## The map's discs lose their dashes (23 December 2026)
+
+- [x] A project held on the edge of the minimap had a dashed ring. It has none now:
+      the smaller, fainter logo already says "out that way". The gold ring of a
+      visited island stays.
