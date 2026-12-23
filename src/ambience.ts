@@ -17,6 +17,8 @@ export type Air = {
   yaw: number
   inside: boolean
   dusk: number
+  /** How hard it is raining on him. */
+  rain: number
 }
 
 const ZERO = 1e-4
@@ -72,6 +74,10 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
 
   const palms = band('highpass', 2600, 0.4)
   const gale = band('bandpass', 300, 5)
+
+  // Rain: the hiss of it on the water, and the patter close by.
+  const hiss = band('highpass', 1500, 0.3)
+  const patter = band('bandpass', 5200, 1.2)
 
   // Two crickets a little apart in pitch and in the ears, each a tone cut into
   // chirps by an envelope scheduled ahead.
@@ -140,13 +146,17 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
     to(palms.g.gain, 0.05 * land * gust, t)
     to(palms.f.frequency, 2200 + 900 * gust, t)
 
+    to(hiss.g.gain, 0.085 * a.rain, t, 0.5)
+    to(hiss.f.frequency, a.inside ? 500 : 1500, t)
+    to(patter.g.gain, 0.22 * a.rain * (0.8 + 0.2 * Math.sin(t * 3.7)), t, 0.5)
+
     const berg = LANDMARKS.find((l) => l.landmark === FLOATS)
     const cold = berg ? near(Math.hypot(a.x - berg.pos[0], a.z - berg.pos[2]), berg.radius * 2, berg.radius * 5) : 0
     to(gale.g.gain, 0.95 * cold * (0.45 + 0.55 * gust * gust), t)
     to(gale.f.frequency, 250 + 260 * gust + 40 * Math.sin(t * 2.3), t, 0.2)
 
     crickets.forEach((c, i) => {
-      const level = 0.022 * land * a.dusk * a.dusk
+      const level = 0.022 * land * a.dusk * a.dusk * (1 - a.rain)
       to(c.level.gain, level, t)
       if (level < 1e-3 || c.next < t) c.next = Math.max(c.next, t)
       while (level >= 1e-3 && c.next < t + ahead) {

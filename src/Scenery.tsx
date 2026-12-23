@@ -8,7 +8,8 @@ import {
 import { fractal } from './noise'
 import { PHONE, octaves, off } from './device'
 import { LAGOONS, SHOAL, SHOALS, SPLASH, shoal } from './world'
-import { SHADE, SUN, SUNLIGHT, hue, level, stepHour, sunDir, tone } from './hour'
+import { SHADE, SUN, SUNLIGHT, SUNNY, hue, level, stepHour, sunDir, tone } from './hour'
+import { SHOWER, WIDE } from './weather'
 import type { Sea } from './WorldGate'
 
 /**
@@ -106,6 +107,10 @@ const SHORE_WATER = tone([0.34, 0.86, 0.76], [0.0744, 0.2378, 0.2897])
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const T = time.mul(REDUCED ? 0 : 1)
 
+/** The shower, over the water: x, z, how hard in it, and how hard on him. */
+const uWet = uniform(new THREE.Vector4())
+const GREY = tone([0.2, 0.31, 0.4], [0.1, 0.065, 0.125])
+
 type Vec3 = THREE.Node<'vec3'>
 type Vec2 = THREE.Node<'vec2'>
 type Float = THREE.Node<'float'>
@@ -129,7 +134,9 @@ function clouds(dir: Vec3) {
   const n = fractal(vec3(p.add(vec2(T.mul(0.004), T.mul(0.002))), T.mul(0.01)), octaves(3, 2))
   // Thin out overhead and at the horizon: cumulus live in a band, and a hard
   // edge where the projection blows up would read as a seam.
-  const band = smoothstep(0.004, 0.055, dir.y).mul(oneMinus(smoothstep(0.45, 0.95, dir.y)).mul(0.75).add(0.25))
+  // And not under 0.055, where the projection stops and a cloud would come down to
+  // the water as a block with straight sides.
+  const band = smoothstep(0.045, 0.08, dir.y).mul(oneMinus(smoothstep(0.45, 0.95, dir.y)).mul(0.75).add(0.25))
   // A cloud is a shape with an edge, in two tones. The body is the lit colour;
   // where the same field, read a little toward the horizon, is thinner, is the
   // underside in the warm shadow — so every cloud has a lit top and a shaded
@@ -162,6 +169,9 @@ function sky(dir: Vec3, { lit = true } = {}): Vec3 {
   let col = mix(horizon, HAZE_COOL, smoothstep(0, SKY_BREAK, lift))
   col = mix(col, ZENITH, smoothstep(SKY_BREAK, 1, lift))
   col = col.add(SUN_TINT.mul(pow(toSun, 9).mul(0.42))) // the glow, always — it is most of the look
+
+  // And under a shower there is less of it.
+  col = mix(col, GREY.mul(oneMinus(lift).mul(0.5).add(0.75)), uWet.w.mul(0.62))
 
   if (!lit) return col
 
@@ -648,8 +658,11 @@ export function Scenery({ sea }: {
   const fill = useRef<THREE.AmbientLight>(null)
   useFrame(({ camera }, delta) => {
     stepHour(delta)
+    // A frame behind `Rain`, which is after this one.
+    SUNNY.value = 1 - SHOWER.here * 0.5
+    uWet.value.set(SHOWER.x, SHOWER.z, SHOWER.on, SHOWER.here)
     sun.current?.position.copy(SUN).multiplyScalar(80)
-    sun.current?.color.setRGB(KEY.x, KEY.y, KEY.z).multiplyScalar(Math.PI)
+    sun.current?.color.setRGB(KEY.x, KEY.y, KEY.z).multiplyScalar(Math.PI * SUNNY.value)
     fill.current?.color.setRGB(FILL.x, FILL.y, FILL.z).multiplyScalar(Math.PI)
     if (PHONE && sheet.current) {
       uMesh.value.set(Math.round(camera.position.x / STRIDE) * STRIDE, Math.round(camera.position.z / STRIDE) * STRIDE)
@@ -778,6 +791,24 @@ function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far,
     () => fractal(vec3(positionWorld.x.mul(0.16), positionWorld.z.mul(0.45), T.mul(0.12)), 1), 1)
   const lines = oneMinus(smoothstep(0.003, 0.011, abs(field.sub(0.12)))).mul(near).mul(oneMinus(shal)).mul(0.28)
   col = mix(col, FOAM, lines)
+
+  // Under the shower the sea is darker, and pocked all over: a ring in each square
+  // metre of it, opening and gone, no two at once.
+  const wet = uWet.z.mul(smoothstep(WIDE * 1.05, WIDE * 0.7, length(positionWorld.xz.sub(uWet.xy))))
+  col = col.mul(oneMinus(wet.mul(0.22)))
+  const pocks = onlyWhere(wet.mul(near).greaterThan(0.02), () => {
+    const q = positionWorld.xz.mul(1.15)
+    const one = (o: number, s: number) => {
+      const p = q.mul(s).add(o)
+      const id = floor(p)
+      const lot = fract(sin(dot(id, vec2(12.99, 78.23))).mul(43758.55))
+      const age = fract(T.mul(1.25).add(lot))
+      const c = fract(p).sub(vec2(lot.mul(0.4).add(0.3), fract(lot.mul(7.7)).mul(0.4).add(0.3)))
+      return oneMinus(smoothstep(0, 0.055, abs(length(c).sub(age.mul(0.3))))).mul(oneMinus(age))
+    }
+    return max(one(0, 1), one(5.3, 1.7))
+  }, 0)
+  col = mix(col, FOAM, pocks.mul(wet).mul(near).mul(0.55))
 
   col = mix(col, FOAM, edge(0.62, foam, 0.03))
   col = col.add(SUN_TINT.mul(edge(0.9975, clamp(dot(bounce, sunDir), 0, 1), 0.0006).mul(1.6)))

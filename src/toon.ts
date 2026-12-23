@@ -4,7 +4,7 @@ import {
   positionWorld, smoothstep, vec3,
 } from 'three/tsl'
 import * as THREE from 'three/webgpu'
-import { SHADE as FILL, SUNLIGHT as KEY, sunDir as L, tone } from './hour'
+import { SHADE as FILL, SUNLIGHT as KEY, SUNNY, sunDir as L, tone } from './hour'
 
 /**
  * The world's light. One function every
@@ -34,7 +34,7 @@ type Float = THREE.Node<'float'>
 /** Fill, in shadow: the ambient's 2.1 × #8fa9c9 / π, pulled toward violet. */
 const SHADE = tone(FILL.day, FILL.dusk)
 /** What full sun adds on top of the fill: 3.0 × #ffcb92 / π. */
-const SUNLIGHT = tone(KEY.day, KEY.dusk)
+const SUNLIGHT = tone(KEY.day, KEY.dusk).mul(SUNNY)
 /** A lantern's, on what is right under it: nothing by day. */
 const LAMPLIGHT = tone([0, 0, 0], [1.15, 0.5, 0.15])
 const RIM = tone([1.0, 0.62, 0.32], [1.1, 0.4, 0.17])

@@ -490,6 +490,9 @@ src/MiniMap.tsx         the world's index since the panel went away — a top vi
 src/Scene.tsx           the <Canvas> and everything in it
 src/cast.ts             the shadows on the land and the lamps' pools: painted once
                         into a map, before the curtain goes up
+src/weather.ts          the shower that goes over now and then: when, where, how hard,
+                        and the rainbow — pure, with `weather.check.ts` beside it
+src/Rain.tsx            and drawn: the cloud on its legs, the drops, the bow
 src/Glimmer.tsx         the shade under what moves, and the lamps on the water
 src/Scenery.tsx         sky, sun, ocean, clouds — all TSL, no assets
 src/Post.tsx            the render pipeline — FXAA, and bloom off emissive only;

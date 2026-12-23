@@ -59,6 +59,9 @@ export const sunDir = uniform(SUN) as unknown as THREE.Node<'vec3'>
 export const SUNLIGHT = { day: [0.955, 0.57, 0.275], dusk: [0.86, 0.31, 0.13] } as const
 export const SHADE = { day: [0.25, 0.23, 0.43], dusk: [0.135, 0.115, 0.27] } as const
 
+/** How much of the sun gets through: less under a shower (`weather.ts`). */
+export const SUNNY = uniform(1)
+
 /** On something that is drawn in its own colour and not lit: how much of it is
  *  left when the light goes. */
 export const DIM = tone([1, 1, 1], [0.5, 0.42, 0.62])

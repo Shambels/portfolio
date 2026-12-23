@@ -8,6 +8,7 @@ import { RIDING } from './tablo'
 import { HELD, KEYS, hz } from './pianow'
 import { ambience } from './ambience'
 import { dusk } from './hour'
+import { SHOWER } from './weather'
 
 /**
  * Phase 4's ambient sound — the last item on the list, and the one BUILD-PLAN
@@ -803,7 +804,7 @@ export function Sound({ on }: { on: boolean }) {
       if (h.kind === 'key' && h.note !== undefined) r.strings[h.note]?.strike(t + i * KNOCK_GAP, h.force)
     }
 
-    r.air({ x, z, yaw: VIEW.yaw, inside: SHIP.inside, dusk: dusk() }, t, LOOKAHEAD)
+    r.air({ x, z, yaw: VIEW.yaw, inside: SHIP.inside, dusk: dusk(), rain: SHOWER.here * (SHIP.inside ? 0.2 : 1) }, t, LOOKAHEAD)
 
     for (const v of r.voices) {
       const near = fade(Math.hypot(x - v.l.pos[0], z - v.l.pos[2]), v.l.radius, v.l.radius * FAR)

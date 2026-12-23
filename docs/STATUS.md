@@ -10204,3 +10204,21 @@ only looking down into it; everywhere else it is a branch not taken. Four reads 
 the noise tile where it is.
 
 The lagoons' outer edge was a drawn circle, and wanders now.
+
+## A shower goes over (23 December 2026)
+
+`src/weather.ts`: a little over a minute in, and every three to six after that, a
+shower comes over the sea from some side and passes over where he was when it set
+out. About thirteen seconds of rain, less if he rides at it, and it is dry nine
+minutes in ten where he is. Behind it, by day, a rainbow, opposite the sun as one is.
+
+`src/Rain.tsx` draws it: a grey cloud on legs of rain from a distance, streaks past
+the camera from inside, eight hundred of them in one mesh the shader moves. The sea
+darkens under it and is pocked with rings (`waterColour`), the sky greys, half the
+sun goes (`SUNNY` in `hour.ts`), and `ambience.ts` has the hiss of it. It is all
+colour and one uniform each: no light and no pass added. None of it under reduced
+motion. In development `__rain(20)` is a shower twenty seconds in.
+
+Found on the way: a cloud low in the sky came down to the horizon as a pink block
+with straight sides, by day and at dusk. `clouds` stops above where its projection
+does now.
