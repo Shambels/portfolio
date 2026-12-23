@@ -22,6 +22,8 @@ import {
 } from './plateau'
 import { SETTLE } from './stick'
 import { hutOver } from './hut'
+import { SEATS, makeSit, sitting, stepSit } from './seat'
+import { SLING, habitat } from './habitat'
 import { AIR_CLEAR, AIR_JUMP, AIR_PUSH, airLeft, pickTrick, stepTrick, tucked, turned, type Trick } from './trick'
 import { STAIR_LATERAL, atDoor, stairAt, stairLength, stairNearest, stairStepOff } from './stairs'
 import { glow } from './straight'
@@ -700,6 +702,22 @@ const RIDE = {
   // board instead of the sea. The wake reads it — there is no water to
   // leave one in — and nothing about the pose does, because he is riding.
   dry: 0,
+  // And for having sat down (`seat.ts`): how far, how high what he is on is over
+  // his feet, and which side of him the board is lying.
+  sit: 0, seat: 0.4, aside: 1, fore: 0.2, hung: false,
+}
+
+// The islands' seats: the chairs in the shade by the board, and the hammock, at the
+// end of it nobody is in.
+for (const l of LANDMARKS) for (const i of habitat(l).items) {
+  if (i.kind !== 'chair' && i.kind !== 'hammock') continue
+  const rot = landmarkYaw(l), c = Math.cos(rot), s = Math.sin(rot)
+  const along = i.kind === 'hammock' ? 0.82 : 0
+  const x = i.x + Math.cos(i.yaw) * along, z = i.z - Math.sin(i.yaw) * along
+  SEATS.push({
+    x: l.pos[0] + x * c + z * s, z: l.pos[2] - x * s + z * c, yaw: rot + i.yaw,
+    ...(along ? { h: 1.35 - 0.82 * (1 - (along / SLING) ** 2) + 0.02, side: 0.75, fore: 1.25, round: 1.7, hung: true } : { h: 0.47, side: 0.85, round: 1.5 }),
+  })
 }
 /**
  * The trick he is doing, for the two that draw it (`trick.ts`): `Surfer` turns
@@ -939,6 +957,9 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   // `VISTAS` he is at, and where the follow camera is meanwhile. That one goes
   // on following underneath, so there is always somewhere right to come home to.
   const pan = useRef<Pan | null>(null)
+  /** Where he is sitting, and for how long. */
+  const sit = useRef(makeSit())
+  const satFor = useRef(0)
   const vista = useRef(-1)
   const began = useRef(false) // a frame has been seen: what he is at now, he was put at
   const chase = useRef(new THREE.Vector3())
@@ -1018,6 +1039,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       beached.current = a
       dash.current = false
       grind.current = null
+      sit.current = makeSit()
       reset.current = snap.current = true
     }
     // Floored as well as capped: a backgrounded tab returns with a huge delta, and
@@ -1050,7 +1072,8 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     // same thing, but for the parts of the project islands the board keeps —
     // and the rail, wherever he is on it.
     const strideHere = grind.current ? 0 : stride(g.position.x, g.position.z)
-    beached.current = walks ? ashore(beached.current, strideHere, dt, REDUCED, within, high) : 0
+    // Sat down, he stays ashore: a chair may be lower on the beach than he gets off at.
+    beached.current = !walks ? 0 : sit.current.at >= 0 ? 1 : ashore(beached.current, strideHere, dt, REDUCED, within, high)
     const afoot = beached.current
     if (afoot <= 0) overSand.current = false
 
@@ -1063,8 +1086,15 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     // The surfer alone, and the argument is not that he is the newest craft: a
     // person can jump and a hull cannot. It is the one craft in this world that
     // is a body rather than a boat.
-    const tapped = seenTaps.current !== null && input.taps !== seenTaps.current
+    let tapped = seenTaps.current !== null && input.taps !== seenTaps.current
     seenTaps.current = input.taps
+    // Sat down, any of it is only getting up.
+    const asked = input.move.x !== 0 || input.move.y !== 0 || input.boost || input.ascend || tapped
+    const wasSat = sit.current.at >= 0
+    stepSit(sit.current, SEATS, dt, g.position.x, g.position.z, yaw.current,
+      Math.hypot(vel.current.x, vel.current.z), asked || dash.current,
+      walks && afoot >= 1 && !arcing.current && hop.current <= 0 && caveS.current === null, REDUCED)
+    if (wasSat) tapped = false
     const jump = walks && tapped
     // The same press, until something has used it: the one that takes him off
     // Tablo's rail has him in the air already, and is not his second.
@@ -1091,6 +1121,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     let moveX = input.move.x
     let moveY = input.move.y
     let boost = input.boost
+    if (sit.current.at >= 0) { moveX = moveY = 0; boost = false }
     if (dash.current) {
       const taken = moveX !== 0 || moveY !== 0 || boost || input.ascend || tapped
       if (taken || afoot <= 0) dash.current = false
@@ -1936,6 +1967,24 @@ const RISE = 10
         footing(gx - cy * e, gz + sy * e))) / (2 * e)
     } else RIDE.rise = RIDE.cant = 0
 
+    // Sat down, or on the way: put there, whatever stands round it had to say.
+    const q = sit.current
+    if (q.at >= 0) {
+      const o = sitting(q, SEATS, _sat)
+      const k = q.k * q.k * (3 - 2 * q.k)
+      // It is his hips that go on it, and they are behind where the craft is.
+      g.position.x = o.x - Math.sin(o.yaw) * HIPS.z * k
+      g.position.z = o.z - Math.cos(o.yaw) * HIPS.z * k
+      g.rotation.y = yaw.current = lastYaw.current = o.yaw
+      vel.current.set(0, 0, 0)
+      const seat = SEATS[q.at]!
+      RIDE.seat = seat.h
+      RIDE.aside = seat.side
+      RIDE.fore = seat.fore ?? 0.2
+      RIDE.hung = !!seat.hung
+      RIDE.sit = k
+    } else RIDE.sit = 0
+
     body.current.rotation.z = bank + roll
     body.current.rotation.x = nose + heel
     body.current.position.y =
@@ -2030,6 +2079,15 @@ const RISE = 10
     camYaw.current = snap.current
       ? yaw.current
       : swing(camYaw.current, yaw.current, ds, dt, CAM_SWING, CAM_SWING_MAX, CAM_SWING_SPIN)
+    // And once he has sat down it has nothing to follow, so it goes slowly round in
+    // front of him, one way and then the other.
+    if (q.at >= 0 && !q.up && !REDUCED) {
+      const seat = SEATS[q.at]!
+      satFor.current += dt * q.k
+      const to = seat.yaw + Math.PI + seat.round * Math.sin(satFor.current * 0.13 + 0.5)
+      const err = Math.atan2(Math.sin(to - camYaw.current), Math.cos(to - camYaw.current))
+      camYaw.current += THREE.MathUtils.clamp(err * 0.7, -0.5, 0.5) * dt * q.k
+    } else satFor.current = 0
     // `CAM_OFFSET.z` is a distance astern of the hull's heading rather than a
     // world +z, and `.x` is zero — see the note on it. The height is the same
     // number it always was, so the pitch and the horizon do not move.
@@ -2857,6 +2915,9 @@ const _foot = new THREE.Vector3()
 const _aim = new THREE.Vector3()
 const _dir = new THREE.Vector3()
 const _q = new THREE.Quaternion()
+/** Where along the board his hips are on foot (`_hipsZ`), for what sits him down. */
+const HIPS = { z: -0.3 }
+const _sat = { x: 0, z: 0, yaw: 0 }
 const _qt = new THREE.Quaternion()
 const _qa = new THREE.Quaternion()
 const _qb = new THREE.Quaternion()
@@ -3958,6 +4019,7 @@ function ride(r: Rig, t: number, dt: number): void {
   r.rideAt.copy(r.hips.bone.position)
   afoot(r, t, dt)
   levelHips(r, LEVEL_AFOOT)
+  if (RIDE.sit > 0) settle(r, RIDE.sit)
   // His head goes first into a turn, and has a look round when he is standing.
   const turn = 0.30 * c + 0.45 * gaze
   // About the neck's own length: board space's up is not his, standing.
@@ -3971,6 +4033,44 @@ function ride(r: Rig, t: number, dt: number): void {
     bend(r.spine, 0.35 * pick, 0, 0, r.spine.bone.quaternion)
     bend(r.chest, 0.20 * pick, 0, 0, r.chest.bone.quaternion)
   }
+}
+
+/**
+ * Sitting: `k` of the way from however the clip has him to sat. The hips go down on
+ * to the seat and tip back a little, the back rounds over them, the feet go out in
+ * front of the knees — or hang, off something they do not reach the ground from —
+ * and his hands come to rest on his thighs, the one that had the board as well.
+ */
+const _sitAt = new THREE.Vector3()
+function settle(r: Rig, k: number): void {
+  HIPS.z = _hipsZ(r)
+  const feet = r.legs.map((l) => new THREE.Vector3().setFromMatrixPosition(restOf(l.foot, r.root, _mat)))
+  const turned = r.legs.map((l) => { const q = new THREE.Quaternion(); restOf(l.foot, r.root, _mat).decompose(_v, q, _scale); return q })
+  const wrists = r.arms.map((a) => new THREE.Vector3().setFromMatrixPosition(restOf(a.hand.bone, r.root, _mat)))
+  // The hips: where they are, in board space, to where the seat is.
+  _sitAt.copy(r.hips.bone.position).applyMatrix4(r.hipsFrom)
+  _sitAt.lerp(_aim.set(0, FOOT_DROP + RIDE.seat + 0.1, HIPS.z), k)
+  r.hips.bone.position.copy(_sitAt).applyMatrix4(_mat.copy(r.hipsFrom).invert())
+  bend(r.hips, -0.22 * k, 0, 0, r.hips.bone.quaternion)
+  bend(r.spine, 0.2 * k, 0, 0, r.spine.bone.quaternion)
+  bend(r.chest, 0.12 * k, 0, 0, r.chest.bone.quaternion)
+  _pelvis.multiplyMatrices(r.hipsFrom, _step.compose(r.hips.bone.position, r.hips.bone.quaternion, _ONE))
+  _pelvis.decompose(_v, _qt, _scale)
+  const turn = _qt.clone(), pelvis = _pelvis.clone()
+  r.legs.forEach((l, i) => {
+    const e = Math.sign(_v.copy(l.at).applyMatrix4(pelvis).x) || (i ? -1 : 1)
+    const out = RIDE.hung ? 0.36 : 0.42 + (i ? -0.07 : 0.05)
+    const y = RIDE.hung ? FOOT_DROP + RIDE.seat - 0.36 : Math.min(feet[i]!.y, FOOT_DROP + 0.09)
+    _aW.copy(feet[i]!).lerp(_aim.set(e * 0.17, y, HIPS.z + out), k)
+    reach(l, pelvis, turn, _aW.clone(), new THREE.Vector3(e * 0.18, 1, 0.55), turned[i])
+  })
+  r.arms.forEach((a, i) => {
+    const e = Math.sign(_v.setFromMatrixPosition(restOf(a.upper.bone, r.root, _mat)).x) || 1
+    const shoulder = _aS.copy(_v)
+    const wrist = wrists[i]!.lerp(_aW.set(e * 0.16, FOOT_DROP + RIDE.seat + 0.23, HIPS.z + 0.27), k).clone()
+    armTo(r, a, wrist, _aE.copy(shoulder).add(_v.set(e * 0.28, -0.25, -0.22)))
+    fold(a.hand, a.wrist, 0.3 * k)
+  })
 }
 
 /**
@@ -4078,7 +4178,7 @@ function Rider({ visible, onLoad }: { visible: boolean; onLoad: () => void }) {
   useFrame((state, dt) => {
     if (!visible) return
     ride(rig, state.clock.elapsedTime, Math.min(dt, 0.1))
-    if (import.meta.env.DEV) watch(rig, state.clock.elapsedTime)
+    if (import.meta.env.DEV && RIDE.sit === 0) watch(rig, state.clock.elapsedTime)
     // And the board comes up with him. It lags the crouch deliberately — the
     // dip in `ride()` is him reaching for it, and a board that started rising
     // with his hips would be one he never touched. One eased number for the
@@ -4088,6 +4188,12 @@ function Rider({ visible, onLoad }: { visible: boolean; onLoad: () => void }) {
     // sway of the clip — with the arm.
     const t = carried(RIDE.land)
     boardAt(rig, _v, _qc)
+    if (RIDE.sit > 0) {
+      // Put down beside him, on its fins, a little over on one rail.
+      const k = THREE.MathUtils.smoothstep(RIDE.sit, 0, 0.75)
+      _v.lerp(_aim.set(RIDE.aside, FOOT_DROP + 0.13, HIPS.z + RIDE.fore), k)
+      _qc.slerp(_qb.setFromAxisAngle(_AZ, -0.1 * Math.sign(RIDE.aside)), k)
+    }
     CARRY.pos.lerpVectors(_ZERO, _v, t)
     CARRY.pos.y += LIFT_ARC * Math.sin(Math.PI * t)
     CARRY.rot.slerpQuaternions(CARRY_REST, _qc, t)

@@ -10248,3 +10248,21 @@ And at speed over open water a school of nine flying fish goes up off his bow ev
 five to eleven seconds, away to one side, on stiff wings, and back in with a ring
 each (`stepSchool` in `alive.ts`). Like the dolphins they fly straight: nothing
 turns in the air. Not for the saucer, which is not in the water to frighten them.
+
+## Somewhere to sit (23 December 2026)
+
+On foot, whoever stops beside a seat for most of a second sits down on it, his board
+on the ground next to him, and any key gets him up. There are six: two logs at a new
+fire on the beach in front of the cabin, the bench on its porch, the two chairs in
+the shade by the Scrabble board, and the end of the hammock the rag doll is not in
+(his book has moved over). While he sits the camera goes slowly round in front of
+him, one way and then the other; with less motion asked for it stays where it was.
+
+`src/seat.ts` is where they are and the sitting down; `settle` in `Ship.tsx` is the
+pose, solved on top of whatever the idle clip has him doing, so he still breathes
+and looks about: hips on the seat, feet found by the legs' own solve, hands on his
+thighs. He stays ashore while he sits, whatever the chair stands on: one of the two
+is lower down the beach than he gets his board out at.
+
+The fire burns by day and shows by night, throws the largest pool of light in the
+world, and crackles.

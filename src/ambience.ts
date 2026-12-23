@@ -1,5 +1,6 @@
 import { FLOATS } from './berg'
 import { habitat } from './habitat'
+import { CAMP } from './seat'
 import { ISLES, LANDMARKS, isleShore, landmarkYaw, shoreOf } from './world'
 
 /**
@@ -106,6 +107,12 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
   strain.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 760, Q: 4 })).connect(creak)
   creak.connect(rope.g)
 
+  // The fire: a low breath of it, and wood cracking.
+  const fire = spot([CAMP.x, CAMP.z])
+  const roar = band('bandpass', 240, 0.8, fire.g)
+  roar.g.gain.value = 0.3
+  const crack = band('bandpass', 2900, 2.2, fire.g)
+
   const chimes = spot(whereIs('keys', 'chimes'))
   // Bamboo: a hollow knock with a note in it. Six pipes, a pentatonic.
   const pipes = [392, 440, 523, 587, 659, 784].map((hz) => {
@@ -178,6 +185,10 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
       strain.frequency.linearRampToValueAtTime(up * 1.35, rope.next + 0.32)
       knock(creak.gain, rope.next, 0.12, 0.26, 0.5 + Math.random() * 0.25)
       rope.next += Math.PI / 0.9
+    }
+    if (hear(fire, a, t, 0.5, 14)) while (fire.next < t + ahead) {
+      knock(crack.g.gain, fire.next, 0.002, 0.02 + Math.random() * 0.04, 0.15 + Math.random() ** 3 * 0.9)
+      fire.next += Math.random() < 0.3 ? 0.05 + Math.random() * 0.1 : 0.3 + Math.random() * 1.1
     }
     if (hear(chimes, a, t, 0.6, 24)) while (chimes.next < t + ahead) {
       // A gust runs along a few of them, and then nothing.

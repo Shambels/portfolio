@@ -563,6 +563,8 @@ src/Wildlife.tsx        and all of it drawn: the home isle's own palms, ferns an
 src/pen.ts              how everything with no model is drawn: cones, balls and boxes
                         with a colour a face, the beach's palette, one set of
                         materials, and an outline that stays a line far off
+src/seat.ts             where there is to sit, and sitting down and getting up — pure,
+                        with `seat.check.ts` beside it. `Ship.tsx` bends him to it
 src/hut.ts              the cabin on the home isle: where, its floor and steps
                         (`hutDeck`, in `plateau()`), its walls — pure, with
                         `hut.check.ts` beside it

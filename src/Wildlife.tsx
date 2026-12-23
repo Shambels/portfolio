@@ -832,7 +832,7 @@ function Hammock({ kit }: { kit: Kit }) {
       p.post('#cbbf9f', 0.011, 0.011, long, 3, _from.x, _from.y, _from.z, { rz: -Math.acos(_s.y / long), ry: -Math.atan2(_s.z, _s.x) })
     }
     // A book, left open on its face.
-    for (const e of [-1, 1]) p.box('#6f7f6a', 0.17, 0.012, 0.24, 0.72 + e * 0.075, sag(0.72) + 0.075, 0.04, { rz: 0.4 - e * 0.42 })
+    for (const e of [-1, 1]) p.box('#6f7f6a', 0.17, 0.012, 0.24, -1.0 + e * 0.075, sag(1.0) + 0.075, 0.04, { rz: -0.5 - e * 0.42 })
     ragDoll(p, -0.18, sag(-0.18) + 0.03)
     return p.done()!
   }, [])

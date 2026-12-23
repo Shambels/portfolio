@@ -1,11 +1,17 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
+import { attribute, mix, smoothstep, vec3 } from 'three/tsl'
 import { HUT, HUT_AT, HUT_WALLS, hutGround, hutToWorld } from './hut'
 import { LIGHTS } from './cast'
-import { tone } from './hour'
+import { dusk, tone } from './hour'
 import { Ink } from './Ink'
-import { CLAY, DARK, LEAF, LINEN, PI, Pen, WOOD, kitOf } from './pen'
+import { CLAY, DARK, LEAF, LINEN, PI, Pen, WOOD, kitOf, type Kit } from './pen'
 import { PROP_SETS, hull2d, makeSet } from './plateau'
+import { CAMP, LOGS, LOG_H } from './seat'
+import { SHIP } from './Ship'
+
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * The cabin on the home isle (`hut.ts`): weathered boards on posts, thatch, a porch
@@ -139,6 +145,76 @@ for (const [lx, ly, lz, r, s] of [[0.58, 1.6, HUT.front + 0.24, 0.1, 0.8], [0, 1
   LIGHTS.push({ x, y: HUT_AT.deck + ly, z, r, s })
 }
 
+const FLAMES = 6
+const EMBERS = 9
+
+/** The fire in front of it: never out, and what there is to see by at dusk. */
+function Fire({ kit }: { kit: Kit }) {
+  const flames = useRef<THREE.InstancedMesh>(null)
+  const bits = useRef<THREE.InstancedMesh>(null)
+  const smoke = useRef<THREE.InstancedMesh>(null)
+  const made = useMemo(() => {
+    const p = new Pen()
+    for (let k = 0; k < 11; k++) p.ball(['#8d8a86', '#7a7a7c', '#9c958a'][k % 3]!, 0.15 + (k % 3) * 0.025, Math.cos(k * 0.571) * 0.62, 0.04, Math.sin(k * 0.571) * 0.62, { ry: k, s: [1.2, 0.75, 0.9] }, 0)
+    p.post('#3b3432', 0.52, 0.5, 0.03, 11)
+    for (let k = 0; k < 5; k++) p.post(k % 2 ? DARK : '#4a3a2e', 0.055, 0.045, 0.72, 5, Math.cos(k * 1.257) * 0.3, 0.02, Math.sin(k * 1.257) * 0.3, { ry: -k * 1.257, rz: 0.95 })
+    for (const l of LOGS) {
+      const x = l.x - CAMP.lx, z = l.z - CAMP.lz, drop = hutGround(l.x, l.z) - CAMP.y
+      p.put(new THREE.CylinderGeometry(0.19, 0.21, 1.9, 9).rotateZ(PI / 2), '#8f7a5c', x, drop + LOG_H - 0.19, z, { ry: l.turn })
+      for (const e of [-1, 1]) p.put(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 9).rotateZ(PI / 2), '#c9b48c', x + Math.cos(l.turn) * 0.955 * e, drop + LOG_H - 0.19, z - Math.sin(l.turn) * 0.955 * e, { ry: l.turn })
+    }
+    // A mug on the end of one of them.
+    const m = LOGS[0]
+    p.post('#b7c4be', 0.045, 0.05, 0.1, 8, m.x - CAMP.lx + 0.75, hutGround(m.x, m.z) - CAMP.y + LOG_H, m.z - CAMP.lz + 0.02)
+    const flame = new THREE.ConeGeometry(0.16, 1, 5, 3).translate(0, 0.42, 0)
+    const hot = new THREE.MeshBasicNodeMaterial()
+    hot.colorNode = mix(vec3(2.6, 1.35, 0.3), vec3(1.7, 0.3, 0.05), smoothstep(0.05, 0.75, attribute<'vec3'>('position', 'vec3').y))
+    const ember = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(2.4, 0.8, 0.15) })
+    return { body: p.done()!, flame, hot, ember, bit: new THREE.IcosahedronGeometry(0.016, 0), puff: new THREE.IcosahedronGeometry(1, 1) }
+  }, [])
+  const once = useRef(false)
+  useFrame(({ clock }) => {
+    if (once.current && (REDUCED || Math.hypot(SHIP.pos.x - CAMP.x, SHIP.pos.z - CAMP.z) > 90)) return
+    once.current = true
+    const t = REDUCED ? 1.3 : clock.elapsedTime
+    const late = 0.75 + 0.35 * dusk()
+    for (let i = 0; i < FLAMES; i++) {
+      const a = i * 2.4, r = i ? 0.15 : 0
+      const lick = 0.62 + 0.24 * Math.sin(t * (7.1 + i) + i * 2) + 0.14 * Math.sin(t * (13.7 + i * 1.3) + i)
+      _o.position.set(Math.cos(a) * r, 0.06, Math.sin(a) * r)
+      _o.rotation.set(Math.sin(t * 3.1 + i) * 0.13, a + t * 0.4, Math.cos(t * 2.7 + i * 1.4) * 0.13)
+      _o.scale.set((i ? 0.95 : 1.5) * late, (i ? 0.9 : 1.3) * lick * late, (i ? 0.95 : 1.5) * late)
+      _o.updateMatrix()
+      flames.current!.setMatrixAt(i, _o.matrix)
+    }
+    for (let i = 0; i < EMBERS; i++) {
+      const u = (t * (0.32 + (i % 3) * 0.06) + i * 0.37) % 1
+      _o.position.set(Math.sin(u * 7 + i * 2) * 0.16 + u * 0.5, 0.35 + u * 1.9, Math.cos(u * 6 + i) * 0.16 + u * 0.28)
+      _o.rotation.set(0, 0, 0)
+      _o.scale.setScalar(REDUCED ? 0 : Math.min(1, (1 - u) * 2) * late)
+      _o.updateMatrix()
+      bits.current!.setMatrixAt(i, _o.matrix)
+      const v = (t * 0.11 + i / EMBERS) % 1
+      _o.position.set(v * v * 1.7 + Math.sin(v * 5 + i) * 0.12, 0.8 + v * 3.6, v * v * 0.9 + Math.cos(v * 4 + i) * 0.12)
+      _o.rotation.set(0, i, 0)
+      _o.scale.setScalar(REDUCED ? 0 : (0.05 + v * 0.26) * Math.min(1, (1 - v) * 1.8) * Math.min(1, v * 8))
+      _o.updateMatrix()
+      smoke.current!.setMatrixAt(i, _o.matrix)
+    }
+    flames.current!.instanceMatrix.needsUpdate = bits.current!.instanceMatrix.needsUpdate = smoke.current!.instanceMatrix.needsUpdate = true
+  })
+  return (
+    <group position={[CAMP.x, CAMP.y, CAMP.z]} rotation={[0, HUT_AT.yaw, 0]}>
+      <group userData={{ casts: true }}><Ink><mesh geometry={made.body} material={kit.live} /></Ink></group>
+      <instancedMesh ref={flames} args={[made.flame, made.hot, FLAMES]} frustumCulled={false} />
+      <instancedMesh ref={bits} args={[made.bit, made.ember, EMBERS]} frustumCulled={false} />
+      <instancedMesh ref={smoke} args={[made.puff, kit.puff, EMBERS]} frustumCulled={false} renderOrder={4} />
+    </group>
+  )
+}
+const _o = new THREE.Object3D()
+LIGHTS.push({ x: CAMP.x, y: CAMP.y + 0.6, z: CAMP.z, r: 5.5, s: 1 })
+
 export function Cabin() {
   const kit = kitOf()
   const g = useMemo(draw, [])
@@ -153,10 +229,13 @@ export function Cabin() {
     return () => { PROP_SETS.delete('cabin') }
   }, [])
   return (
+    <>
+    <Fire kit={kit} />
     <group position={[HUT_AT.x, HUT_AT.deck, HUT_AT.z]} rotation={[0, HUT_AT.yaw, 0]} userData={{ casts: true }}>
       <Ink><mesh geometry={g.body} material={kit.still} /></Ink>
       <mesh geometry={g.pane} material={glass} />
       <mesh geometry={g.leaf} material={kit.soft} />
     </group>
+    </>
   )
 }

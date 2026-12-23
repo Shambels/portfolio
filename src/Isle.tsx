@@ -7,6 +7,7 @@ import {
 } from 'three/tsl'
 import { fractal } from './noise'
 import { HUT_AT, HUT_CLEAR } from './hut'
+import { CAMP } from './seat'
 import { band, toon } from './toon'
 import { parted } from './pen'
 import { ISLE_TILES, spot, spotted } from './cast'
@@ -334,12 +335,13 @@ function plant(isle: IsleData): Plan {
       rand() * 6.28, size, (rand() - 0.5) * 0.4,
     ))
   }
-  // The cabin's plot is cleared afterwards and not planted round, so that every other
+  // The cabin's plot, and its fire's, is cleared afterwards and not planted round, so that every other
   // plant is where it was: `SPAWN.bearing` is a gap in these ferns.
   const off = (m: THREE.Matrix4, by: number) => Math.hypot(m.elements[12] - HUT_AT.x, m.elements[14] - HUT_AT.z) > by
-  plan.palms = plan.palms.map((all) => all.filter((m) => off(m, HUT_CLEAR)))
-  plan.ferns = plan.ferns.filter((m) => off(m, HUT_CLEAR - 0.6))
-  plan.rocks = plan.rocks.filter((m) => off(m, HUT_CLEAR))
+  const fire = (m: THREE.Matrix4) => Math.hypot(m.elements[12] - CAMP.x, m.elements[14] - CAMP.z) > CAMP.clear
+  plan.palms = plan.palms.map((all) => all.filter((m) => off(m, HUT_CLEAR) && fire(m)))
+  plan.ferns = plan.ferns.filter((m) => off(m, HUT_CLEAR - 0.6) && fire(m))
+  plan.rocks = plan.rocks.filter((m) => off(m, HUT_CLEAR) && fire(m))
   return plan
 }
 
