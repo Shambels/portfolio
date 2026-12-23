@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  BURSTS, GATES, GATE_GAP, HOME_AFTER, layCourse, makeSlalom, stepSlalom, PRINT_LIFE, SETTLE_AFTER, SHOW, SPARKS, SPOOK, bird, dolphin, leaping, makeFlock,
+  BURSTS, GATES, GATE_GAP, HOME_AFTER, buoyOf, layCourse, makeSlalom, reversed, stepSlalom, PRINT_LIFE, SETTLE_AFTER, SHOW, SPARKS, SPOOK, bird, dolphin, leaping, makeFlock,
   makeFloat, makePod, makeTrail, spark, stepFloats, stepFlock, stepPod, stepTrail, type Bird,
 } from './alive.ts'
 
@@ -65,12 +65,11 @@ const sea = (_x: number, z: number) => !(z > 10 && z < 30)
 const course = layCourse(0, 0, 0, sea)!
 for (let a = 0; a <= (GATES - 1) * GATE_GAP; a++) assert.ok(sea(course.x + course.ux * a, course.z + course.uz * a))
 assert.equal(layCourse(0, 0, 0, () => false), null)
-const ride = (lat: (along: number) => number, upTo = (GATES - 1) * GATE_GAP + 2) => {
-  const s = makeSlalom()
+const ride = (lat: (along: number) => number, upTo = (GATES - 1) * GATE_GAP + 2, c = course, s = makeSlalom()) => {
   const events: string[] = []
   for (let a = -4; a < upTo; a += 0.1) {
     const l = lat(a)
-    const e = stepSlalom(s, course, dt, course.x + course.ux * a - course.uz * l, course.z + course.uz * a + course.ux * l)
+    const e = stepSlalom(s, course, dt, c.x + c.ux * a - c.uz * l, c.z + c.uz * a + c.ux * l)
     if (e) events.push(e)
   }
   return { s, events }
@@ -81,6 +80,15 @@ assert.equal(weave.s.missed, 0)
 assert.equal(ride((a) => -2.5 * Math.cos((a / GATE_GAP) * Math.PI)).s.missed, 0)
 assert.equal(ride(() => 2).s.missed, 3)
 assert.deepEqual(ride(() => 0).events, [])
+// From the far end it is the same slalom, and straight after a run as well.
+const home = reversed(course)
+const back = ride((a) => 2.5 * Math.cos((a / GATE_GAP) * Math.PI), undefined, home)
+assert.deepEqual(back.events, weave.events)
+assert.equal(back.s.missed, 0)
+assert.equal(ride(() => 2, undefined, home).s.missed, 3)
+const again = ride((a) => 2.5 * Math.cos((a / GATE_GAP) * Math.PI), 15, home, weave.s)
+assert.deepEqual(again.events, ['start', 'gate'])
+assert.equal(buoyOf(again.s), GATES - 3)
 const left = ride(() => 2, 25)
 assert.equal(stepSlalom(left.s, course, dt, course.x + 90, course.z), 'off')
 

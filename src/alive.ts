@@ -301,25 +301,40 @@ export function layCourse(sx: number, sz: number, bearing: number, free: (x: num
   return null
 }
 
+/** The same buoys, counted from the last to the first. */
+export const reversed = (c: Course): Course =>
+  ({ x: c.x + c.ux * (GATES - 1) * GATE_GAP, z: c.z + c.uz * (GATES - 1) * GATE_GAP, ux: -c.ux, uz: -c.uz })
+
+/** `back` is a run that was started from the far end. `next` and `side` are
+ *  counted along the run, whichever way it goes. */
 export const makeSlalom = () => ({
-  running: false, next: 0, side: 1, t: 0, missed: 0, along: 0, lat: 0, x: Infinity, z: Infinity,
+  running: false, back: false, next: 0, side: 1, t: 0, missed: 0, x: Infinity, z: Infinity,
 })
 export type Slalom = ReturnType<typeof makeSlalom>
 
 /** Which side of the next buoy to pass: they alternate from the first. */
 export const wanted = (s: Slalom) => (s.next % 2 ? -s.side : s.side)
+/** Which buoy of the course that next one is. */
+export const buoyOf = (s: Slalom) => (s.back ? GATES - 1 - s.next : s.next)
 
 /**
- * One frame of a run. It starts by passing the first buoy, on either side, and
- * each after it wants the other side. `time` is the run so far, penalties
+ * One frame of a run. It starts by passing the buoy at either end, inward, on
+ * either side, and each after it wants the other side. `time` is the run so far, penalties
  * apart. Turning back, straying or jumping across the map abandons it.
  */
-export function stepSlalom(s: Slalom, c: Course, dt: number, x: number, z: number): 'start' | 'gate' | 'miss' | 'done' | 'off' | null {
-  const along = (x - c.x) * c.ux + (z - c.z) * c.uz
-  const lat = -(x - c.x) * c.uz + (z - c.z) * c.ux
-  const jumped = Math.hypot(x - s.x, z - s.z) > 6
-  const was = { along: s.along, lat: s.lat }
-  Object.assign(s, { x, z, along, lat })
+export function stepSlalom(s: Slalom, course: Course, dt: number, x: number, z: number): 'start' | 'gate' | 'miss' | 'done' | 'off' | null {
+  const on = (c: Course, px: number, pz: number) => ({
+    along: (px - c.x) * c.ux + (pz - c.z) * c.uz, lat: -(px - c.x) * c.uz + (pz - c.z) * c.ux,
+  })
+  const jumped = !(Math.hypot(x - s.x, z - s.z) <= 6)
+  const from = { x: s.x, z: s.z }
+  Object.assign(s, { x, z })
+  const far = reversed(course)
+  // Waiting for a run, it is the end he is nearer that he can start from.
+  if (!s.running) s.back = on(course, x, z).along > ((GATES - 1) * GATE_GAP) / 2
+  const c = s.back ? far : course
+  const { along, lat } = on(c, x, z)
+  const was = jumped ? { along, lat } : on(c, from.x, from.z)
   if (s.running) s.t += dt
   if (s.running && (jumped || along < -6 || Math.abs(lat) > WIDE * 2 || s.t > 90)) {
     s.running = false

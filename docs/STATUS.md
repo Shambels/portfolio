@@ -10014,3 +10014,12 @@ him along the weave, not by steering), and the **unreviewed FR and NL** strings
 - [x] A project held on the edge of the minimap had a dashed ring. It has none now:
       the smaller, fainter logo already says "out that way". The gold ring of a
       visited island stays.
+
+## The slalom goes both ways (23 December 2026)
+
+- [x] A run starts at whichever end he passes first, going in, and counts the marks
+      from there (`reversed` in `alive.ts`). Both end marks stand tall until one is
+      taken. Turning round after the finish is the next run.
+- [x] One best time per craft, both ways together: it is the same course.
+- [x] Held in `alive.check.ts`: woven clean and ridden straight from the far end,
+      and back again straight after a run.

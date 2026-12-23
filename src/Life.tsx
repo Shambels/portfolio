@@ -11,7 +11,7 @@ import { COURSE, HITS, ISLES, LANDMARKS, PARTY, footing, ground, isleShore, over
 import {
   BURSTS, PRINTS_MAX, PRINT_LIFE, SHOW, SPARKS, bird, dolphin, leaping, makeFlock, makeFloat, makePod,
   makeTrail, spark, stepFloats, stepFlock, stepPod, stepTrail, type Bird, type Flock,
-  GATES, GATE_GAP, PENALTY, makeSlalom, stepSlalom, wanted,
+  GATES, GATE_GAP, PENALTY, buoyOf, makeSlalom, stepSlalom, wanted,
 } from './alive'
 
 /**
@@ -410,15 +410,18 @@ export function Life() {
         _p.set(x, sea.y + 0.08, z)
         _n.set(-sea.dx + b[i * 2]!, 1, -sea.dz + b[i * 2 + 1]!).normalize()
         _q.setFromUnitVectors(_up, _n).multiply(_qy.setFromAxisAngle(_up, yaw + Math.PI))
-        const big = s.running ? i === s.next : i === 0
+        // The next one, or either of the two a run can start from.
+        const big = s.running ? i === buoyOf(s) : i === 0 || i === GATES - 1
         body.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(big ? 1.35 : 1)))
       }
       body.visible = ink.visible = near
       body.instanceMatrix.needsUpdate = true
       next.current.visible = s.running
       if (s.running) {
-        const x = COURSE.x + COURSE.ux * s.next * GATE_GAP - COURSE.uz * wanted(s) * 2.6
-        const z = COURSE.z + COURSE.uz * s.next * GATE_GAP + COURSE.ux * wanted(s) * 2.6
+        // Right and left swap over on the way back.
+        const side = wanted(s) * (s.back ? -2.6 : 2.6)
+        const x = COURSE.x + COURSE.ux * buoyOf(s) * GATE_GAP - COURSE.uz * side
+        const z = COURSE.z + COURSE.uz * buoyOf(s) * GATE_GAP + COURSE.ux * side
         next.current.position.set(x, swell(x, z, clock).y + 0.1, z)
         next.current.scale.setScalar(2.3)
       }
