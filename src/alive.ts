@@ -1,8 +1,9 @@
 /**
  * What is alive in the world besides him, as arithmetic: the gulls, the
  * dolphins, what floats loose on the sea, the prints in the sand and the
- * fireworks. No three and no content, so `life.check.ts` runs it in node;
- * `Life.tsx` draws it.
+ * fireworks. No three and no content, so `alive.check.ts` runs it in
+ * node; `Life.tsx` draws it. Not `life.ts`: macOS cannot tell that from
+ * `Life.tsx`, and `import './Life'` gets this file.
  */
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v)

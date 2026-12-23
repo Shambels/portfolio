@@ -525,9 +525,10 @@ src/isles.ts            the isle: an island that is a place and not a project,
 src/Isle.tsx            that height function as a mesh, its colours, and where
                         its thirty-eight palms stand (plural filename: macOS
                         cannot tell `isles.ts` from `Isle.tsx` without the s)
-src/life.ts             what else moves: gulls, dolphins, buoys and crates,
+src/alive.ts            what else moves: gulls, dolphins, buoys and crates,
                         footprints, fireworks, and the slalom (`COURSE` in
-                        `world.ts`) — pure, `life.check.ts` beside it
+                        `world.ts`) — pure, `alive.check.ts` beside it
+                        (not `life.ts`: macOS cannot tell it from `Life.tsx`)
 src/Life.tsx            and all of it drawn, instanced where there are many.
                         The minimap's passport (`pinchs.visited`) sets the
                         fireworks off through `PARTY` in `world.ts`; the Memojo

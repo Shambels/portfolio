@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {
   BURSTS, GATES, GATE_GAP, HOME_AFTER, layCourse, makeSlalom, stepSlalom, PRINT_LIFE, SETTLE_AFTER, SHOW, SPARKS, SPOOK, bird, dolphin, leaping, makeFlock,
   makeFloat, makePod, makeTrail, spark, stepFloats, stepFlock, stepPod, stepTrail, type Bird,
-} from './life.ts'
+} from './alive.ts'
 
 const dt = 1 / 60
 const run = (secs: number, f: () => void) => { for (let t = 0; t < secs; t += dt) f() }
@@ -58,7 +58,7 @@ assert.ok(trail.all.every((p) => p.age >= PRINT_LIFE))
 const s = { x: 0, y: 0, z: 0, s: 0 }
 for (let n = 0; n < BURSTS; n++) for (let k = 0; k < SPARKS; k++) assert.ok(!spark(n, k, SHOW, s))
 
-console.log('life: gulls, dolphins, floats, prints and fireworks hold')
+console.log('alive: gulls, dolphins, floats, prints and fireworks hold')
 
 // The slalom: laid on water, woven clean, ridden straight, and given up.
 const sea = (_x: number, z: number) => !(z > 10 && z < 30)
@@ -84,4 +84,4 @@ assert.deepEqual(ride(() => 0).events, [])
 const left = ride(() => 2, 25)
 assert.equal(stepSlalom(left.s, course, dt, course.x + 90, course.z), 'off')
 
-console.log('life: the slalom holds')
+console.log('alive: the slalom holds')

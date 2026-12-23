@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { LABEL, PROJECTS } from './content'
 import { COURSE, ISLAND_SPREAD, ISLES, PARTY, VIEW, isleShore, lagoonDist } from './world'
-import { GATES, GATE_GAP } from './life'
+import { GATES, GATE_GAP } from './alive'
 import { SOURCE_LOCALE, STRINGS, type Locale } from './i18n'
 
 /**

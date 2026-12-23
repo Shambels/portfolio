@@ -39,7 +39,7 @@ export { GROUND }
 
 /** The isles are their own module — pure arithmetic, no content import, so
  *  `node src/isle.check.ts` can run it. This is where the world is read from. */
-import { layCourse } from './life.ts'
+import { layCourse } from './alive.ts'
 export { ISLES, ISLE_EXTENT, ground, isleHeight, isleShore, lagoonDist, pushOut, spawn, type Isle } from './isles'
 
 /**
@@ -609,7 +609,7 @@ if (import.meta.env.DEV) {
   }
 }
 
-/** The slalom: the nearest straight of open water off the spawn (`life.ts`). */
+/** The slalom: the nearest straight of open water off the spawn (`alive.ts`). */
 export const COURSE = (() => {
   const s = spawn(false)
   const l = LANDMARKS[0]!

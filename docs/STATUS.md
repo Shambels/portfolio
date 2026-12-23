@@ -9960,7 +9960,8 @@ whether 0.15 s is a wait anyone feels on a short hop.
 ## The world comes alive (23 December 2026)
 
 Seven small things, none with a new dependency or a change to the render
-pipeline. The arithmetic is `src/life.ts` (held by `life.check.ts`), the drawing
+pipeline. The arithmetic is `src/alive.ts` (held by `alive.check.ts`; it was
+`life.ts`, which on macOS is `Life.tsx`, and the world did not open), the drawing
 `src/Life.tsx`.
 
 - [x] **Gulls** on the berg, the beaches and the islands, and one flock wheeling
@@ -10002,7 +10003,7 @@ Six flagged marks 10 m apart on the nearest straight of open water off the spawn
 - [x] Turning back, straying 14 m off or jumping across the map abandons the run.
 - [x] Best time per craft in `localStorage` (`pinchs.slalom.<craft>`).
 - [x] The marks bend out of the way and knock; a bell for a mark rounded, a low
-      note for a miss. Held in `life.check.ts`.
+      note for a miss. Held in `alive.check.ts`.
 
 Seb's: whether 10 m gaps are fair on each craft by hand (it was run by moving
 him along the weave, not by steering), and the **unreviewed FR and NL** strings

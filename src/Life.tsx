@@ -12,11 +12,11 @@ import {
   BURSTS, PRINTS_MAX, PRINT_LIFE, SHOW, SPARKS, bird, dolphin, leaping, makeFlock, makeFloat, makePod,
   makeTrail, spark, stepFloats, stepFlock, stepPod, stepTrail, type Bird, type Flock,
   GATES, GATE_GAP, PENALTY, makeSlalom, stepSlalom, wanted,
-} from './life'
+} from './alive'
 
 /**
  * The gulls, the dolphins, the buoys and crates, the footprints and the
- * fireworks. The arithmetic is `life.ts`; this is the drawing of it.
+ * fireworks. The arithmetic is `alive.ts`; this is the drawing of it.
  *
  * One component and one frame loop, mounted after `Ship` — it reads where he
  * is this frame — and before `Sound`, which plays what it pushes on `HITS`.
