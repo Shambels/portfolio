@@ -24,6 +24,7 @@ import {
   CAB, COLS, COUNT, DRAWER, LABEL_LIT, LAMP, OUT, PITCH, ROWS, WING, cabTop, colX, topOf,
 } from './rag'
 import { moveInked } from './toon'
+import { habitat } from './habitat'
 import mineUrl from './models/mine.glb?url'
 import easelUrl from './models/easel.glb?url'
 import boardUrl from './models/board.glb?url'
@@ -1630,7 +1631,9 @@ function Detailed({ url, m, cold, close, l }: { url: string; m: Mats; cold: Mats
     // island, many things apart (`FIXTURES` in `tablo.ts`).
     const fixture = FIXTURES[l.landmark]
     const set = makeSet(l.slug, l.pos[0], l.pos[2], landmarkYaw(l), props,
-      [...(wallPts.length ? [hull2d(wallPts)] : []), ...(fixture?.walls ?? [])],
+      [...(wallPts.length ? [hull2d(wallPts)] : []), ...(fixture?.walls ?? []),
+        // And whatever of its wildlife's is too big to ride through.
+        ...habitat(l).walls],
       LENSES[l.landmark] ?? null, band?.knock ?? fixture?.knock)
     return { fixed, pieces, set }
   }, [scene, url, l])

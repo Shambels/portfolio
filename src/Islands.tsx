@@ -34,6 +34,9 @@ const ROCK = vec3(0.09, 0.12, 0.14)
 const WET = vec3(0.36, 0.31, 0.24)
 const SAND = vec3(0.84, 0.74, 0.55)
 const GRASS = vec3(0.38, 0.52, 0.2)
+const MEADOW = vec3(0.27, 0.44, 0.15)
+const LUSH = vec3(0.5, 0.62, 0.22)
+const DAMP = vec3(0.62, 0.51, 0.35)
 
 // The iceberg's: snow on top, the ice shore, and the ice under the water.
 // Read off the berg's own Y and not the world's, because the berg heaves and
@@ -96,7 +99,15 @@ export function Islands() {
     const ground = new THREE.MeshBasicNodeMaterial()
     let col = mix(ROCK, WET, band(-0.6, y, 0.2))
     col = mix(col, SAND, band(-0.02, y.add(brush.mul(0.05)), 0.02))
-    col = mix(col, GRASS, band(0.3, y.add(brush.mul(0.08)), 0.02))
+    // The wash's own line on the sand, and the grass in patches: a darker
+    // meadow, a lighter one, and blades of both where it meets the beach.
+    col = mix(col, DAMP, band(-0.02, y.add(brush.mul(0.05)), 0.02).mul(oneMinus(band(0.09, y.add(brush.mul(0.06)), 0.015))))
+    const patch = fractal(positionWorld.mul(vec3(0.33, 0, 0.33)).add(vec3(5, 0, 2)), 2)
+    const blades = fractal(positionWorld.mul(vec3(3.4, 0, 3.4)), 1)
+    let grass = mix(GRASS, MEADOW, band(0.06, patch.add(blades.mul(0.12)), 0.02))
+    grass = mix(grass, LUSH, band(0.2, patch.negate().add(blades.mul(0.14)), 0.02))
+    grass = mix(grass, MEADOW, band(0.36, blades, 0.03).mul(0.45))
+    col = mix(col, grass, band(0.3, y.add(brush.mul(0.08)).add(blades.mul(0.03)), 0.02))
     ground.colorNode = toon(col)
 
     // The berg. Snow to the roll-off, then the shore, which is the thing the

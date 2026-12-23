@@ -10023,3 +10023,41 @@ him along the weave, not by steering), and the **unreviewed FR and NL** strings
 - [x] One best time per craft, both ways together: it is the same course.
 - [x] Held in `alive.check.ts`: woven clean and ridden straight from the far end,
       and back again straight after a run.
+
+## The project islands are lived on (23 December 2026)
+
+Each of the eight had its landmark and bare grass. Each has things of its own now,
+out of what the project is about. `src/habitat.ts` says what stands where and what
+the animals do; `src/Wildlife.tsx` draws it, all in code: no model, no texture.
+
+- [x] **PolarSense**: penguins that waddle, and go off on their bellies when he comes
+      close; seals, an igloo, ice, a hole somebody is fishing in, a snowman in a
+      miner's helmet. One penguin has a surfboard and shades.
+- [x] **Arts by Sandra**: brushes planted like bulrushes, puddles and pots of paint,
+      flowers, butterflies, snails with painted shells.
+- [x] **Sqrubs**: toadstools, bushes, rabbits, and a bookworm in glasses who goes down
+      his hole when anyone comes.
+- [x] **Memojo**: flamingos that look round at him, crabs on the sand, agaves, a
+      parasol, a towel and a cool box.
+- [x] **Sudoku Solver**: a field of wheat round the crop circle, bales, cows, and a
+      saucer with one of them. It puts her down while somebody is looking.
+- [x] **Tablo**: light bulbs coming up like flowers, a wind turbine, hedges, sheep —
+      and an electric one.
+- [x] **Pianow**: sunflowers, flowers, butterflies, and a cat whose tail keeps the
+      metronome's hundred a minute.
+- [x] **RAG Lab**: parrots on piles of books, ferns, loose pages with a line marked,
+      paper planes.
+- [x] The grass is in patches, and the sand has a wet line.
+- [x] Laid out the same every visit, off the rail, the ramp's run and flight, the
+      keys and the drawers. The igloo, the bales, the mast, the books and the pots
+      stop a board (`walls`); the rest is ridden through.
+- [x] Reduced motion: all of it there, none of it moving.
+
+The outline is the world's with a limit on it: drawn as wide at a hundred metres as
+at five, small things were blots on the horizon. None past 85 m.
+
+Cost, `?debug` in a software renderer at 900 × 560, before → after: spawn 224 → 253
+draw calls and 530k → 608k triangles, beside Tablo 102 → 125 and 483k → 522k, beside
+the Sudoku Solver 53 → 77 and 467k → 540k.
+
+Seb's: the frame rate on the laptop and a phone, and whether any island is now too busy.

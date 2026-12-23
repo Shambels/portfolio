@@ -36,8 +36,8 @@ and `plateau` — and all of them pass. **As of the fourth project there is no
 `node_modules` in this folder at all**, so neither command runs here: both
 went to the throwaway copy in the container on a real `npm install`, and
 `npm run build` with them. The check script runs ten since the hologram:
-`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth, `waves` the seventeenth and `body` the eighteenth, and `life` the
-nineteenth. `react-router typegen` and `oxlint` are *not* safe:
+`sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth, `waves` the seventeenth and `body` the eighteenth, `alive` the
+nineteenth and `habitat` the twentieth. `react-router typegen` and `oxlint` are *not* safe:
 both ship native bindings built for macOS arm64, so they fail outright from
 Claude's Linux VM and `tsc` runs against whatever types typegen last wrote.
 Anything that needs a real install, a real build, typegen or the linter, Claude
@@ -104,6 +104,8 @@ Breaking one is allowed. Doing it without saying so is not.
    world's `BUILD` (`OVERLAY` in `work.tsx`). "The index is a stage".
    *Bent four times:* and its logo, `{slug}.logo.svg`, a disc drawn for twenty
    pixels, which both maps draw instead of the slug's letters.
+   *Bent five times:* what lives on an island is `habitat.ts`, a `case` keyed on
+   `landmark`; a project without one is grass, pebbles and shells.
 8. **All input goes through `useInput()`.** The one permitted early abstraction,
    and it paid: Phase 6's touch controls are a thumb stick written into the same
    `move` vector, and the flight controller, the spray and the sound did not
@@ -533,6 +535,11 @@ src/Life.tsx            and all of it drawn, instanced where there are many.
                         The minimap's passport (`pinchs.visited`) sets the
                         fireworks off through `PARTY` in `world.ts`; the Memojo
                         print is saved through a `pinchs:print` window event
+src/habitat.ts          what grows, stands and lives on the project islands, keyed on
+                        `landmark` and laid out clear of what is ridden — pure,
+                        `habitat.check.ts` beside it
+src/Wildlife.tsx        and all of it drawn, from cones, balls and boxes: one mesh
+                        an island and one instanced mesh a kind of animal
 src/Shutter.tsx         what the giant camera does when it goes off: the
                         burst, the frame it takes — a second camera at the
                         lens, one render into a target — and the print that
