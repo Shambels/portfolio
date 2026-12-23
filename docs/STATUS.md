@@ -10192,3 +10192,15 @@ by the chop.
 
 `LIGHTS` in `cast.ts` is the one list of what is lit; anything that pushes itself
 there gets a pool and a streak.
+
+## You can see the bottom (23 December 2026)
+
+The shallows were two flat greens. `under()` in `Scenery.tsx` paints what is under
+them: ripples in the sand, beds of coral off the beach, and the net of light the
+waves throw on the bottom, moving. The water is still opaque. It is drawn on the
+surface, read off the point on the bottom the eye would reach, so it slides under
+the water as he goes by. Only where the water is shallow, within fifty metres, and
+only looking down into it; everywhere else it is a branch not taken. Four reads of
+the noise tile where it is.
+
+The lagoons' outer edge was a drawn circle, and wanders now.

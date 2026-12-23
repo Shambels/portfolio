@@ -719,14 +719,56 @@ const DEEP = tone([0.008, 0.085, 0.18], [0.0122, 0.0252, 0.0511])
 const MID = tone([0.01, 0.2, 0.32], [0.02, 0.0484, 0.0957])
 const LIGHT = tone([0.03, 0.4, 0.5], [0.0351, 0.0942, 0.1534])
 
-function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far }: {
-  n: Vec3; crest: Float; shal: Float; ice: Float; foam: Float; bounce: Vec3; fresnel: Float; horizon: Vec3; far: Float
+/**
+ * What there is under a metre of clear water: sand in ripples, heads of coral in
+ * beds with sand between them, and over all of it the net of light the waves
+ * throw on the bottom, moving. Seen by whoever looks down into it, near him, and
+ * not at the shallow angle that shows the sky instead.
+ *
+ * The water is not see-through. This is painted on it, read off the point on the
+ * bottom that the eye would reach, so it slides under the surface as he passes
+ * and the coral stays where it is.
+ */
+const CORAL = tone([0.03, 0.3, 0.34], [0.016, 0.066, 0.105])
+const CORAL_LIT = tone([0.36, 0.42, 0.3], [0.1, 0.105, 0.135])
+const NET = tone([0.75, 1.0, 0.72], [0.16, 0.24, 0.27])
+function under(col: Vec3, shal: Float, ice: Float, view: Vec3): Vec3 {
+  const down = view.y.negate()
+  const near = smoothstep(48, 20, length(positionWorld.xz.sub(cameraPosition.xz)))
+  const clear = smoothstep(0.09, 0.3, down).mul(near).mul(smoothstep(0.27, 0.36, shal)).mul(oneMinus(smoothstep(0.1, 0.25, ice)))
+  return Fn(() => {
+    const out = vec3(col).toVar()
+    If(clear.greaterThan(0.01), () => {
+      const at = positionWorld.xz.add(view.xz.div(max(down, 0.16)).mul(0.75)).toVar()
+      const bed = fractal(vec3(at.x.mul(0.21), 4.7, at.y.mul(0.21)), 1)
+      const head = fractal(vec3(at.x.mul(1.25), 9.1, at.y.mul(1.25)), 2)
+      // Beds of it off the beach, never on it.
+      const reef = smoothstep(0.02, 0.05, bed.add(head.mul(0.55)).sub(0.02).sub(smoothstep(0.72, 0.95, shal).mul(0.5)))
+      const top = smoothstep(0.16, 0.2, head)
+      // Ripples in the sand, along the shore more or less, and never straight.
+      const wave = sin(at.x.mul(2.1).add(at.y.mul(3.4)).add(bed.mul(16)))
+      const sand = col.mul(mix(float(1), float(0.86), smoothstep(0.45, 0.62, wave)))
+      const floorCol = mix(sand, mix(CORAL, CORAL_LIT, top), reef.mul(0.85))
+      const web = (k: number, s: number) => oneMinus(smoothstep(0, 0.075, abs(fractal(vec3(at.x.mul(k).add(T.mul(s)), T.mul(0.3), at.y.mul(k).sub(T.mul(s * 0.7))), 1))))
+      const net = web(0.95, 0.12).max(web(1.4, -0.1).mul(0.6)).mul(reef.mul(-0.45).add(1))
+      out.assign(mix(col, floorCol.add(NET.mul(net).mul(0.3)), clear))
+    })
+    return out
+  })() as unknown as Vec3
+}
+
+function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far, view }: {
+  view: Vec3; n: Vec3; crest: Float; shal: Float; ice: Float; foam: Float; bounce: Vec3; fresnel: Float; horizon: Vec3; far: Float
 }): Vec3 {
   const edge = (e: number, x: Float, w = 0.02) => smoothstep(e - w, e + w, x)
   const tilt = max(clamp(n.y.sub(0.965).mul(14), 0, 1), crest.mul(0.7))
   let col: Vec3 = mix(DEEP, MID, edge(0.35, tilt, 0.04))
   col = mix(col, LIGHT, edge(0.75, tilt, 0.04))
-  col = mix(col, mix(LAGOON, SHORE_WATER, edge(0.8, shal)), edge(0.28, shal))
+  // Its edge wanders: the circle `shallows` measures by is not a thing to see.
+  const px = positionWorld.x, pz = positionWorld.z
+  const bay = shal.add(sin(px.mul(0.31).add(sin(pz.mul(0.23)).mul(1.9))).add(sin(pz.mul(0.43).add(px.mul(0.17)))).mul(0.12).mul(oneMinus(shal)))
+  col = mix(col, mix(LAGOON, SHORE_WATER, edge(0.8, bay)), edge(0.28, bay))
+  col = under(col, bay, ice, view)
   col = mix(col, mix(ICE_WATER_DEEP, ICE_WATER, edge(0.7, ice, 0.03)), edge(0.25, ice, 0.03))
   col = mix(col, sky(bounce, { lit: false }), edge(0.48, fresnel, 0.03).mul(0.8))
 
@@ -863,7 +905,7 @@ function useMaterials() {
 
     // Drawn in flat colour from all of the above (`waterColour`).
     const ice = underIce(positionWorld.xz)
-    water.colorNode = waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far })
+    water.colorNode = waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far, view })
     return { dome, water, surface }
   }, [])
 }
