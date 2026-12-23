@@ -37,12 +37,15 @@ assert.ok(light > 10)
 assert.ok(clear(LIGHT.x, LIGHT.z) > 60)
 
 // The pelicans cross in front of him, and never over land.
+// The same dice every time, or once in a while a quarter of an hour is a quiet one.
+let seed = 7
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 const p = makePass()
 let seen = 0
 const o = { x: 0, z: 0, y: 0, flap: 0, k: 0 }
 for (let i = 0; i < 60 * 900; i++) {
   const was = p.t
-  stepPass(p, 1 / 60, 40, 20, i * 1e-4, (x, z) => clear(x, z) > 0, Math.random)
+  stepPass(p, 1 / 60, 40, 20, i * 1e-4, (x, z) => clear(x, z) > 0, rand)
   if (was < 0 && p.t >= 0) seen++
   if (p.t >= 0) for (let k = 0; k < FLOCK; k++) {
     pelican(p, k, o)
