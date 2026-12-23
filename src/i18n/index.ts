@@ -101,6 +101,8 @@ const en = {
   slalomBest: 'Best',
   slalomRecord: 'New best',
   sound: 'Sound',
+  soundNudge: 'Better with sound',
+  dismiss: 'Dismiss',
   // The sea, and its two states. "Agitated" rather than "rough" or "stormy":
   // it is the sea's own word in a forecast, and it is what the water is — the
   // same chop with a swell running under it, not weather that arrived.
@@ -180,6 +182,8 @@ const fr: Strings = {
   slalomBest: 'Record',
   slalomRecord: 'Nouveau record',
   sound: 'Son',
+  soundNudge: 'Mieux avec le son',
+  dismiss: 'Fermer',
   sea: 'Mer',
   seaCalm: 'Calme',
   seaAgitated: 'Agitée',
@@ -251,6 +255,8 @@ const nl: Strings = {
   slalomBest: 'Beste',
   slalomRecord: 'Nieuw record',
   sound: 'Geluid',
+  soundNudge: 'Beter met geluid',
+  dismiss: 'Sluiten',
   sea: 'Zee',
   seaCalm: 'Kalm',
   seaAgitated: 'Bewogen',

@@ -3896,6 +3896,33 @@ canvas {
   font: inherit;
   cursor: pointer;
 }
+.nudge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.45rem 0.3rem 0.35rem;
+}
+.nudge button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 0.7rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nudge button + button {
+  padding: 0 0.55rem;
+  opacity: 0.7;
+}
+.nudge button:is(:hover, :focus-visible) {
+  color: var(--gold);
+  opacity: 1;
+}
 
 /* A narrow desktop window: `pointer: fine` is the mount test, and a laptop can
    still be half-screened. The panel becomes a sheet rather than a column, and

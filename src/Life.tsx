@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
 import { attribute, positionGeometry, positionLocal, vec3 } from 'three/tsl'
 import { DIM } from './hour'
+import { hutDeck } from './hut'
 import { Ink } from './Ink'
 import { INSTANCE_INK } from './toon'
 import { SHIP } from './Ship'
@@ -274,6 +275,7 @@ export function Life() {
   const leapers = useRef([0, 1, 2].map(() => ({ x: 0, z: 0, yaw: 0, v: 0, up: false })))
   const trail = useRef(makeTrail())
   const wet = useRef([false, false, false])
+  const paced = useRef(0)
   const gulls = useRef<THREE.InstancedMesh>(null!)
   const prints = useRef<THREE.InstancedMesh>(null!)
   const sparks = useRef<THREE.InstancedMesh>(null!)
@@ -433,8 +435,18 @@ export function Life() {
 
     // Footprints, on the isles' own sand.
     const h = ground(pos.x, pos.z)
-    if (stepTrail(trail.current, dt, pos.x, pos.z, SHIP.walking && h > 0.06 && h < 1.9)) {
+    const onBoards = SHIP.walking && hutDeck(pos.x, pos.z) > h
+    if (stepTrail(trail.current, dt, pos.x, pos.z, SHIP.walking && !onBoards && h > 0.06 && h < 1.9)) {
       HITS.push({ kind: 'step', force: Math.min(speed / 7, 1) })
+    }
+    // Anywhere else he walks it is grass, or the cabin's boards, or the stair's stone.
+    else if (SHIP.inside || (SHIP.walking && (h < 0.06 || h >= 1.9)) || onBoards) {
+      paced.current += speed * dt
+      if (paced.current > 0.78) {
+        paced.current = 0
+        const force = Math.min(speed / 7, 1)
+        HITS.push(SHIP.inside ? { kind: 'stone', force } : onBoards ? { kind: 'wood', force: 0.1 + force * 0.2 } : { kind: 'step', force: force * 0.5 })
+      }
     }
     trail.current.all.forEach((t, i) => {
       const left = 1 - t.age / PRINT_LIFE

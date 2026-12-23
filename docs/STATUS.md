@@ -10156,3 +10156,20 @@ Seb's: how often the sheep go off, and the frame rate on real hardware.
 - [x] The plants on its plot were taken out after the planting and not planted round, so
       every other palm and fern is where it was and the opening shot is unchanged.
 - [x] `pen.ts` is the drawing half of `Wildlife.tsx`, moved out to be shared.
+
+## Every place has a sound (23 December 2026)
+
+`src/ambience.ts`, off the same noise `Sound.tsx` already runs: palms rustling
+over any planted shore and crickets there once the sun is down, wind finding its
+way round the iceberg, the hammock's ropes at each end of its swing, Pianow's
+bamboo chimes when a gust runs along them. The last two come from their side of
+the frame. In the crag's stair the sea goes away, his steps are on stone, and
+everything rings off an impulse made at start-up. Grass and the cabin's boards
+have steps now too; only sand had. No files and no dependency.
+
+The sound is still off until asked for, so it is offered once: four seconds after
+the world is first shown, a pill says "Better with sound", for fourteen seconds
+and never again (`pinchs.heard`). FR and NL of it are unreviewed.
+
+Rendered offline, a place at a time, to see that each is there and none is loud;
+nobody has listened to it. The mix is Seb's.

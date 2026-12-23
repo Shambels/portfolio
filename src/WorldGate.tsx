@@ -113,6 +113,8 @@ const WorldContext = createContext<World>({
  *  the whole site and one day something else will want a key. */
 const MODEL_KEY = 'pinchs.ship'
 const SEA_KEY = 'pinchs.sea'
+/** Whether the sound has been offered. */
+const HEARD_KEY = 'pinchs.heard'
 
 /** `active` is true when the scene is showing behind this route — a route reads
  *  it to decide whether it is a page or a panel, and never asks whether WebGL
@@ -266,6 +268,24 @@ export function WorldGate({ children }: { children: ReactNode }) {
   // toggle that lies about its own state.
   const [sound, setSound] = useState(false)
 
+  // How far it has got with making the world, and whether it is made.
+  const [files, setFiles] = useState(false)
+  const [open, setOpen] = useState(false)
+
+  // Asked once, a few seconds after the world is first shown, and never again: the
+  // sound is off until somebody turns it on, and behind a menu nobody would think to.
+  const [nudge, setNudge] = useState(false)
+  useEffect(() => {
+    if (!active || !open || sound) return setNudge(false)
+    try { if (localStorage.getItem(HEARD_KEY)) return } catch { return }
+    const on = window.setTimeout(() => {
+      setNudge(true)
+      try { localStorage.setItem(HEARD_KEY, '1') } catch { /* asked again next time */ }
+    }, 4000)
+    const off = window.setTimeout(() => setNudge(false), 18_000)
+    return () => { clearTimeout(on); clearTimeout(off) }
+  }, [active, open, sound])
+
   // Memojo's print, once it is out: a button to keep it, for half a minute.
   const [keep, setKeep] = useState<(() => Promise<Blob>) | null>(null)
   useEffect(() => {
@@ -327,9 +347,6 @@ export function WorldGate({ children }: { children: ReactNode }) {
   // `?debug`'s readout. `Profiler`, inside the canvas, writes `STATS` every
   // frame; this prints it twice a second. Lines rather than one string, so a
   // phone in portrait can still read all of it.
-  // How far it has got with making the world, and whether it is made.
-  const [files, setFiles] = useState(false)
-  const [open, setOpen] = useState(false)
   const onFiles = useCallback(() => setFiles(true), [])
   const onOpen = useCallback(() => setOpen(true), [])
   const [perf, setPerf] = useState<string[]>([])
@@ -402,6 +419,19 @@ export function WorldGate({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <MiniMap locale={locale} slug={slug} />
         </Suspense>
+      )}
+
+      {active && nudge && !keep && (
+        <div className="snap nudge">
+          <button type="button" onClick={(e) => { e.currentTarget.blur(); setSound(true); setNudge(false) }}>
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
+              <path d="M2 6v4h2.6L8.4 13V3L4.6 6Z" fill="currentColor" />
+              <path d="M10.6 5.4a3.6 3.6 0 0 1 0 5.2M12.4 3.4a6.4 6.4 0 0 1 0 9.2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            {STRINGS[locale].soundNudge}
+          </button>
+          <button type="button" aria-label={STRINGS[locale].dismiss} onClick={(e) => { e.currentTarget.blur(); setNudge(false) }}>×</button>
+        </div>
       )}
 
       {active && keep && (

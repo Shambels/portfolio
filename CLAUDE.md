@@ -492,6 +492,8 @@ src/Scenery.tsx         sky, sun, ocean, clouds — all TSL, no assets
 src/Post.tsx            the render pipeline — FXAA, and bloom off emissive only;
                         `Direct`, the frame without it
 src/Particles.tsx       the spray under the ship — GPU compute, WebGPU only
+src/ambience.ts         what each place sounds like under that: palms, crickets at
+                        dusk, the berg's wind, ropes, chimes, the stair's echo
 src/Sound.tsx           the ambient layer — Web Audio, synthesised, off by default
 src/Islands.tsx         the ground under each landmark — lathed from
                         `plateau.ts`'s profile, no assets — and the iceberg's

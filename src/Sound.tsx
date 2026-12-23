@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { SHIP } from './Ship'
 import { seaRoll } from './Scenery'
-import { HITS, ISLES, LANDMARKS, isleShore, overWater, type Landmark } from './world'
+import { HITS, ISLES, VIEW, LANDMARKS, isleShore, overWater, type Landmark } from './world'
 import type { Hit } from './plateau'
 import { RIDING } from './tablo'
 import { HELD, KEYS, hz } from './pianow'
+import { ambience } from './ambience'
+import { dusk } from './hour'
 
 /**
  * Phase 4's ambient sound — the last item on the list, and the one BUILD-PLAN
@@ -533,6 +535,14 @@ const KNOCKS: Record<Hit['kind'], (ctx: AudioContext, noise: AudioNode, out: Aud
     env.connect(out)
     return (t, force) => strike(env.gain, t, 0.012, 0.08, 0.14 + 0.14 * force)
   },
+  // And on stone: a click with a floor under it, for the stair to do the rest.
+  stone(ctx, noise, out) {
+    const env = new GainNode(ctx, { gain: 0 })
+    noise.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2300, Q: 1.4 })).connect(env)
+    osc(ctx, 'sine', 170).connect(env)
+    env.connect(out)
+    return (t, force) => strike(env.gain, t, 0.003, 0.05, 0.12 + 0.16 * force)
+  },
   // A herring gull: two falling notes, nasal, the second shorter.
   gull(ctx, _noise, out) {
     const tone = osc(ctx, 'sawtooth', 1200)
@@ -658,6 +668,8 @@ type Rig = {
   knocks: Record<Hit['kind'], Knock>
   /** The grind on Tablo's rail, held for as long as he is on it. */
   grind: GainNode
+  /** The place he is in (`ambience.ts`). */
+  air: ReturnType<typeof ambience>
   /** Pianow's strings, and which key was held last frame. */
   strings: Str[]
   held: number
@@ -708,7 +720,7 @@ function build(): Rig {
   buzz.connect(grind)
   grind.connect(bus)
 
-  return { ctx, master, sea, surf, wind, hum, tone, voices, knocks, grind, strings: piano(ctx, bus), held: -1 }
+  return { ctx, master, sea, surf, wind, hum, tone, voices, knocks, grind, air: ambience(ctx, noise, master), strings: piano(ctx, bus), held: -1 }
 }
 
 /**
@@ -754,7 +766,7 @@ export function Sound({ on }: { on: boolean }) {
     // Two swells whose periods never line up, so the sea breathes rather than
     // pulses: ten seconds and fifteen, and the sum repeats in about half a minute.
     set(r.sea.gain, SEA * (1 + (SWELL / 4) * (Math.sin(t * 0.62) + Math.sin(t * 0.41)))
-      * (overWater(x, z) ? 1 : SEA_LAND)
+      * (SHIP.inside ? 0.12 : overWater(x, z) ? 1 : SEA_LAND)
       * (1 + seaRoll() * SEA_ROLL), t, 0.5)
 
     // The break on a beach: loudest at an isle's waterline, gone twelve metres
@@ -790,6 +802,8 @@ export function Sound({ on }: { on: boolean }) {
       r.knocks[h.kind](t + i * KNOCK_GAP, h.force, h.note)
       if (h.kind === 'key' && h.note !== undefined) r.strings[h.note]?.strike(t + i * KNOCK_GAP, h.force)
     }
+
+    r.air({ x, z, yaw: VIEW.yaw, inside: SHIP.inside, dusk: dusk() }, t, LOOKAHEAD)
 
     for (const v of r.voices) {
       const near = fade(Math.hypot(x - v.l.pos[0], z - v.l.pos[2]), v.l.radius, v.l.radius * FAR)

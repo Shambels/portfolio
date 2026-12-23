@@ -593,6 +593,8 @@ export const SHIP = {
   pos: new THREE.Vector3(), vel: new THREE.Vector3(), sea: 0, saucer: false,
   /** The surfer with his soles on the ground, on foot: what leaves prints. */
   walking: false,
+  /** Up the stair in the crag. */
+  inside: false,
 }
 
 /** Which way the input points on the ice, as a unit vector — `glide`'s. */
@@ -1943,6 +1945,7 @@ const RISE = 10
     // position is one from each. Published here, after both have settled.
     SHIP.pos.set(g.position.x, body.current.position.y, g.position.z)
     SHIP.vel.copy(vel.current)
+    SHIP.inside = caveS.current !== null
     SHIP.walking = walks && afoot > 0.9 && !arcing.current && hop.current <= 0 && caveS.current === null
     // Pianow's keys. The one under the board goes down and stays down while
     // he is on it; arriving on one strikes it — riding onto it as hard as he
