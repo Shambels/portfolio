@@ -1,20 +1,21 @@
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
-import { attribute, cameraPosition, min, modelWorldMatrix, normalLocal, positionLocal, sin, smoothstep, time, uniform, uv, vec3, vec4 } from 'three/tsl'
+import { smoothstep, time, uniform, uv, vec3 } from 'three/tsl'
 import { Afloat } from './Islands'
 import { FLOATS } from './berg'
 import { PHONE, STAGE } from './device'
 import { Ink } from './Ink'
 import { SHIP } from './Ship'
 import { PLANTS, SLING, SPREAD, STATIC, WAYS, flock, habitat, makeCritter, stepCritter, stepStatic, type Critter, type Item } from './habitat'
-import { DIM, dusk } from './hour'
+import { dusk } from './hour'
 import { foliage, library } from './Isle'
 import { useGLTF } from './gltf'
 import { fractal } from './noise'
 import { swell } from './Scenery'
 import { HOLD, railDistance, RIDING } from './tablo'
 import palmUrl from './models/palm.glb?url'
+import { BLOOM, CLAY, DARK, DRIFT, LEAF, LINED, LINEN, OLIVE, PALE, PI, Pen, WOOD, _c, _m, _s, _v, kitOf, lined, type Kit } from './pen'
 import { BERG_AT, HITS, ISLAND_SPREAD, LANDMARKS, footing, landmarkYaw, overWater } from './world'
 
 /**
@@ -35,102 +36,7 @@ const T = time.mul(REDUCED ? 0 : 1)
 /** Past this an animal is a pixel or two: not moved and not drawn. */
 const AWAKE = 70
 
-// ------------------------------------------------------------------ the pen
-
-const _m = new THREE.Matrix4()
-const _q = new THREE.Quaternion()
-const _e = new THREE.Euler()
-const _p = new THREE.Vector3()
-const _s = new THREE.Vector3()
-const _v = new THREE.Vector3()
-const _c = new THREE.Color()
-
-type Turn = { rx?: number; ry?: number; rz?: number; s?: [number, number, number] }
-
-/** Collects shapes into one flat-shaded geometry with a colour a face, and in
- *  `sway` how far each vertex goes with the wind. */
-class Pen {
-  private pos: number[] = []
-  private col: number[] = []
-  private swing: number[] = []
-  /** Where the thing being drawn stands. */
-  at = new THREE.Matrix4()
-  /** How much of the wind it takes, by the square of the height — or, for what
-   *  hangs, of how far under `hang` it is. */
-  sway = 0
-  hang = 0
-
-  put(g: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0, { rx = 0, ry = 0, rz = 0, s = [1, 1, 1] }: Turn = {}) {
-    const flat = g.index ? g.toNonIndexed() : g
-    const p = flat.attributes.position as THREE.BufferAttribute
-    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(...s))
-    _c.set(color)
-    for (let i = 0; i < p.count; i++) {
-      _v.fromBufferAttribute(p, i).applyMatrix4(_m)
-      const h = Math.max(this.hang ? this.hang - _v.y : _v.y, 0)
-      _v.applyMatrix4(this.at)
-      this.pos.push(_v.x, _v.y, _v.z)
-      this.col.push(_c.r, _c.g, _c.b)
-      this.swing.push(this.sway * h * h)
-    }
-    if (flat !== g) flat.dispose()
-    g.dispose()
-    return this
-  }
-  /** Upright from its foot. `n` sides, `top` 0 for a cone. */
-  post(color: string, foot: number, top: number, h: number, n: number, x = 0, y = 0, z = 0, t?: Turn) {
-    return this.put(new THREE.CylinderGeometry(top, foot, h, n).translate(0, h / 2, 0), color, x, y, z, t)
-  }
-  ball(color: string, r: number, x = 0, y = 0, z = 0, t?: Turn, round = 1) {
-    return this.put(new THREE.IcosahedronGeometry(r, round), color, x, y, z, t)
-  }
-  box(color: string, w: number, h: number, d: number, x = 0, y = 0, z = 0, t?: Turn) {
-    return this.put(new THREE.BoxGeometry(w, h, d), color, x, y, z, t)
-  }
-  /** `soft` for grass: lit as the ground it stands in is, every blade alike. */
-  done(soft = false): THREE.BufferGeometry | null {
-    if (!this.pos.length) return null
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3))
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3))
-    g.setAttribute('sway', new THREE.Float32BufferAttribute(this.swing, 1))
-    g.computeVertexNormals()
-    if (soft) {
-      const up = g.attributes.normal as THREE.BufferAttribute
-      for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 1, 0)
-      return g
-    }
-    // Which way is out at each corner, all the faces that meet there together:
-    // the outline is pushed along it, and stays closed.
-    const n = g.attributes.normal as THREE.BufferAttribute
-    const sum = new Map<string, THREE.Vector3>()
-    const key = (i: number) => `${this.pos[i * 3]!.toFixed(3)},${this.pos[i * 3 + 1]!.toFixed(3)},${this.pos[i * 3 + 2]!.toFixed(3)}`
-    for (let i = 0; i < n.count; i++) {
-      const at = sum.get(key(i))
-      if (at) at.add(_v.fromBufferAttribute(n, i))
-      else sum.set(key(i), new THREE.Vector3().fromBufferAttribute(n, i))
-    }
-    const out = new Float32Array(n.count * 3)
-    for (let i = 0; i < n.count; i++) _v.copy(sum.get(key(i))!).normalize().toArray(out, i * 3)
-    g.setAttribute('outward', new THREE.BufferAttribute(out, 3))
-    return g
-  }
-}
-
 // ------------------------------------------------------------ what stands
-
-// Everything is in these: the home isle's greens gone dry, and what a beach is
-// furnished with. One stronger colour an island, and it is a flower.
-const OLIVE = ['#7f8f4a', '#6b7d3f', '#95a05c', '#5c7342', '#a7a66a']
-const LEAF = ['#4e6d38', '#5d7d40', '#456236', '#6a8a48', '#54733c']
-const PALE = ['#d8c58c', '#cdb87a', '#e2d3a0', '#c4b27c', '#d6c794']
-const LINEN = '#ece2cd'
-const DRIFT = '#a8977c'
-const WOOD = '#8a6a48'
-const DARK = '#5e4733'
-const CLAY = '#b5694a'
-const BLOOM = ['#b8406f', '#c9566f', '#a8386a', '#cf7259', '#bd4a78']
-const PI = Math.PI
 
 /** What is grass, and goes in the mesh with no outline. */
 const SOFT = new Set(['grass', 'reed', 'laid', 'petals'])
@@ -415,57 +321,11 @@ function sheep(p: Pen, wool: string, skin: string, under = wool) {
 
 // ------------------------------------------------------------------- drawn
 
-/** The wind, on whatever leans by `sway`: the isle's own (`Isle.tsx`). */
-const blown = () => {
-  const at = positionLocal.x.mul(0.3).add(positionLocal.z.mul(0.21))
-  const gust = sin(T.mul(1.5).add(at)).add(sin(T.mul(3.1).add(at.mul(2.3))).mul(0.35))
-  return positionLocal.add(vec3(1, 0, 0.6).mul(gust.mul(attribute<'float'>('sway', 'float'))))
-}
-
-/**
- * The world's outline (`toon.ts`), but one that stops growing: the others are as
- * wide on the screen at a hundred metres as at five, and at a hundred metres a
- * flower that wide is a blot. `THIN` metres off it is as wide as it gets, and past
- * `LINED` there is none.
- */
-const THIN = 26
-const LINED = 85
-const line = (at: THREE.Node<'vec3'>, out: THREE.Node<'vec3'>) => {
-  const ink = new THREE.MeshBasicNodeMaterial({ color: '#0a0d14', side: THREE.BackSide })
-  const world = modelWorldMatrix.mul(vec4(at, 1)).xyz
-  ink.positionNode = at.add(out.mul(min(cameraPosition.distance(world), THIN).mul(0.0014)))
-  return ink
-}
-
-/** Shared by every island: one shader for what stands, one for what lives. */
-const makeKit = () => {
-  const basic = (o: ConstructorParameters<typeof THREE.MeshBasicNodeMaterial>[0]) => new THREE.MeshBasicNodeMaterial(o)
-  const outward = () => attribute<'vec3'>('outward', 'vec3')
-  const still = new THREE.MeshStandardNodeMaterial({ vertexColors: true })
-  still.positionNode = blown()
-  still.userData.ink = line(blown(), outward())
-  const soft = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide })
-  soft.positionNode = blown()
-  const live = new THREE.MeshStandardNodeMaterial({ vertexColors: true })
-  live.userData.ink = line(positionLocal, outward())
-  const puff = basic({ transparent: true, opacity: 0.34, depthWrite: false })
-  puff.colorNode = vec3(0.9, 0.9, 0.92).mul(DIM)
-  return {
-    still, soft, live, puff,
-    ink: line(positionLocal, normalLocal),
-    lamp: basic({ vertexColors: true }),
-    under: basic({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false }),
-    fly: basic({ color: new THREE.Color(1.5, 1.35, 0.42) }),
-    spark: basic({ color: new THREE.Color(0.22, 1.05, 2.4) }),
-  }
-}
-type Kit = ReturnType<typeof makeKit>
-
 const HABITATS = LANDMARKS.map((l) => ({ l, rot: landmarkYaw(l), h: habitat(l) }))
 type Place = (typeof HABITATS)[number]
 
 export function Wildlife() {
-  const kit = useMemo(makeKit, [])
+  const kit = kitOf()
   return (
     <>
       {HABITATS.map((at) => <Island key={at.l.slug} at={at} kit={kit} />)}
@@ -801,16 +661,6 @@ function Island({ at, kit }: { at: Place; kit: Kit }) {
  *  would be another shader. */
 function paint(m: THREE.InstancedMesh) {
   for (let i = 0; i < m.count; i++) m.setColorAt(i, _c.setRGB(1, 1, 1))
-}
-
-/** A shape and its outline's: the same corners, with `outward` for their normals,
- *  which an instance turns the way it is turned. */
-function lined(p: Pen) {
-  const geometry = p.done()!
-  const line = new THREE.BufferGeometry()
-  line.setAttribute('position', geometry.attributes.position!)
-  line.setAttribute('normal', geometry.attributes.outward!)
-  return { geometry, line }
 }
 
 /** What the ones on their feet do with their bodies, on `_o`, whose y is off the

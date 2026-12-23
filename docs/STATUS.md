@@ -10145,3 +10145,14 @@ Seb's: how often the sheep go off, and the frame rate on real hardware.
 - [x] They were drawn beside him every frame, so one that was out of the water when he
       turned swung round in mid-air. It keeps the heading and speed it left with now
       (`stepLeaper` in `alive.ts`), and finds its place beside him again under water.
+
+## A cabin on the home isle (23 December 2026)
+
+- [x] A boarded cabin on posts at the back of the first beach, a little round from where
+      he starts: thatch, a teal door ajar, shutters, a porch to the sea with a bench,
+      his other board, a stack of wood. The windows are dark by day and lit at dusk.
+- [x] Solid, and he walks up its steps onto the porch (`hut.check.ts`). The camera goes
+      over the roof rather than through it (`hutOver`).
+- [x] The plants on its plot were taken out after the planting and not planted round, so
+      every other palm and fern is where it was and the opening shot is unchanged.
+- [x] `pen.ts` is the drawing half of `Wildlife.tsx`, moved out to be shared.

@@ -21,6 +21,7 @@ import {
   BOARD, PROP_SETS, RIDER_MASS, inFront, inShot, stepProps, type Beam, type Board, type Terrain, type Zap,
 } from './plateau'
 import { SETTLE } from './stick'
+import { hutOver } from './hut'
 import { AIR_CLEAR, AIR_JUMP, AIR_PUSH, airLeft, pickTrick, stepTrick, tucked, turned, type Trick } from './trick'
 import { STAIR_LATERAL, atDoor, stairAt, stairLength, stairNearest, stairStepOff } from './stairs'
 import { glow } from './straight'
@@ -2073,7 +2074,7 @@ const RISE = 10
       const look = stairAt(rail)
       _look.set(look.x, look.y + CAVE_EYE, look.z)
     } else {
-      cam.y = Math.max(cam.y, ground(cam.x, cam.z) + CAM_CLEAR)
+      cam.y = Math.max(cam.y, ground(cam.x, cam.z) + CAM_CLEAR, hutOver(cam.x, cam.z))
       const ahead = Math.min(Math.max(cam.y - _cam.y, 0), CAM_LIFT) *
         (CAM_OFFSET.z / (CAM_OFFSET.y - hover))
       _look.set(

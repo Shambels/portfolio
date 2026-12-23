@@ -9,6 +9,7 @@ import { Landmarks } from './Landmarks'
 import { Particles } from './Particles'
 import { Sound } from './Sound'
 import { Life } from './Life'
+import { Cabin } from './Cabin'
 import { Wildlife } from './Wildlife'
 import { Debug } from './Debug'
 import { Direct, Post } from './Post'
@@ -155,6 +156,9 @@ export default function Scene({
       {/* After `Ship`, whose position it reads, and before `Sound`, which plays
           what it says happened. */}
       <Life />
+      <group visible={!off('isle')}>
+        <Cabin />
+      </group>
       {/* What lives on the project islands. It reads him too. */}
       <group visible={!off('islands')}>
         <Wildlife />

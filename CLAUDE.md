@@ -549,6 +549,13 @@ src/Wildlife.tsx        and all of it drawn: the home isle's own palms, ferns an
                         boulders (`foliage` in `Isle.tsx`), the rest from cones,
                         balls and boxes. The lamps, the aurora and the whale are
                         here, and wait for dusk
+src/pen.ts              how everything with no model is drawn: cones, balls and boxes
+                        with a colour a face, the beach's palette, one set of
+                        materials, and an outline that stays a line far off
+src/hut.ts              the cabin on the home isle: where, its floor and steps
+                        (`hutDeck`, in `plateau()`), its walls — pure, with
+                        `hut.check.ts` beside it
+src/Cabin.tsx           and it drawn
 src/Shutter.tsx         what the giant camera does when it goes off: the
                         burst, the frame it takes — a second camera at the
                         lens, one render into a target — and the print that

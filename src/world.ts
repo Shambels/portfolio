@@ -40,6 +40,7 @@ export { GROUND }
 /** The isles are their own module — pure arithmetic, no content import, so
  *  `node src/isle.check.ts` can run it. This is where the world is read from. */
 import { layCourse } from './alive.ts'
+import { hutDeck } from './hut.ts'
 export { ISLES, ISLE_EXTENT, ground, isleHeight, isleShore, lagoonDist, pushOut, spawn, type Isle } from './isles'
 
 /**
@@ -148,7 +149,8 @@ export function plateau(x: number, z: number): number {
       ? GROUND + bergLift(dx, dz) + profileAt(R, seedOf(l.slug), dx, dz, bergProfile(apronAt(dx, dz)))
       : GROUND + profileAt(R, seedOf(l.slug), dx, dz, profileOf(l.landmark)) + deckAt(l.landmark, lx, lz))
   }
-  return h
+  // And the cabin's floor, on the home isle.
+  return Math.max(h, hutDeck(x, z))
 }
 
 /** The landmark that floats — PolarSense's iceberg — if there is one. */

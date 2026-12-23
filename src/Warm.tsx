@@ -70,7 +70,7 @@ export function Opening({ model, onFiles, onOpen }: { model: ShipModel; onFiles:
   useFrame((_, dt) => {
     if (STAGE.open) return
     if ((waited.current += dt) > AT_MOST) return open()
-    if (started.current || !arrived || !NOISE.baked || PROP_SETS.size < LANDMARKS.length) return
+    if (started.current || !arrived || !NOISE.baked || !LANDMARKS.every((l) => PROP_SETS.has(l.slug))) return
     started.current = true
     onFiles()
 
