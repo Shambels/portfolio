@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   BURSTS, GATES, GATE_GAP, HOME_AFTER, buoyOf, layCourse, makeSlalom, reversed, stepSlalom, PRINT_LIFE, SETTLE_AFTER, SHOW, SPARKS, SPOOK, bird, dolphin, leaping, makeFlock,
-  makeFloat, makePod, makeTrail, spark, stepFloats, stepFlock, stepPod, stepTrail, type Bird,
+  makeFloat, makePod, makeTrail, spark, stepFloats, stepFlock, stepLeaper, stepPod, stepTrail, type Bird,
 } from './alive.ts'
 
 const dt = 1 / 60
@@ -32,6 +32,20 @@ run(8, () => {
   if (was && !pod.with) for (let i = 0; i < 3; i++) assert.ok(!leaping(pod.t, i) && dolphin(pod.t, i, d).y < -1)
 })
 assert.ok(!pod.with)
+
+// Out of the water one goes straight on, however hard he turns; under it, it is beside him.
+{
+  const l = { x: 0, z: 0, yaw: 0, v: 0, up: false }
+  stepLeaper(l, dt, true, 1, 2, 0, 8)
+  for (let t = 0; t < 1.2; t += dt) {
+    const was = { ...l }
+    stepLeaper(l, dt, true, 50, 50, t * 3, 2)
+    assert.equal(l.yaw, 0)
+    assert.ok(Math.abs(l.x - was.x) < 1e-9 && Math.abs(l.z - was.z - 8 * dt) < 1e-9)
+  }
+  stepLeaper(l, dt, false, 50, 50, 1, 2)
+  assert.deepEqual([l.x, l.z, l.yaw], [50, 50, 1])
+}
 
 // A float is knocked the way it was hit, and finds its way home.
 const f = makeFloat(2, 0, 0.3)

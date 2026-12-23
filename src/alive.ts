@@ -119,6 +119,23 @@ export function dolphin(t: number, i: number, out: { side: number; along: number
   return out
 }
 
+/** One of them as it goes: where, which way, how fast, and whether it is up. */
+export type Leaper = { x: number; z: number; yaw: number; v: number; up: boolean }
+
+/**
+ * In the water a dolphin is wherever it should be beside him, `x, z` and `yaw`. Out
+ * of it there is nothing to turn against, so it keeps the heading and the speed it
+ * left with until it is back, whatever he does meanwhile. Under again, it can be
+ * anywhere: nobody sees it get there.
+ */
+export function stepLeaper(l: Leaper, dt: number, up: boolean, x: number, z: number, yaw: number, v: number): void {
+  if (up && l.up) {
+    l.x += Math.sin(l.yaw) * l.v * dt
+    l.z += Math.cos(l.yaw) * l.v * dt
+  } else Object.assign(l, { x, z, yaw, v })
+  l.up = up
+}
+
 // ------------------------------------------------------------- what floats
 
 /** A buoy or a crate: home, where it has been knocked to, and its drift. */

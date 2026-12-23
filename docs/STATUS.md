@@ -10139,3 +10139,9 @@ driftwood and terracotta, and one quiet thing each.
       and to the rail, they land well apart, and none leaves its ground.
 
 Seb's: how often the sheep go off, and the frame rate on real hardware.
+
+## A dolphin in the air goes straight on (23 December 2026)
+
+- [x] They were drawn beside him every frame, so one that was out of the water when he
+      turned swung round in mid-air. It keeps the heading and speed it left with now
+      (`stepLeaper` in `alive.ts`), and finds its place beside him again under water.

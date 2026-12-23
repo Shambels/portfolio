@@ -11,7 +11,7 @@ import { STAGE } from './device'
 import { COURSE, HITS, ISLES, LANDMARKS, PARTY, footing, ground, isleShore, overWater, shoreOf, spawn } from './world'
 import {
   BURSTS, PRINTS_MAX, PRINT_LIFE, SHOW, SPARKS, bird, dolphin, leaping, makeFlock, makeFloat, makePod,
-  makeTrail, spark, stepFloats, stepFlock, stepPod, stepTrail, type Bird, type Flock,
+  makeTrail, spark, stepLeaper, stepFloats, stepFlock, stepPod, stepTrail, type Bird, type Flock,
   GATES, GATE_GAP, PENALTY, buoyOf, makeSlalom, stepSlalom, wanted,
 } from './alive'
 
@@ -271,6 +271,7 @@ export function Life() {
   const floats = useMemo(moorings, [])
   const loose = useMemo(() => floats.map((x) => x.f), [floats])
   const pod = useRef(makePod())
+  const leapers = useRef([0, 1, 2].map(() => ({ x: 0, z: 0, yaw: 0, v: 0, up: false })))
   const trail = useRef(makeTrail())
   const wet = useRef([false, false, false])
   const gulls = useRef<THREE.InstancedMesh>(null!)
@@ -333,13 +334,14 @@ export function Life() {
       const m = porpoises.current[i]!
       m.visible = p.with
       const d = dolphin(p.t, i, _dol)
-      const x = pos.x + fz * d.side + fx * d.along
-      const z = pos.z - fx * d.side + fz * d.along
+      const up = p.with && leaping(p.t, i)
+      const l = leapers.current[i]!
+      stepLeaper(l, dt, up, pos.x + fz * d.side + fx * d.along, pos.z - fx * d.side + fz * d.along, heading, speed)
+      const { x, z } = l
       const sea = swell(x, z, clock).y
       m.position.set(x, sea + d.y, z)
-      m.rotation.set(-d.pitch, heading, 0, 'YXZ')
+      m.rotation.set(-d.pitch, l.yaw, 0, 'YXZ')
       // A splash where it leaves the water and where it goes back.
-      const up = p.with && leaping(p.t, i)
       if (up !== wet.current[i]) {
         wet.current[i] = up
         const r = rings.current[i]!
