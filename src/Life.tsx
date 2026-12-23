@@ -376,7 +376,7 @@ export function Life() {
         const r = rings.current[i]!
         r.position.set(x, sea + 0.06, z)
         r.userData.age = 0
-        if (p.with) HITS.push({ kind: 'splash', force: up ? 0.35 : 0.6 })
+        if (p.with) HITS.push({ kind: up ? 'leave' : 'splash', force: 1 / (1 + (Math.hypot(x - pos.x, z - pos.z) / 9) ** 2) })
       }
       const r = rings.current[i]!
       const age = (r.userData.age = ((r.userData.age as number | undefined) ?? 9) + dt)
@@ -391,7 +391,7 @@ export function Life() {
     const away = open(pos.x + fx * 8, pos.z + fz * 8) && open(pos.x + fx * 22, pos.z + fz * 22)
     if (!REDUCED && STAGE.open) {
       const sc = school.current
-      if (stepSchool(sc, dt, pos.x, pos.z, heading, open(pos.x, pos.z) && !SHIP.saucer ? speed : 0, away, Math.random)) HITS.push({ kind: 'splash', force: 0.25 })
+      if (stepSchool(sc, dt, pos.x, pos.z, heading, open(pos.x, pos.z) && !SHIP.saucer ? speed : 0, away, Math.random)) HITS.push({ kind: 'leave', force: 0.45 })
       const m = flyers.current, w = flyrings.current
       m.visible = w.visible = sc.fish.some((f) => f.t < f.life + 0.5)
       if (m.visible) {
@@ -533,7 +533,7 @@ export function Life() {
       let k = 0
       for (let b = 0; b < BURSTS; b++) {
         const born = b * 0.95
-        if (PARTY.age <= born && PARTY.age + dt > born) HITS.push({ kind: 'splash', force: 1 })
+        if (PARTY.age <= born && PARTY.age + dt > born) HITS.push({ kind: 'burst', force: 1 })
         _c.set(COLOURS[b % COLOURS.length]!).multiplyScalar(1.4)
         for (let i = 0; i < SPARKS; i++, k++) {
           if (!spark(b, i, PARTY.age, _spark)) { sparks.current.setMatrixAt(k, NOTHING); continue }

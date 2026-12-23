@@ -506,6 +506,8 @@ src/Scenery.tsx         sky, sun, ocean, clouds — all TSL, no assets
 src/Post.tsx            the render pipeline — FXAA, and bloom off emissive only;
                         `Direct`, the frame without it
 src/Particles.tsx       the spray under the ship — GPU compute, WebGPU only
+src/splash.ts           a dolphin going through the water, as samples: the sheet, the
+                        hole closing, the drops — pure, `splash.check.ts` beside it
 src/ambience.ts         what each place sounds like under that: palms, crickets at
                         dusk, the berg's wind, ropes, chimes, the stair's echo
 src/Sound.tsx           the ambient layer — Web Audio, synthesised, off by default

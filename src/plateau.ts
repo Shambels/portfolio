@@ -457,7 +457,7 @@ export type Board = {
  *  landing on the rail. The machinery is identical — a one-shot the sound plays once at
  *  a level — and a second list beside this one would be the same list. */
 export type Hit = {
-  kind: 'tile' | 'wood' | 'metal' | 'ice' | 'shutter' | 'zap' | 'trip' | 'rail' | 'key' | 'drawer' | 'cite' | 'step' | 'stone' | 'gull' | 'splash' | 'gate' | 'miss'
+  kind: 'tile' | 'wood' | 'metal' | 'ice' | 'shutter' | 'zap' | 'trip' | 'rail' | 'key' | 'drawer' | 'cite' | 'step' | 'stone' | 'gull' | 'splash' | 'leave' | 'burst' | 'gate' | 'miss'
   force: number
   /** For a `key`: which one of Pianow's (`KEYS` in `pianow.ts`), so the
    *  sound can ring its string as well as the hammer. For a `cite`: which of

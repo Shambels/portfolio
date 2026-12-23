@@ -9,6 +9,7 @@ import { HELD, KEYS, hz } from './pianow'
 import { ambience } from './ambience'
 import { dusk } from './hour'
 import { SHOWER } from './weather'
+import { splash } from './splash'
 import { BREAK, waveAt } from './barrel'
 
 /**
@@ -32,8 +33,8 @@ import { BREAK, waveAt } from './barrel'
  *
  * - the **sea** is where the ship is — `overWater`, the same coastline the
  *   spray uses, so parking on an island pulls the surf back off the mix;
- * - the **wind** is its altitude, opening as Space lifts it, which is exactly
- *   where the spray dries up. One takes over from the other;
+ * - the **wind** is the air going past him: next to nothing standing still, up with
+ *   his speed and brighter with it, and a little more up high;
  * - the **hum** is its speed. That matters more than it sounds: the spray is
  *   WebGPU-only, on purpose, so on the WebGL2 fallback nothing in the frame says
  *   how fast you are crossing featureless water. The hum says it on both
@@ -63,13 +64,15 @@ const SWELL = 0.35 // depth of the two slow swells below
 // the frame rather than switching under it.
 const SEA_ROLL = 0.85 // added to the calm sea's 1.0, at a full roller train
 
-// The wind, opening as the ship climbs. Hover is 0.9 and Space lifts it 2.6
-// (`Ship`), which is also the height where the downwash stops reaching the
-// water: the wind arrives as the spray goes.
+// The wind: what is left of it standing still, what flat out adds, and what being up
+// in the air does. Hover is 0.9 and Space lifts it 2.6 (`Ship`).
 const HOVER = 0.9
 const LIFT = 2.6
-const WIND_HZ = 1150
-const WIND = 0.1
+const WIND_HZ: [number, number] = [420, 1050]
+const WIND = { still: 0.006, fast: 0.085, high: 0.025 }
+// And how much of the sea there is standing still, of what there is at full speed: a
+// bed of noise under somebody who is not going anywhere is heard as wind too.
+const SEA_STILL = 0.42
 
 // The hum. Two triangles a few cents apart, so they beat at about a fifth of a
 // hertz — a hover holding station, rather than a tone someone left switched on.
@@ -365,6 +368,25 @@ const VOICES: Record<string, (ctx: AudioContext, noise: AudioNode, out: AudioNod
  */
 type Knock = (t: number, force: number, note?: number) => void
 
+/** Three of a splash, and never the same one twice at the same pitch. */
+function water(ctx: AudioContext, out: AudioNode, into: boolean, level: number): Knock {
+  const takes = [0, 1, 2].map(() => {
+    const d = splash(ctx.sampleRate, into)
+    const buffer = ctx.createBuffer(1, d.length, ctx.sampleRate)
+    buffer.copyToChannel(d, 0)
+    return buffer
+  })
+  let k = 0
+  return (t, force) => {
+    k = (k + 1 + Math.floor(Math.random() * 2)) % takes.length
+    const one = new AudioBufferSourceNode(ctx, { buffer: takes[k]!, playbackRate: 0.86 + Math.random() * 0.26 })
+    const g = new GainNode(ctx, { gain: level * force })
+    one.connect(g).connect(out)
+    one.onended = () => g.disconnect()
+    one.start(t)
+  }
+}
+
 const KNOCKS: Record<Hit['kind'], (ctx: AudioContext, noise: AudioNode, out: AudioNode) => Knock> = {
   // A steel drawer on its runners: a rumble that rolls for a third of a
   // second, and the stop at the end of it.
@@ -566,9 +588,12 @@ const KNOCKS: Record<Hit['kind'], (ctx: AudioContext, noise: AudioNode, out: Aud
       }
     }
   },
-  // Water broken: a dolphin's way out and back, and a firework's burst, which
-  // is the same hiss with more behind it.
-  splash(ctx, noise, out) {
+  // Water broken (`splash.ts`): a dolphin going back in, and one coming out, or the
+  // flying fish, which is less.
+  splash: (ctx, _noise, out) => water(ctx, out, true, 0.18),
+  leave: (ctx, _noise, out) => water(ctx, out, false, 0.09),
+  // A firework's burst: a hiss with some weight behind it.
+  burst(ctx, noise, out) {
     const env = new GainNode(ctx, { gain: 0 })
     const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 1800 })
     noise.connect(lp).connect(env)
@@ -664,6 +689,8 @@ type Rig = {
   /** The break on an isle's beach, when he is near one. */
   surf: GainNode
   wind: GainNode
+  /** And what colours it. */
+  gale: BiquadFilterNode
   hum: GainNode
   tone: OscillatorNode[]
   voices: { l: Landmark; prox: GainNode; voice: Voice; next: number }[]
@@ -687,7 +714,8 @@ function build(): Rig {
 
   const sea = tap(ctx, noise, master, new BiquadFilterNode(ctx, { type: 'lowpass', frequency: SEA_HZ, Q: 0.6 }))
   const surf = tap(ctx, noise, master, new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 900, Q: 0.5 }))
-  const wind = tap(ctx, noise, master, new BiquadFilterNode(ctx, { type: 'bandpass', frequency: WIND_HZ, Q: 0.7 }))
+  const gale = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: WIND_HZ[0], Q: 0.6 })
+  const wind = tap(ctx, noise, master, gale)
 
   const tone = [osc(ctx, 'triangle', HUM_HZ), osc(ctx, 'triangle', HUM_HZ, DETUNE)]
   const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 260 })
@@ -722,7 +750,7 @@ function build(): Rig {
   buzz.connect(grind)
   grind.connect(bus)
 
-  return { ctx, master, sea, surf, wind, hum, tone, voices, knocks, grind, air: ambience(ctx, noise, master), strings: piano(ctx, bus), held: -1 }
+  return { ctx, master, sea, surf, wind, gale, hum, tone, voices, knocks, grind, air: ambience(ctx, noise, master), strings: piano(ctx, bus), held: -1 }
 }
 
 /**
@@ -774,11 +802,16 @@ export function Sound({ on }: { on: boolean }) {
     const t = r.ctx.currentTime
     const { x, y, z } = SHIP.pos
 
+    // How fast he is going, of as fast as he goes, and that with the jolts taken out:
+    // it is most of a second getting anywhere, up or down.
+    const k = Math.min(Math.hypot(SHIP.vel.x, SHIP.vel.z) / CRUISE, BOOST) / BOOST
+
     // Two swells whose periods never line up, so the sea breathes rather than
     // pulses: ten seconds and fifteen, and the sum repeats in about half a minute.
     set(r.sea.gain, SEA * (1 + (SWELL / 4) * (Math.sin(t * 0.62) + Math.sin(t * 0.41)))
       * (SHIP.inside ? 0.12 : overWater(x, z) ? 1 : SEA_LAND)
-      * (1 + seaRoll() * SEA_ROLL), t, 0.5)
+      * (SEA_STILL + (1 - SEA_STILL) * Math.min(k * 1.6, 1))
+      * (1 + seaRoll() * SEA_ROLL), t, 0.8)
 
     // The break on a beach: loudest at an isle's waterline, gone twelve metres
     // either side of it, and coming in as waves do, a rush and a draw-back.
@@ -794,9 +827,11 @@ export function Sound({ on }: { on: boolean }) {
     // Height above the *water*, not above the origin: since the rollers the sea
     // itself is metres up often enough that an absolute height would open the
     // wind on every crest.
-    set(r.wind.gain, WIND * clamp01((y - SHIP.sea - HOVER) / LIFT), t, 0.25)
+    const high = clamp01((y - SHIP.sea - HOVER) / LIFT) * (SHIP.walking ? 0 : 1)
+    const gust = 1 + 0.18 * Math.sin(t * 0.83) + 0.12 * Math.sin(t * 2.1 + 1)
+    set(r.wind.gain, (WIND.still + WIND.fast * k ** 1.5 + WIND.high * high * (0.3 + 0.7 * k)) * gust * (SHIP.inside ? 0.1 : 1), t, 0.6)
+    set(r.gale.frequency, WIND_HZ[0] + (WIND_HZ[1] - WIND_HZ[0]) * k, t, 0.6)
 
-    const k = Math.min(Math.hypot(SHIP.vel.x, SHIP.vel.z) / CRUISE, BOOST) / BOOST
     set(r.hum.gain, HUM[0] + (HUM[1] - HUM[0]) * k, t)
     for (const o of r.tone) set(o.frequency, HUM_HZ * (1 + HUM_RISE * k), t, 0.12)
 
@@ -814,7 +849,7 @@ export function Sound({ on }: { on: boolean }) {
       if (h.kind === 'key' && h.note !== undefined) r.strings[h.note]?.strike(t + i * KNOCK_GAP, h.force)
     }
 
-    r.air({ x, z, yaw: VIEW.yaw, inside: SHIP.inside, dusk: dusk(), rain: SHOWER.here * (SHIP.inside ? 0.2 : 1), roar: roar(x, z, state.clock.elapsedTime), tube: SHIP.tube }, t, LOOKAHEAD)
+    r.air({ x, z, pace: k, yaw: VIEW.yaw, inside: SHIP.inside, dusk: dusk(), rain: SHOWER.here * (SHIP.inside ? 0.2 : 1), roar: roar(x, z, state.clock.elapsedTime), tube: SHIP.tube }, t, LOOKAHEAD)
 
     for (const v of r.voices) {
       const near = fade(Math.hypot(x - v.l.pos[0], z - v.l.pos[2]), v.l.radius, v.l.radius * FAR)

@@ -17,6 +17,8 @@ export type Air = {
   /** The camera's bearing, for which ear. */
   yaw: number
   inside: boolean
+  /** How fast he is going, 0 to 1. */
+  pace: number
   dusk: number
   /** How hard it is raining on him. */
   rain: number
@@ -156,7 +158,7 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
   return (a: Air, t: number, ahead: number) => {
     const land = a.inside ? 0 : near(offLand(a.x, a.z), -3, 9)
     const gust = 0.55 + 0.3 * Math.sin(t * 0.63) + 0.15 * Math.sin(t * 1.7 + 1)
-    to(palms.g.gain, 0.05 * land * gust, t)
+    to(palms.g.gain, (0.016 + 0.024 * Math.min(a.pace * 2, 1)) * land * gust * gust, t, 0.6)
     to(palms.f.frequency, 2200 + 900 * gust, t)
 
     to(hiss.g.gain, 0.085 * a.rain, t, 0.5)
@@ -170,7 +172,7 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
 
     const berg = LANDMARKS.find((l) => l.landmark === FLOATS)
     const cold = berg ? near(Math.hypot(a.x - berg.pos[0], a.z - berg.pos[2]), berg.radius * 2, berg.radius * 5) : 0
-    to(gale.g.gain, 0.95 * cold * (0.45 + 0.55 * gust * gust), t)
+    to(gale.g.gain, 0.95 * cold * (0.3 + 0.7 * Math.min(a.pace * 1.6, 1)) * (0.45 + 0.55 * gust * gust), t)
     to(gale.f.frequency, 250 + 260 * gust + 40 * Math.sin(t * 2.3), t, 0.2)
 
     crickets.forEach((c, i) => {

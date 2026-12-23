@@ -10308,3 +10308,21 @@ zoom (`ZOOMED` in `toon.ts`), or they would be drawn for the distance and then
 magnified. The name is in the page and not in the canvas.
 
 Neither is mentioned anywhere on the site. That is the idea.
+
+## A splash that is water, and a wind that is his (23 December 2026)
+
+Seb's ear on the first mix. The dolphins' splash was the fireworks' burst, a hiss
+cut off, too loud and as loud from anywhere. `src/splash.ts` makes one out of what a
+splash is: a sheet of water that goes dull in a tenth of a second, the bubble that
+closes behind whatever went in, and drops, each with a note going up. Three of each
+are worked out when the sound is turned on. Coming out is half of going in, both
+fall off with distance, and three dolphins no longer cut each other's short.
+The flying fish use the one for coming out; the fireworks kept theirs, as `burst`.
+
+The wind was altitude and nothing else, and what sounded like wind to somebody
+standing still was the sea's own bed of noise and the palms. Now the wind is his
+speed: next to nothing at rest, up by the power of a half more than his pace and
+brighter with it, taking most of a second to follow. The sea, the palms and the
+berg's wind all sit back while he is still. Measured on the whole mix, calm sea,
+surfer: at rest on the water 0.035 before and 0.021 now, at cruise 0.043 and 0.039,
+flat out 0.054 and 0.051. `WIND` and `SEA_STILL` in `Sound.tsx` are the two to turn.
