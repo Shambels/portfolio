@@ -3891,6 +3891,32 @@ canvas {
   fill: var(--gold);
   stroke: none;
 }
+/* The telescope on the crag: the inside of the tube, with whatever it is on written
+   under it. Over the world and under the menu. */
+.scope {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #0000 0 38vmin, #05070ab3 40vmin, #05070a 42vmin);
+  animation: scope 0.35s ease-out;
+}
+.scope p {
+  position: absolute;
+  top: calc(50% + 32vmin);
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  color: #fff;
+  font-size: 0.95rem;
+  text-shadow: 0 1px 6px #000c;
+}
+@keyframes scope {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scope { animation: none; }
+}
 .map .coast .reef {
   fill: none;
   stroke: #9fdcec;

@@ -493,6 +493,8 @@ src/cast.ts             the shadows on the land and the lamps' pools: painted on
 src/weather.ts          the shower that goes over now and then: when, where, how hard,
                         and the rainbow — pure, with `weather.check.ts` beside it
 src/Rain.tsx            and drawn: the cloud on its legs, the drops, the bow
+src/spy.ts              the telescope on the crag: where, what is in sight, and going from
+                        one to the next — pure, with `spy.check.ts` beside it
 src/barrel.ts           the reef break: the wave, how it peels, the lip, what it does to
                         whoever is on it — pure, with `barrel.check.ts` beside it
 src/Break.tsx           and drawn, off the same functions, on the CPU

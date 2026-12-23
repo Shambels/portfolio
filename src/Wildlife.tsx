@@ -489,7 +489,8 @@ function Island({ at, kit }: { at: Place; kit: Kit }) {
     const clock = REDUCED ? 0 : state.clock.elapsedTime
     const dx = SHIP.pos.x - l.pos[0]
     const dz = SHIP.pos.z - l.pos[2]
-    const off = Math.hypot(dx, dz)
+    // Through the telescope it is as near as it looks.
+    const off = SHIP.spying === l.slug ? 1 : Math.hypot(dx, dz)
     const awake = off < AWAKE + l.radius * 2
     const close = off < LINED
     if (rotor.current) rotor.current.rotation.z = clock * 0.7

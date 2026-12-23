@@ -1,7 +1,7 @@
 import {
   BRDF_Lambert, abs, cameraPosition, clamp, diffuseColor, dot, modelPosition, modelScale,
   normalLocal, normalView, normalWorld, normalize, oneMinus, positionLocal, positionViewDirection,
-  positionWorld, smoothstep, vec3,
+  positionWorld, smoothstep, uniform, vec3,
 } from 'three/tsl'
 import * as THREE from 'three/webgpu'
 import { SHADE as FILL, SUNLIGHT as KEY, SUNNY, sunDir as L, tone } from './hour'
@@ -143,10 +143,13 @@ export function rimless(mat: THREE.MeshStandardNodeMaterial): THREE.MeshStandard
  * with the push grown with distance, so a landmark sixty metres off is inked
  * as thick on screen as the board under your feet.
  */
+/** How much of the usual width a line is: less through the telescope, or it would
+ *  be drawn for the distance and then magnified with the rest (`spy.ts`). */
+export const ZOOMED = uniform(1)
 const inkAt = (position: THREE.Node<'vec3'>, width = 0.0016) => {
   const ink = new THREE.MeshBasicNodeMaterial({ color: '#0a0d14', side: THREE.BackSide })
   ink.positionNode = position.add(
-    normalLocal.mul(cameraPosition.distance(modelPosition).mul(width).div(modelScale.x)),
+    normalLocal.mul(cameraPosition.distance(modelPosition).mul(width).mul(ZOOMED).div(modelScale.x)),
   )
   return ink
 }
@@ -155,7 +158,7 @@ export const INK = inkAt(positionLocal)
  *  is already where each instance is: the width goes by that, not by the model's. */
 export const INSTANCE_INK = (() => {
   const ink = new THREE.MeshBasicNodeMaterial({ color: '#0a0d14', side: THREE.BackSide })
-  ink.positionNode = positionLocal.add(normalLocal.mul(cameraPosition.distance(positionLocal).mul(0.0016)))
+  ink.positionNode = positionLocal.add(normalLocal.mul(cameraPosition.distance(positionLocal).mul(0.0016).mul(ZOOMED)))
   return ink
 })()
 /** Half as thick, for a hull that is all small parts on a small screen. */

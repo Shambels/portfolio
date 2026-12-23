@@ -152,6 +152,24 @@ function usePassport(slug: string | null) {
   return { seen, done, again: () => { PARTY.age = 0; setDone(true) } }
 }
 
+/** The inside of the telescope on the crag (`spy.ts`), and what it is on. Here because
+ *  the map is what has the islands' names. */
+export function Scope({ locale }: { locale: Locale }) {
+  // What the telescope on the crag is on, from `Ship.tsx`: null when nobody is at it.
+  const [spying, setSpying] = useState<string | null>(null)
+  useEffect(() => {
+    const heard = (e: Event) => setSpying((e as CustomEvent<string | null>).detail)
+    window.addEventListener('pinchs:spy', heard)
+    return () => window.removeEventListener('pinchs:spy', heard)
+  }, [])
+  if (spying === null) return null
+  return (
+    <div className="scope">
+      <p>{PROJECTS[locale].find((p) => p.slug === spying)?.title ?? ''}</p>
+    </div>
+  )
+}
+
 export default function MiniMap({ locale, slug }: { locale: Locale; slug: string | null }) {
   const coast = useRef<SVGSVGElement>(null!)
   const me = useRef<HTMLDivElement>(null!)
@@ -242,6 +260,7 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
       {/* Centred by the CSS: the window is drawn around the character. */}
       <div ref={me} className="me" style={{ rotate: `${-VIEW.yaw}rad` }} />
     </nav>
+    <Scope locale={locale} />
     </>
   )
 }

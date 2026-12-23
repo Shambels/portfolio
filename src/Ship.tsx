@@ -22,7 +22,10 @@ import {
 } from './plateau'
 import { SETTLE } from './stick'
 import { hutOver } from './hut'
+import { SPY, clear, inOrder, makeSpy, stepSpy, through, type Sight } from './spy'
+import { ZOOMED } from './toon'
 import { breaker, roof, surf, type Surf } from './barrel'
+import { LIGHT } from './passing'
 import { SEATS, makeSit, sitting, stepSit } from './seat'
 import { SLING, habitat } from './habitat'
 import { AIR_CLEAR, AIR_JUMP, AIR_PUSH, airLeft, pickTrick, stepTrick, tucked, turned, type Trick } from './trick'
@@ -600,6 +603,8 @@ export const SHIP = {
   inside: false,
   /** Under the lip of the reef break. */
   tube: false,
+  /** Looking through the telescope, and at which island: '' between two, null not. */
+  spying: null as string | null,
 }
 
 /** Which way the input points on the ice, as a unit vector — `glide`'s. */
@@ -965,6 +970,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   /** Where he is sitting, and for how long. */
   const sit = useRef(makeSit())
   const satFor = useRef(0)
+  const spy = useRef(makeSpy())
   /** Seconds under the lip of the reef break, and since. */
   const tube = useRef({ in: 0, out: 9 })
   const vista = useRef(-1)
@@ -1101,7 +1107,11 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     stepSit(sit.current, SEATS, dt, g.position.x, g.position.z, yaw.current,
       Math.hypot(vel.current.x, vel.current.z), asked || dash.current,
       walks && afoot >= 1 && !arcing.current && hop.current <= 0 && caveS.current === null, REDUCED)
-    if (wasSat) tapped = false
+    // And at the telescope, any of it is only looking up.
+    const spying = spy.current.on
+    stepSpy(spy.current, dt, g.position.x, g.position.z, Math.hypot(vel.current.x, vel.current.z), asked || dash.current,
+      walks && afoot >= 1 && !arcing.current && hop.current <= 0 && caveS.current === null, REDUCED)
+    if (wasSat || spying) tapped = false
     const jump = walks && tapped
     // The same press, until something has used it: the one that takes him off
     // Tablo's rail has him in the air already, and is not his second.
@@ -1128,7 +1138,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     let moveX = input.move.x
     let moveY = input.move.y
     let boost = input.boost
-    if (sit.current.at >= 0) { moveX = moveY = 0; boost = false }
+    if (sit.current.at >= 0 || spying) { moveX = moveY = 0; boost = false }
     if (dash.current) {
       const taken = moveX !== 0 || moveY !== 0 || boost || input.ascend || tapped
       if (taken || afoot <= 0) dash.current = false
@@ -2213,6 +2223,37 @@ const RISE = 10
       }
     }
     state.camera.lookAt(_look)
+
+    // Put to the telescope: from wherever it was to the eyepiece, and in.
+    const lensOf = state.camera as THREE.PerspectiveCamera
+    const sp = spy.current
+    const seeing = sp.k > 0.5 ? through(SIGHTS, sp.t, _spy).at : -1
+    const said = sp.k > 0.5 ? SIGHTS[seeing]?.slug ?? '' : null
+    if (said !== SHIP.spying) {
+      SHIP.spying = said
+      window.dispatchEvent(new CustomEvent('pinchs:spy', { detail: said }))
+    }
+    if (sp.k > 0) {
+      const k = sp.k * sp.k * (3 - 2 * sp.k)
+      through(SIGHTS, sp.t, _spy)
+      const out = Math.hypot(_spy.x, _spy.z)
+      _v.set(SPY.x + (_spy.x / out) * 0.75, SPY.y + SPY.up, SPY.z + (_spy.z / out) * 0.75)
+      _qSpy.setFromRotationMatrix(_mat.lookAt(_ZERO, _aim.set(_spy.x, _spy.y, _spy.z), _AY))
+      state.camera.position.lerp(_v, k)
+      state.camera.quaternion.slerp(_qSpy, k)
+      // Wide till it is there, and then in: halfway would be a zoom at a cliff.
+      lensOf.fov = 45 + (_spy.fov - 45) * THREE.MathUtils.smoothstep(sp.k, 0.45, 1)
+      ZOOMED.value = lensOf.fov / 45
+      // Nothing near to see, and at four hundred metres a sail and its outline want
+      // the depth buffer to themselves.
+      lensOf.near = sp.k > 0.9 ? 4 : 0.1
+      lensOf.updateProjectionMatrix()
+    } else if (lensOf.fov !== 45) {
+      lensOf.fov = 45
+      lensOf.near = 0.1
+      ZOOMED.value = 1
+      lensOf.updateProjectionMatrix()
+    }
   })
 
   return (
@@ -2949,9 +2990,17 @@ const _dir = new THREE.Vector3()
 const _q = new THREE.Quaternion()
 /** Where along the board his hips are on foot (`_hipsZ`), for what sits him down. */
 const HIPS = { z: -0.3 }
+/** What the telescope on the crag goes round: every island there is a clear line to,
+ *  and the lighthouse. */
+const SIGHTS = inOrder([
+  ...LANDMARKS.map((l): Sight => ({ slug: l.slug, x: l.pos[0], y: l.pos[1] + 1.4, z: l.pos[2], r: Math.max(l.radius, 5.5) })),
+  { slug: null, x: LIGHT.x, y: LIGHT.h / 2, z: LIGHT.z, r: 9 },
+].filter(clear))
+const _spy = { x: 0, y: 0, z: 0, fov: 45, at: -1 }
 const _surf: Surf = { hold: 0, vx: 0, vz: 0, in: false }
 const _sat = { x: 0, z: 0, yaw: 0 }
 const _qt = new THREE.Quaternion()
+const _qSpy = new THREE.Quaternion()
 const _qa = new THREE.Quaternion()
 const _qb = new THREE.Quaternion()
 const _qi = new THREE.Quaternion()

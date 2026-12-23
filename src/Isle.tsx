@@ -8,6 +8,8 @@ import {
 import { fractal } from './noise'
 import { HUT_AT, HUT_CLEAR } from './hut'
 import { CAMP } from './seat'
+import { between, clear } from './spy'
+import { LANDMARKS } from './world'
 import { band, toon } from './toon'
 import { parted } from './pen'
 import { ISLE_TILES, spot, spotted } from './cast'
@@ -342,6 +344,15 @@ function plant(isle: IsleData): Plan {
   plan.palms = plan.palms.map((all) => all.filter((m) => off(m, HUT_CLEAR) && fire(m)))
   plan.ferns = plan.ferns.filter((m) => off(m, HUT_CLEAR - 0.6) && fire(m))
   plan.rocks = plan.rocks.filter((m) => off(m, HUT_CLEAR) && fire(m))
+  // Nor anything between the telescope on the crag and what it is for.
+  const sights = LANDMARKS.map((l) => ({ slug: l.slug, x: l.pos[0], y: 2, z: l.pos[2], r: l.radius })).filter(clear)
+  const seen = (tall: number, wide: number) => (m: THREE.Matrix4) => {
+    const s = m.getMaxScaleOnAxis()
+    return !between(sights, m.elements[12], m.elements[14], m.elements[13] + tall * s, wide * s)
+  }
+  plan.palms = plan.palms.map((all) => all.filter(seen(9, 3)))
+  plan.ferns = plan.ferns.filter(seen(0.9, 0.9))
+  plan.rocks = plan.rocks.filter(seen(1.2, 1.2))
   return plan
 }
 

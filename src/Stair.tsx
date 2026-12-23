@@ -1,6 +1,11 @@
 import { useMemo } from 'react'
 import * as THREE from 'three/webgpu'
-import { attribute, float, mix, vec3 } from 'three/tsl'
+import { abs, attribute, dot, float, floor as down, fract, mix, oneMinus, positionWorld, sin, smoothstep, step, time, vec3 } from 'three/tsl'
+import { level } from './hour'
+import { Ink } from './Ink'
+import { fractal } from './noise'
+import { CLAY, DARK, PI, Pen, WOOD, kitOf } from './pen'
+import { SPY } from './spy'
 import { STAIR, STEP, stairAt, stairClimbEnd, stairDoorS, stairLength, stairPath } from './stairs'
 
 /**
@@ -188,6 +193,38 @@ function ledge() {
 const CUT = vec3(0.085, 0.09, 0.105)
 const CUT_LIT = vec3(0.30, 0.30, 0.32)
 
+const T = time.mul(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1)
+const GLOWS = level(0.45, 1.25)
+
+/** The telescope at the foot of the path (`spy.ts`): brass, on a tripod, with a stool
+ *  somebody has left by it. */
+function Telescope() {
+  const kit = kitOf()
+  const g = useMemo(() => {
+    const p = new Pen()
+    const BRASS = '#b8904a'
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.094 + 0.4
+      p.post(WOOD, 0.028, 0.02, 1.42, 5, Math.cos(a) * 0.42, -0.12, Math.sin(a) * 0.42, { ry: -a, rz: 0.3 })
+    }
+    p.post(DARK, 0.07, 0.05, 0.12, 8, 0, 1.22, 0)
+      // The tube along +z, two draws of it, and the eyepiece at this end.
+      .put(new THREE.CylinderGeometry(0.075, 0.075, 0.62, 12).rotateX(PI / 2), CLAY, 0, 1.43, 0.12)
+      .put(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 12).rotateX(PI / 2), BRASS, 0, 1.43, 0.46)
+      .put(new THREE.CylinderGeometry(0.056, 0.056, 0.4, 10).rotateX(PI / 2), BRASS, 0, 1.43, -0.34)
+      .put(new THREE.CylinderGeometry(0.04, 0.055, 0.08, 10).rotateX(PI / 2), DARK, 0, 1.43, -0.57)
+      .put(new THREE.CylinderGeometry(0.082, 0.082, 0.05, 12).rotateX(PI / 2), BRASS, 0, 1.43, -0.17)
+    p.post('#a5834f', 0.2, 0.2, 0.05, 9, 0.75, 0.42, -0.55)
+    for (let k = 0; k < 3; k++) p.post('#8a6a48', 0.024, 0.02, 0.46, 4, 0.75 + Math.cos(k * 2.1) * 0.15, -0.02, -0.55 + Math.sin(k * 2.1) * 0.15)
+    return p.done()!
+  }, [])
+  return (
+    <group position={[SPY.x, SPY.y, SPY.z]} rotation={[0, 2.0, 0]}>
+      <Ink><mesh geometry={g} material={kit.live} /></Ink>
+    </group>
+  )
+}
+
 export function Stair() {
   const { walls, floor, deck, rock } = useMemo(() => {
     const rock = new THREE.MeshStandardNodeMaterial({ roughness: 0.96, side: THREE.BackSide })
@@ -200,7 +237,19 @@ export function Stair() {
     // nothing in here and the daylight attribute is doing the work. A little
     // of it is emissive rather than albedo, or the deep end goes to pure black
     // the moment the sun swings.
+    // And where the day does not reach, what lives on the rock: threads of it along
+    // the seams, breathing, and specks of it overhead. It is not a lamp and it is
+    // not on the plan; it is what there is for whoever goes in at dusk.
+    const p = positionWorld
+    const deep = oneMinus(smoothstep(0.25, 0.75, day))
+    const seam = abs(fractal(vec3(p.x.mul(0.5), p.y.mul(0.85), p.z.mul(0.5)), 2).add(0.03))
+    const breath = sin(T.mul(0.7).add(p.y.mul(1.3))).mul(0.25).add(0.75)
+    const threads = oneMinus(smoothstep(0.004, 0.05, seam)).mul(smoothstep(-0.1, 0.2, fractal(p.mul(1.7), 1)))
+    const cell = p.mul(4.2)
+    const lot = fract(sin(dot(down(cell), vec3(12.98, 78.23, 37.71))).mul(43758.5))
+    const speck = step(0.93, lot).mul(oneMinus(smoothstep(0.1, 0.3, fract(cell).sub(0.5).length()))).mul(sin(T.mul(1.1).add(lot.mul(90))).mul(0.4).add(0.6))
     rock.emissiveNode = CUT_LIT.mul(day.mul(day)).mul(0.22)
+      .add(vec3(0.05, 0.85, 0.72).mul(threads.mul(breath).mul(0.6).add(speck.mul(1.5))).mul(deep).mul(GLOWS))
     const walls = shell()
     const floor = treads()
     const deck = ledge()
@@ -218,6 +267,7 @@ export function Stair() {
       <mesh geometry={walls} material={rock} />
       <mesh geometry={floor} material={stone} />
       <mesh geometry={deck} material={stone} />
+      <Telescope />
     </group>
   )
 }

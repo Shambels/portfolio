@@ -10290,3 +10290,21 @@ is the time a still sea is asked for.
 
 How it feels is Seb's to say. What moves it: `PEEL` against his 8.85 at cruise,
 `SET`, `HIGH`, and the two pulls in `surf`. FR and NL of the pill are unreviewed.
+
+## Two secrets on the crag (23 December 2026)
+
+The stair inside it glows. Where daylight does not reach, threads of something blue
+green run along the seams of the rock and specks of it hang overhead, breathing;
+faint by day and bright at dusk. It is emission on the walls' own material
+(`Stair.tsx`), so it has the world's bloom and costs no light.
+
+And at the foot of the path that comes down round the outside from the balcony there
+is a telescope. Whoever stops at it for a moment is looking through it: it goes round
+the horizon from island to island, five seconds on each, with the name under it, and
+any key looks up again (`src/spy.ts`). Seven of the eight are in sight from there;
+the hill hides Tablo's. The palms that stood in front of them are gone from the crag.
+An island it is on is as awake as if he were on it, and the outlines thin with the
+zoom (`ZOOMED` in `toon.ts`), or they would be drawn for the distance and then
+magnified. The name is in the page and not in the canvas.
+
+Neither is mentioned anywhere on the site. That is the idea.
