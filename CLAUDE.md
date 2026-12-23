@@ -105,7 +105,8 @@ Breaking one is allowed. Doing it without saying so is not.
    *Bent four times:* and its logo, `{slug}.logo.svg`, a disc drawn for twenty
    pixels, which both maps draw instead of the slug's letters.
    *Bent five times:* what lives on an island is `habitat.ts`, a `case` keyed on
-   `landmark`; a project without one is grass, pebbles and shells.
+   `landmark`; a project without one gets a palm and some grass.
+   Keep them mellow: dry colours, few things, one quiet set piece an island.
 8. **All input goes through `useInput()`.** The one permitted early abstraction,
    and it paid: Phase 6's touch controls are a thumb stick written into the same
    `move` vector, and the flight controller, the spray and the sound did not
@@ -544,8 +545,10 @@ src/Life.tsx            and all of it drawn, instanced where there are many.
 src/habitat.ts          what grows, stands and lives on the project islands, keyed on
                         `landmark` and laid out clear of what is ridden — pure,
                         `habitat.check.ts` beside it
-src/Wildlife.tsx        and all of it drawn, from cones, balls and boxes: one mesh
-                        an island and one instanced mesh a kind of animal
+src/Wildlife.tsx        and all of it drawn: the home isle's own palms, ferns and
+                        boulders (`foliage` in `Isle.tsx`), the rest from cones,
+                        balls and boxes. The lamps, the aurora and the whale are
+                        here, and wait for dusk
 src/Shutter.tsx         what the giant camera does when it goes off: the
                         burst, the frame it takes — a second camera at the
                         lens, one render into a target — and the print that

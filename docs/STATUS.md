@@ -10106,3 +10106,36 @@ later.
       was a disc as big as its island with the logo standing in it, so the four big
       islands wore a margin. A visited one has the gold ring on the logo's own edge.
       The home isles and the lagoon are still drawn to scale.
+
+## The islands calm down (23 December 2026)
+
+The first pass at the islands' wildlife was toy-coloured, busy and pleased with its
+own jokes. This replaces most of it. They are one archipelago with the home isle now:
+its palms, ferns and boulders in clumps, long grass, open ground between, linen,
+driftwood and terracotta, and one quiet thing each.
+
+- [x] **PolarSense**: kept the penguins, the igloo and the fishing hole. Ice floes with
+      a seal on one, snow blowing along the ice, an aurora at dusk. The snowman is laid
+      back in a lounger with his sunglasses on, one arm behind his head, and smokes: a
+      drag every ten seconds or so, and he nods to something.
+- [x] **Arts by Sandra**: bougainvillea and its petals, linen on a line, a heron.
+- [x] **Sqrubs**: two rattan chairs and a table under thatch, frangipani, a shoal in the
+      shallows, a bottle on the sand with something in it.
+- [x] **Memojo**: a faded parasol, a palm leaning over the beach, a string of bulbs, a
+      few flamingos and crabs, a board stood in the sand with SEB down it.
+- [x] **Sudoku Solver**: tall pale grass pressed into a ring, five standing stones in it.
+- [x] **Tablo**: thirteen paper lanterns by the rail, each lit by whoever grinds past it
+      for as long as the rail is; the turbine; and seven sheep. Two that run into each
+      other, or one that runs into the rail, stick there crackling for a second or so
+      and are thrown apart (`stepStatic`). The blue one went: they are all electric now.
+- [x] **Pianow**: a bamboo grove, chimes, a small still pool, a heron.
+- [x] **RAG Lab**: a hammock between two palms with a rag doll in it, in a red, gold and
+      green tam; a mop and bucket; a heron, a turtle.
+- [x] At dusk the lanterns and bulbs come on, there are fireflies, and every so often a
+      whale, a long way out.
+- [x] Gone: rabbits, bookworm, toadstools, cows and saucer, bales, sunflowers, cat,
+      parrots, books, planes, snails, butterflies, giant brushes, paint, bulb flowers.
+- [x] `habitat.check.ts` runs the flock for three minutes: they do stick, to each other
+      and to the rail, they land well apart, and none leaves its ground.
+
+Seb's: how often the sheep go off, and the frame rate on real hardware.

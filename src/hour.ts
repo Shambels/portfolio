@@ -24,6 +24,8 @@ const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** 0 by day and 1 at dusk, along the turn and eased. */
 let at = themeNow() === 'dark' ? 1 : 0
 const eased = () => at * at * (3 - 2 * at)
+/** How far into the dusk it is, for what is lit then. */
+export const dusk = eased
 
 const VECTORS: { v: THREE.Vector3; day: RGB; dusk: RGB }[] = []
 const LEVELS: { u: { value: number }; day: number; dusk: number }[] = []
