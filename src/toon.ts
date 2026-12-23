@@ -35,6 +35,8 @@ type Float = THREE.Node<'float'>
 const SHADE = tone(FILL.day, FILL.dusk)
 /** What full sun adds on top of the fill: 3.0 × #ffcb92 / π. */
 const SUNLIGHT = tone(KEY.day, KEY.dusk)
+/** A lantern's, on what is right under it: nothing by day. */
+const LAMPLIGHT = tone([0, 0, 0], [1.15, 0.5, 0.15])
 const RIM = tone([1.0, 0.62, 0.32], [1.1, 0.4, 0.17])
 
 /** A hard step at `edge` that is `w` wide either side — a band edge, drawn. */
@@ -54,17 +56,19 @@ export function lit({ twoSided = false } = {}): Float {
  * A surface of colour `albedo`, cel-lit. `sunlit` is the colour it turns in the
  * sun, when that is not simply the same colour brighter — a frond is lime where
  * the light comes through it and bottle green where it does not.
+ * `spot` is the ground's: what lies on it of shadow and lamplight (`cast.ts`).
  * `glance` is how much of the sun's rim a surface seen edge on takes: none, for
  * one that is flat and wide, where the far half of it is all edge on.
  */
-export function toon(albedo: Vec3, { twoSided = false, sunlit, glance = 0.35 }: { twoSided?: boolean; sunlit?: Vec3; glance?: number } = {}): Vec3 {
-  const t = lit({ twoSided })
+export function toon(albedo: Vec3, { twoSided = false, sunlit, glance = 0.35, spot }: { twoSided?: boolean; sunlit?: Vec3; glance?: number; spot?: { shade: Float; pool: Float } } = {}): Vec3 {
+  const t = spot ? lit({ twoSided }).mul(oneMinus(spot.shade.mul(0.8))) : lit({ twoSided })
   const shadow = albedo.mul(SHADE)
   const sun = (sunlit ?? albedo).mul(SHADE.add(SUNLIGHT))
   const facing = dot(normalWorld, normalize(cameraPosition.sub(positionWorld)))
   const edge = oneMinus(clamp(twoSided ? abs(facing) : facing, 0, 1))
   const rim = band(0.72, edge, 0.03).mul(band(0.2, dot(normalWorld, L), 0.05)).mul(glance)
-  return shadow.add(sun.sub(shadow).mul(t)).add(RIM.mul(rim))
+  const out = shadow.add(sun.sub(shadow).mul(t)).add(RIM.mul(rim))
+  return spot ? out.add(albedo.mul(LAMPLIGHT).mul(spot.pool)) : out
 }
 
 /* ------------------------------------------------------- everything else lit

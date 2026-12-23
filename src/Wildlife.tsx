@@ -9,6 +9,8 @@ import { Ink } from './Ink'
 import { SHIP } from './Ship'
 import { PLANTS, SLING, SPREAD, STATIC, WAYS, flock, habitat, makeCritter, stepCritter, stepStatic, type Critter, type Item } from './habitat'
 import { dusk } from './hour'
+import { LIGHTS } from './cast'
+import { FEET, feet } from './Glimmer'
 import { foliage, library } from './Isle'
 import { useGLTF } from './gltf'
 import { fractal } from './noise'
@@ -345,6 +347,12 @@ const toWorld = ({ l, rot }: Place, x: number, z: number): [number, number] => {
   return [l.pos[0] + x * c + z * s, l.pos[2] - x * s + z * c]
 }
 
+for (const at of HABITATS) for (const q of at.h.lamps) {
+  if (q.kind === 'tie') continue
+  const [x, z] = toWorld(at, q.x, q.z)
+  LIGHTS.push(q.kind === 'lantern' ? { x, y: at.l.pos[1] + q.y, z, r: 2.6, s: 1 } : { x, y: at.l.pos[1] + q.y, z, r: 1.7, s: 0.28 })
+}
+
 // ---------------------------------------------------------------- the plants
 
 /** The home isle's palms, ferns and boulders, on the islands: all of one part in
@@ -379,7 +387,7 @@ function Planted() {
   return (
     <>
       {parts.map((p) => (
-        <instancedMesh key={p.mesh} args={[p.geometry, p.material, p.at.length]} ref={(mesh) => {
+        <instancedMesh key={p.mesh} userData={{ casts: true }} args={[p.geometry, p.material, p.at.length]} ref={(mesh) => {
           if (!mesh) return
           p.at.forEach((m, k) => mesh.setMatrixAt(k, m))
           mesh.instanceMatrix.needsUpdate = true
@@ -394,6 +402,8 @@ function Planted() {
 
 /** In the water or over it, so the ground is not its floor. */
 const AFLOAT = new Set(['floe', 'seal', 'turtle', 'fish'])
+/** How much shade an animal throws. */
+const FOOT: Record<string, number> = { sheep: 0.5, crab: 0.2, flamingo: 0.26, heron: 0.24 }
 const NO_INK = new Set(['fish'])
 /** Pieces of arc: so many bolts a sheep, so many kinks a bolt. */
 const BOLTS = 5
@@ -434,7 +444,7 @@ function Island({ at, kit }: { at: Place; kit: Kit }) {
     const herds = [...new Set(all.map((c) => c.kind))].map((kind) => {
       const p = new Pen()
       ANIMALS[kind]!(p)
-      return { kind, of: all.filter((c) => c.kind === kind), ...lined(p) }
+      return { kind, of: all.filter((c) => c.kind === kind), ...lined(p), from: AFLOAT.has(kind) ? -1 : feet(all.filter((c) => c.kind === kind).length) }
     })
     const lamps = (['lantern', 'bulb'] as const).flatMap((kind) => {
       const of = h.lamps.filter((x) => x.kind === kind)
@@ -604,6 +614,7 @@ function Island({ at, kit }: { at: Place; kit: Kit }) {
         }
         _o.updateMatrix()
         mesh.setMatrixAt(i, _o.matrix)
+        if (herd.from >= 0) FEET.set([wx, floor, wz, FOOT[herd.kind] ?? 0.3], (herd.from + i) * 4)
       })
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
@@ -617,16 +628,16 @@ function Island({ at, kit }: { at: Place; kit: Kit }) {
   const stands = (
     <group rotation={[0, rot, 0]}>
       <Ink>
-        {built.still && <mesh ref={still} geometry={built.still} material={kit.still} />}
+        {built.still && <mesh ref={still} geometry={built.still} material={kit.still} userData={{ casts: true }} />}
       </Ink>
-      {built.soft && <mesh ref={soft} geometry={built.soft} material={kit.soft} />}
+      {built.soft && <mesh ref={soft} geometry={built.soft} material={kit.soft} userData={{ casts: true }} />}
       {mast && (
         <group position={[mast.x, mast.y + MAST, mast.z]} rotation={[0, mast.yaw, 0]}>
           <group ref={rotor} position={[0, 0, 0.42]}><Rotor kit={kit} /></group>
         </group>
       )}
       <group ref={small} userData={{ soon: true }}>
-        {sling && <group position={[sling.x, sling.y, sling.z]} rotation={[0, sling.yaw, 0]}><Hammock kit={kit} /></group>}
+        {sling && <group position={[sling.x, sling.y, sling.z]} rotation={[0, sling.yaw, 0]}><group userData={{ casts: true }}><Hammock kit={kit} /></group></group>}
         {lounger && <group position={[lounger.x, lounger.y, lounger.z]} rotation={[0, lounger.yaw, 0]}><Snowman kit={kit} at={at} item={lounger} /></group>}
       </group>
       {built.lamps.map((lamp, k) => (

@@ -5,6 +5,7 @@ import { abs, atan, cameraPosition, fract, mix, normalize, oneMinus, positionLoc
 import { fractal } from './noise'
 import { tone } from './hour'
 import { band, toon } from './toon'
+import { LAND_TILES, spot, spotted } from './cast'
 import { BERG_FACING, ISLAND_SPREAD, LANDMARKS, type Landmark } from './world'
 import { GROUND, PROFILE, profileOf, rim, seedOf } from './plateau'
 import { FLOATS, LIFT, apronWeight, bergProfile, pose } from './berg'
@@ -112,7 +113,8 @@ export function Islands() {
     grass = mix(grass, LUSH, band(0.2, patch.negate().add(blades.mul(0.14)), 0.02))
     grass = mix(grass, MEADOW, band(0.36, blades, 0.03).mul(0.45))
     col = mix(col, grass, band(0.3, y.add(brush.mul(0.08)).add(blades.mul(0.03)), 0.02))
-    ground.colorNode = toon(col)
+    const light = spot()
+    ground.colorNode = toon(col, { spot: light })
 
     // The berg. Snow to the roll-off, then the shore, which is the thing the
     // visitor has to be able to tell apart at a glance — it is where the board
@@ -146,7 +148,7 @@ export function Islands() {
     rink = mix(rink, SNOW, crack(plates, 0.016).mul(0.85).max(crack(net, 0.012).mul(0.4)).max(streak.mul(0.12)))
     ice = mix(ice, rink, band(-0.15, ly, 0.025))
     const berg = new THREE.MeshBasicNodeMaterial()
-    berg.colorNode = mix(toon(ice.mul(GLASS), { glance: 0.06 }), toon(SNOW), band(-0.035, ly.add(lb.mul(0.025)), 0.008))
+    berg.colorNode = mix(toon(ice.mul(GLASS), { glance: 0.06, spot: light }), toon(SNOW, { spot: light }), band(-0.035, ly.add(lb.mul(0.025)), 0.008))
     const bi = LANDMARKS.findIndex((l) => l.landmark === FLOATS)
     if (bi >= 0) {
       const l = LANDMARKS[bi]!
@@ -155,6 +157,7 @@ export function Islands() {
         // is the curve and not the chords.
         (th) => bergProfile(apronWeight(th, BERG_FACING)), SEGMENTS * 2)
     }
+    geometries.forEach((g, i) => spotted(g, LAND_TILES[i]!))
     return { geometries, ground, berg }
   }, [])
 

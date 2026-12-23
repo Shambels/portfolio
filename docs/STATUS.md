@@ -10173,3 +10173,22 @@ and never again (`pinchs.heard`). FR and NL of it are unreviewed.
 
 Rendered offline, a place at a time, to see that each is there and none is loud;
 nobody has listened to it. The mix is Seb's.
+
+## Shadows, and lamps on the water (23 December 2026)
+
+Nothing in this world threw a shadow. `src/cast.ts` paints them: once, before the
+curtain, every triangle under a group marked `userData.casts` is laid flat away
+from the sun into one 1024² map, a tile an island, and the ground's `toon()` takes
+the sun off by it. No shadow pass and nothing drawn twice; it costs one texture
+read a pixel of land. They are as long as the thing is tall, not the three and a
+half times a sun sixteen degrees up would give. The map's second channel is the
+lamps' pools, which only come up at dusk.
+
+What moves gets a soft patch instead (`src/Glimmer.tsx`): the rider, longer afoot
+than riding and gone as he goes up, and every animal on the ground. Loose props,
+and the drawers that slide, have none. The same file lays each lamp on the water at
+dusk, at the point a mirror would show it, drawn out toward the camera and broken
+by the chop.
+
+`LIGHTS` in `cast.ts` is the one list of what is lit; anything that pushes itself
+there gets a pool and a streak.

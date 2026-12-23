@@ -5,6 +5,7 @@ import { PHONE, STAGE } from './device'
 import { useGLTF } from './gltf'
 import { FRAME } from './Post'
 import { NOISE } from './noise'
+import { cast } from './cast'
 import palmUrl from './models/palm.glb?url'
 import { PROP_SETS } from './plateau'
 import { SHIP, pirateUrl, surfboardUrl, surferUrl } from './Ship'
@@ -82,6 +83,7 @@ export function Opening({ model, onFiles, onOpen }: { model: ShipModel; onFiles:
       // Two frames, for what was mounted on this one to be inked (`Ink`).
       await frame()
       await frame()
+      cast(scene)
 
       // Each landmark's highlighted self is the same shader, but three works
       // that out, and it takes a moment that would be the one he arrives in.

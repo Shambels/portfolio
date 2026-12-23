@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three/webgpu'
-import { HUT, HUT_AT, HUT_WALLS, hutGround } from './hut'
+import { HUT, HUT_AT, HUT_WALLS, hutGround, hutToWorld } from './hut'
+import { LIGHTS } from './cast'
 import { tone } from './hour'
 import { Ink } from './Ink'
 import { CLAY, DARK, LEAF, LINEN, PI, Pen, WOOD, kitOf } from './pen'
@@ -132,6 +133,12 @@ function draw() {
   return { body: p.done()!, pane: pane.done()!, leaf: leaf.done(true)! }
 }
 
+// The lantern on its hook, and the window's light on the sand in front of the steps.
+for (const [lx, ly, lz, r, s] of [[0.58, 1.6, HUT.front + 0.24, 0.1, 0.8], [0, 1.4, HUT.foot + 0.9, 3.4, 0.55]] as const) {
+  const [x, z] = hutToWorld(lx, lz)
+  LIGHTS.push({ x, y: HUT_AT.deck + ly, z, r, s })
+}
+
 export function Cabin() {
   const kit = kitOf()
   const g = useMemo(draw, [])
@@ -146,7 +153,7 @@ export function Cabin() {
     return () => { PROP_SETS.delete('cabin') }
   }, [])
   return (
-    <group position={[HUT_AT.x, HUT_AT.deck, HUT_AT.z]} rotation={[0, HUT_AT.yaw, 0]}>
+    <group position={[HUT_AT.x, HUT_AT.deck, HUT_AT.z]} rotation={[0, HUT_AT.yaw, 0]} userData={{ casts: true }}>
       <Ink><mesh geometry={g.body} material={kit.still} /></Ink>
       <mesh geometry={g.pane} material={glass} />
       <mesh geometry={g.leaf} material={kit.soft} />

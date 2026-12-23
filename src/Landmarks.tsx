@@ -1687,9 +1687,11 @@ function Detailed({ url, m, cold, close, l }: { url: string; m: Mats; cold: Mats
 
   return (
     <>
-      {built.fixed.map((p, i) => (
-        <mesh key={i} geometry={p.geometry} material={wear(matFor(m, p.name))} />
-      ))}
+      <group userData={{ casts: true }}>
+        {built.fixed.map((p, i) => (
+          <mesh key={i} geometry={p.geometry} material={wear(matFor(m, p.name))} />
+        ))}
+      </group>
       {built.pieces.map((piece, i) => {
         const p = built.set.props[i]!
         return (

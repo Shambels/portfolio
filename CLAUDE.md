@@ -488,6 +488,9 @@ src/MiniMap.tsx         the world's index since the panel went away — a top vi
                         in the corner, a logo per project or its letter, the
                         ship's arrow
 src/Scene.tsx           the <Canvas> and everything in it
+src/cast.ts             the shadows on the land and the lamps' pools: painted once
+                        into a map, before the curtain goes up
+src/Glimmer.tsx         the shade under what moves, and the lamps on the water
 src/Scenery.tsx         sky, sun, ocean, clouds — all TSL, no assets
 src/Post.tsx            the render pipeline — FXAA, and bloom off emissive only;
                         `Direct`, the frame without it

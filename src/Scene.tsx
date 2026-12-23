@@ -10,6 +10,7 @@ import { Particles } from './Particles'
 import { Sound } from './Sound'
 import { Life } from './Life'
 import { Cabin } from './Cabin'
+import { Glimmer } from './Glimmer'
 import { Wildlife } from './Wildlife'
 import { Debug } from './Debug'
 import { Direct, Post } from './Post'
@@ -163,6 +164,8 @@ export default function Scene({
       <group visible={!off('islands')}>
         <Wildlife />
       </group>
+      {/* Shade under what moves, and the lamps on the water: after what puts them there. */}
+      <Glimmer />
       <Opening model={model} onFiles={onFiles} onOpen={onOpen} />
       {/* Reads the ship too, and rides this frame loop rather than one of its own. */}
       <Sound on={sound && active} />

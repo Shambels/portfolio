@@ -8,6 +8,7 @@ import {
 import { fractal } from './noise'
 import { HUT_AT, HUT_CLEAR } from './hut'
 import { band, toon } from './toon'
+import { ISLE_TILES, spot, spotted } from './cast'
 import { ISLES, ISLE_EXTENT, type Isle as IsleData, isleHeight, isleShore } from './isles'
 import { STAIR, stairDoor, stairPortal } from './stairs'
 import { FALL } from './falls'
@@ -212,7 +213,7 @@ function materials(doors: boolean) {
   col = mix(col, CANOPY, band(0.1, clump.add(brush.mul(0.1)), 0.02).mul(band(3.9, y.add(blotch), 0.1)))
   col = mix(col, ROCK, band(0.47, slope.add(brush.mul(0.06)), 0.015).mul(band(1.1, y, 0.2)))
   col = mix(col, CRAG, band(11, y.add(brush.mul(0.6)), 0.08).mul(band(0.3, slope, 0.02)))
-  land.colorNode = toon(col)
+  land.colorNode = toon(col, { spot: spot() })
 
   const hole = (d: { x: number; y: number; z: number }) =>
     smoothstep(PORTAL - 0.35, PORTAL,
@@ -403,7 +404,7 @@ function Planting({ plan, m }: { plan: Plan; m: Mats }) {
 export function Isle({ isles = ISLES, bare = false }: { isles?: IsleData[]; bare?: boolean }) {
   const m = useMemo(() => materials(!bare && isles.some((i) => i.id === STAIR.isle)), [isles, bare])
   const { meshes, plans } = useMemo(() => ({
-    meshes: isles.map(terrain),
+    meshes: isles.map((i) => spotted(terrain(i), ISLE_TILES[ISLES.indexOf(i)]!)),
     plans: isles.map(plant),
   }), [isles])
 
@@ -426,9 +427,11 @@ export function Isle({ isles = ISLES, bare = false }: { isles?: IsleData[]; bare
               it is what the doorway at the bottom of that stair hides behind.
               `fall.check.ts` holds it to that. */}
           {!bare && isle.id === FALL.isle && <Fall />}
-          <Suspense fallback={null}>
-            <Planting plan={plans[i]!} m={m} />
-          </Suspense>
+          <group userData={{ casts: true }}>
+            <Suspense fallback={null}>
+              <Planting plan={plans[i]!} m={m} />
+            </Suspense>
+          </group>
         </group>
       ))}
     </>
