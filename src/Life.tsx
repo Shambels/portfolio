@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu'
 import { attribute, positionGeometry, positionLocal, vec3 } from 'three/tsl'
 import { DIM } from './hour'
 import { hutDeck } from './hut'
+import { BREAK, REACH } from './barrel'
 import { PRESS } from './pen'
 import { Ink } from './Ink'
 import { INSTANCE_INK } from './toon'
@@ -84,6 +85,8 @@ function moorings() {
     const x = sx + dx * t - (dz / d) * side
     const z = sz + dz * t + (dx / d) * side
     if (![[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].every(([a, b]) => overWater(x + a!, z + b!))) continue
+    // Nor on the reef, where they would be in the wave.
+    if (Math.hypot(x - BREAK.x, z - BREAK.z) < REACH + 12) continue
     // Not in among the slalom, where a loose one would be read as a gate.
     if (COURSE) {
       const a = Math.max(0, Math.min((x - COURSE.x) * COURSE.ux + (z - COURSE.z) * COURSE.uz, (GATES - 1) * GATE_GAP))

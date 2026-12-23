@@ -3891,6 +3891,11 @@ canvas {
   fill: var(--gold);
   stroke: none;
 }
+.map .coast .reef {
+  fill: none;
+  stroke: #9fdcec;
+  stroke-width: 1.5;
+}
 .snap {
   bottom: calc(5rem + env(safe-area-inset-bottom));
   font: inherit;

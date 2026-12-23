@@ -1,3 +1,4 @@
+import { BREAK, REACH } from './barrel'
 import { PROJECTS } from './content'
 import { ISLES, RIM_MAX, ground, isleHeight, isleShore, pushOut, spawn } from './isles'
 import { GROUND, RAMPS, deckAt, fractionAt, profileAt, profileOf, rampLift, rampRun, rim, seedOf, type Hit } from './plateau'
@@ -346,6 +347,8 @@ export const LAGOONS = [
 ]
 
 export const SHOALS = [
+  // The reef's: the rollers lie down over it, and it makes a wave of its own.
+  { x: BREAK.x, z: BREAK.z, r: REACH + 4 },
   // The berg's is its own circle, out to its furthest headland: the same
   // erring outward the isles get below, for the same roller.
   ...LANDMARKS.map((l) => l === BERG_AT

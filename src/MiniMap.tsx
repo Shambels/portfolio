@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { BREAK } from './barrel'
 import { Link } from 'react-router'
 import { LABEL, PROJECTS } from './content'
 import { COURSE, ISLES, PARTY, VIEW, isleShore, lagoonDist } from './world'
@@ -198,6 +199,10 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
         {/* The slalom's marks. */}
         {COURSE && Array.from({ length: GATES }, (_, i) => (
           <circle key={i} cx={COURSE!.x + COURSE!.ux * i * GATE_GAP} cy={COURSE!.z + COURSE!.uz * i * GATE_GAP} r={1.1} />
+        ))}
+        {/* The reef break: three lines of swell. */}
+        {[-5, 0, 5].map((s) => (
+          <path key={s} className="reef" vectorEffect="non-scaling-stroke" d={`M${BREAK.x - 13} ${BREAK.z + s}q3.25 -3 6.5 0t6.5 0t6.5 0t6.5 0`} />
         ))}
       </svg>
 

@@ -10,6 +10,7 @@ import { PHONE, octaves, off } from './device'
 import { LAGOONS, SHOAL, SHOALS, SPLASH, shoal } from './world'
 import { SHADE, SUN, SUNLIGHT, SUNNY, hue, level, stepHour, sunDir, tone } from './hour'
 import { SHOWER, WIDE } from './weather'
+import { BREAK, REACH, breaker } from './barrel'
 import type { Sea } from './WorldGate'
 
 /**
@@ -435,6 +436,17 @@ export function swell(x: number, z: number, t: number) {
     rz = (hz * s.f + h * s.dz) * SEA.roll
   }
 
+  // The reef break (`barrel.ts`), which is geometry of its own and stands on the
+  // calm the shoal round it makes. Its slope is read off its height: it is not a
+  // sum of sines, and it is nowhere near most of what asks.
+  const b = breaker(x, z, t)
+  if (b > 1e-3) {
+    const e = 0.04
+    y += b
+    rx += (breaker(x + e, z, t) - breaker(x - e, z, t)) / (2 * e)
+    rz += (breaker(x, z + e, t) - breaker(x, z - e, t)) / (2 * e)
+  }
+
   // The lane, last: the whole sea times how much of it is left, and the
   // product rule for the slope — the lane's own gradient read by a central
   // difference, which is exact enough and costs four reads of four points.
@@ -779,7 +791,12 @@ function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far,
   col = mix(col, LIGHT, edge(0.75, tilt, 0.04))
   // Its edge wanders: the circle `shallows` measures by is not a thing to see.
   const px = positionWorld.x, pz = positionWorld.z
-  const bay = shal.add(sin(px.mul(0.31).add(sin(pz.mul(0.23)).mul(1.9))).add(sin(pz.mul(0.43).add(px.mul(0.17)))).mul(0.12).mul(oneMinus(shal)))
+  let bay: Float = shal.add(sin(px.mul(0.31).add(sin(pz.mul(0.23)).mul(1.9))).add(sin(pz.mul(0.43).add(px.mul(0.17)))).mul(0.12).mul(oneMinus(shal)))
+  // And the reef the wave stands up on, which is what there is to see of it when
+  // there is no wave.
+  const rx = positionWorld.x.sub(BREAK.x), rz = positionWorld.z.sub(BREAK.z)
+  const off = length(vec2(rx.mul(BREAK.ax).add(rz.mul(BREAK.az)).div(REACH * 0.95), rx.mul(BREAK.dx).add(rz.mul(BREAK.dz)).sub(4).div(17)))
+  bay = max(bay, oneMinus(smoothstep(0.55, 1, off.add(sin(px.mul(0.27).add(pz.mul(0.4))).mul(0.12)))).mul(0.56))
   col = mix(col, mix(LAGOON, SHORE_WATER, edge(0.8, bay)), edge(0.28, bay))
   col = under(col, bay, ice, view)
   col = mix(col, mix(ICE_WATER_DEEP, ICE_WATER, edge(0.7, ice, 0.03)), edge(0.25, ice, 0.03))

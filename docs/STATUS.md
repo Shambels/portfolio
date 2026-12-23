@@ -10266,3 +10266,27 @@ is lower down the beach than he gets his board out at.
 
 The fire burns by day and shows by night, throws the largest pool of light in the
 world, and crackles.
+
+## There is a wave (23 December 2026)
+
+Off the home isle's north side the water shoals over a reef, and every twenty-three
+seconds a wave stands up on it, 3.8 m, seventy-odd wide, and breaks from its west end
+to its east. `src/barrel.ts` is all of it: where the crest is, how far along it is
+breaking, the face, the lip thrown off the top as anything thrown goes. `swell()`
+adds the face to the sea, so the board rides it by the rules it already had, and the
+boat and the crates ride it too. `Break.tsx` fills two meshes from the same functions
+each frame while anybody is near.
+
+It has hold of him on the front of it (`surf`): it carries him in with it, and if he
+goes along the face it helps him keep the line, half way down and level with the
+breaking. Forward and nothing else is seven and a half seconds in the barrel, which
+is the wave at its easiest on purpose; pushed up, down or away, he goes. The camera
+keeps clear of the water and stays under the lip with him. Out of it, a pill says how
+long he was in there and his best (`pinchs.barrel`).
+
+It is on the map as three lines of swell. The rollers of the agitated sea lie down
+over it (`SHOALS`). None of it under reduced motion: `waveAt(0)` is flat water, which
+is the time a still sea is asked for.
+
+How it feels is Seb's to say. What moves it: `PEEL` against his 8.85 at cruise,
+`SET`, `HIGH`, and the two pulls in `surf`. FR and NL of the pill are unreviewed.

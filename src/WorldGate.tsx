@@ -115,6 +115,8 @@ const MODEL_KEY = 'pinchs.ship'
 const SEA_KEY = 'pinchs.sea'
 /** Whether the sound has been offered. */
 const HEARD_KEY = 'pinchs.heard'
+/** The longest anybody has been in the barrel here, seconds. */
+const BARREL_KEY = 'pinchs.barrel'
 
 /** `active` is true when the scene is showing behind this route — a route reads
  *  it to decide whether it is a page or a panel, and never asks whether WebGL
@@ -337,6 +339,23 @@ export function WorldGate({ children }: { children: ReactNode }) {
       clearTimeout(id)
     }
   }, [model])
+  // And how long he was in the barrel, from `Ship.tsx`.
+  const [tube, setTube] = useState<{ time: number; best: number; record: boolean } | null>(null)
+  useEffect(() => {
+    let id = 0
+    const heard = (e: Event) => {
+      const { time } = (e as CustomEvent<{ time: number }>).detail
+      let was = 0
+      try { was = Number(localStorage.getItem(BARREL_KEY)) || 0 } catch { /* no record to beat */ }
+      if (time > was) try { localStorage.setItem(BARREL_KEY, time.toFixed(2)) } catch { /* not kept */ }
+      setTube({ time, best: Math.max(was, time), record: time > was })
+      clearTimeout(id)
+      id = window.setTimeout(() => setTube(null), 6000)
+    }
+    window.addEventListener('pinchs:barrel', heard)
+    return () => { window.removeEventListener('pinchs:barrel', heard); clearTimeout(id) }
+  }, [])
+  const tubeLine = tube && `${STRINGS[locale].barrel} ${tube.time.toFixed(1)} s · ${tube.record ? STRINGS[locale].slalomRecord : `${STRINGS[locale].slalomBest} ${tube.best.toFixed(1)} s`}`
   const slalomLine = slalom && [
     `${STRINGS[locale].slalom} ${slalom.time.toFixed(1)} s`,
     slalom.missed ? `${STRINGS[locale].slalomMissed}: ${slalom.missed}` : '',
@@ -443,9 +462,9 @@ export function WorldGate({ children }: { children: ReactNode }) {
 
       {active && (
         <>
-          {slalomLine && <p className="slalom" aria-hidden="true">{slalomLine}</p>}
+          {(slalomLine || tubeLine) && <p className="slalom" aria-hidden="true">{slalomLine || tubeLine}</p>}
           {/* Read out once, at the finish, and not ten times a second. */}
-          <p className="said" role="status">{slalom?.state === 'done' ? slalomLine : ''}</p>
+          <p className="said" role="status">{slalom?.state === 'done' ? slalomLine : tubeLine ?? ''}</p>
         </>
       )}
 

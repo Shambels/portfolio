@@ -9,6 +9,7 @@ import { HELD, KEYS, hz } from './pianow'
 import { ambience } from './ambience'
 import { dusk } from './hour'
 import { SHOWER } from './weather'
+import { BREAK, waveAt } from './barrel'
 
 /**
  * Phase 4's ambient sound — the last item on the list, and the one BUILD-PLAN
@@ -730,6 +731,15 @@ function build(): Rig {
  * stopped anyway, so the context is suspended rather than left running behind a
  * page of prose.
  */
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** How much of the reef break is coming down, and how near. */
+function roar(x: number, z: number, t: number): number {
+  const w = waveAt(REDUCED ? 0 : t)
+  const at = w.b
+  const d = Math.hypot(x - BREAK.x - BREAK.ax * at - BREAK.dx * w.p, z - BREAK.z - BREAK.az * at - BREAK.dz * w.p)
+  return w.on * (w.broken ? 1 : 0.35) / (1 + (d / 14) ** 2)
+}
+
 export function Sound({ on }: { on: boolean }) {
   const rig = useRef<Rig | null>(null)
 
@@ -758,7 +768,7 @@ export function Sound({ on }: { on: boolean }) {
   // double-mount — where an orphaned context would keep a tab marked as playing.
   useEffect(() => () => { void rig.current?.ctx.close(); rig.current = null }, [])
 
-  useFrame(() => {
+  useFrame((state) => {
     const r = rig.current
     if (!r || r.ctx.state !== 'running') return
     const t = r.ctx.currentTime
@@ -804,7 +814,7 @@ export function Sound({ on }: { on: boolean }) {
       if (h.kind === 'key' && h.note !== undefined) r.strings[h.note]?.strike(t + i * KNOCK_GAP, h.force)
     }
 
-    r.air({ x, z, yaw: VIEW.yaw, inside: SHIP.inside, dusk: dusk(), rain: SHOWER.here * (SHIP.inside ? 0.2 : 1) }, t, LOOKAHEAD)
+    r.air({ x, z, yaw: VIEW.yaw, inside: SHIP.inside, dusk: dusk(), rain: SHOWER.here * (SHIP.inside ? 0.2 : 1), roar: roar(x, z, state.clock.elapsedTime), tube: SHIP.tube }, t, LOOKAHEAD)
 
     for (const v of r.voices) {
       const near = fade(Math.hypot(x - v.l.pos[0], z - v.l.pos[2]), v.l.radius, v.l.radius * FAR)

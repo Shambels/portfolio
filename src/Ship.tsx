@@ -22,6 +22,7 @@ import {
 } from './plateau'
 import { SETTLE } from './stick'
 import { hutOver } from './hut'
+import { breaker, roof, surf, type Surf } from './barrel'
 import { SEATS, makeSit, sitting, stepSit } from './seat'
 import { SLING, habitat } from './habitat'
 import { AIR_CLEAR, AIR_JUMP, AIR_PUSH, airLeft, pickTrick, stepTrick, tucked, turned, type Trick } from './trick'
@@ -597,6 +598,8 @@ export const SHIP = {
   walking: false,
   /** Up the stair in the crag. */
   inside: false,
+  /** Under the lip of the reef break. */
+  tube: false,
 }
 
 /** Which way the input points on the ice, as a unit vector — `glide`'s. */
@@ -704,6 +707,8 @@ const RIDE = {
   dry: 0,
   // And for having sat down (`seat.ts`): how far, how high what he is on is over
   // his feet, and which side of him the board is lying.
+  // How far into the barrel he is (`barrel.ts`), which he crouches for.
+  tube: 0,
   sit: 0, seat: 0.4, aside: 1, fore: 0.2, hung: false,
 }
 
@@ -960,6 +965,8 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   /** Where he is sitting, and for how long. */
   const sit = useRef(makeSit())
   const satFor = useRef(0)
+  /** Seconds under the lip of the reef break, and since. */
+  const tube = useRef({ in: 0, out: 9 })
   const vista = useRef(-1)
   const began = useRef(false) // a frame has been seen: what he is at now, he was put at
   const chase = useRef(new THREE.Vector3())
@@ -1255,6 +1262,23 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
             HITS.push({ kind: 'trip', force: 0.45 })
           }
         }
+      }
+      // And carried by the reef break, if it has hold of him: in with it, and along
+      // it, a push of the water's and not of his. Not in the air over it.
+      if (model !== 'saucer' && afoot < 0.5 && !flew.current) {
+        const b = surf(g.position.x, g.position.z, vel.current.x, vel.current.z, REDUCED ? 0 : state.clock.elapsedTime, _surf)
+        g.position.x += b.vx * dt
+        g.position.z += b.vz * dt
+        RIDE.tube += ((b.in && walks ? 1 : 0) - RIDE.tube) * (1 - Math.exp(-6 * dt))
+        if (b.in && walks) { tube.current.in += dt; tube.current.out = 0 }
+        else tube.current.out += dt
+      } else { RIDE.tube *= Math.exp(-6 * dt); tube.current.out += dt }
+      if (tube.current.in > 0 && tube.current.out > 0.5) {
+        if (tube.current.in > 0.8) {
+          window.dispatchEvent(new CustomEvent('pinchs:barrel', { detail: { time: tube.current.in } }))
+          HITS.push({ kind: 'gate', force: 1 })
+        }
+        tube.current.in = 0
       }
       if (!grind.current) g.position.addScaledVector(vel.current, dt)
       // And the part of that step which tried to climb a wall, taken back out.
@@ -1997,6 +2021,7 @@ const RISE = 10
     SHIP.pos.set(g.position.x, body.current.position.y, g.position.z)
     SHIP.vel.copy(vel.current)
     SHIP.inside = caveS.current !== null
+    SHIP.tube = RIDE.tube > 0.5
     SHIP.walking = walks && afoot > 0.9 && !arcing.current && hop.current <= 0 && caveS.current === null
     // Pianow's keys. The one under the board goes down and stays down while
     // he is on it; arriving on one strikes it — riding onto it as hard as he
@@ -2145,6 +2170,13 @@ const RISE = 10
         g.position.y + alt.current + aimY.current - AIM_DOWN,
         g.position.z + Math.cos(camYaw.current) * ahead,
       )
+    }
+    // Not through the wave, over it or under: clear of the face, and in the barrel
+    // under the lip with him.
+    if (rail === null && !REDUCED) {
+      const t = state.clock.elapsedTime
+      cam.y = Math.max(cam.y, breaker(cam.x, cam.z, t) + 0.45)
+      cam.y = Math.min(cam.y, Math.max(roof(cam.x, cam.z, t) - 0.4, 0.5))
     }
     state.camera.position.copy(cam)
     // And the whole island, when he gets to a big one. Where the
@@ -2917,6 +2949,7 @@ const _dir = new THREE.Vector3()
 const _q = new THREE.Quaternion()
 /** Where along the board his hips are on foot (`_hipsZ`), for what sits him down. */
 const HIPS = { z: -0.3 }
+const _surf: Surf = { hold: 0, vx: 0, vz: 0, in: false }
 const _sat = { x: 0, z: 0, yaw: 0 }
 const _qt = new THREE.Quaternion()
 const _qa = new THREE.Quaternion()
@@ -3890,7 +3923,7 @@ function ride(r: Rig, t: number, dt: number): void {
   const low = follow1(BODY.crouch, Math.min(Math.max(
     THREE.MathUtils.smoothstep(RIDE.speed, 0.15, 0.9) * (1 - TALL_CRUISE / TALL) +
     THREE.MathUtils.smoothstep(RIDE.speed, 1.2, 2) * (TALL_CRUISE / TALL),
-    Math.abs(c) * s, air * 0.5), 1), 4, 0.8, dt)
+    Math.abs(c) * s, air * 0.5, RIDE.tube * 1.25), 1.25), 4, 0.8, dt)
   const tall = (1 - low) * (1 - TRICK.tuck)
   // The pump, which is cruising's: under way, on the water, going straight.
   const pumping = idle * grip * THREE.MathUtils.smoothstep(RIDE.speed, 0.45, 0.95) *

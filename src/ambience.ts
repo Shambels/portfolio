@@ -20,6 +20,8 @@ export type Air = {
   dusk: number
   /** How hard it is raining on him. */
   rain: number
+  /** The reef break: how much of it is coming down, and whether it is over him. */
+  roar: number; tube: boolean
 }
 
 const ZERO = 1e-4
@@ -79,6 +81,10 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
   // Rain: the hiss of it on the water, and the patter close by.
   const hiss = band('highpass', 1500, 0.3)
   const patter = band('bandpass', 5200, 1.2)
+
+  // The break: a long low roar, with the top taken off it from inside.
+  const thunder = band('lowpass', 320, 0.5)
+  const tear = band('bandpass', 1300, 0.6)
 
   // Two crickets a little apart in pitch and in the ears, each a tone cut into
   // chirps by an envelope scheduled ahead.
@@ -157,6 +163,11 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
     to(hiss.f.frequency, a.inside ? 500 : 1500, t)
     to(patter.g.gain, 0.22 * a.rain * (0.8 + 0.2 * Math.sin(t * 3.7)), t, 0.5)
 
+    to(thunder.g.gain, a.roar * (a.tube ? 0.62 : 0.42), t, 0.35)
+    to(thunder.f.frequency, a.tube ? 210 : 320, t, 0.1)
+    to(tear.g.gain, a.roar * (a.tube ? 0.05 : 0.13), t, 0.2)
+    to(send.gain, a.inside ? 0.7 : a.tube ? 0.25 : 0, t, 0.25)
+
     const berg = LANDMARKS.find((l) => l.landmark === FLOATS)
     const cold = berg ? near(Math.hypot(a.x - berg.pos[0], a.z - berg.pos[2]), berg.radius * 2, berg.radius * 5) : 0
     to(gale.g.gain, 0.95 * cold * (0.45 + 0.55 * gust * gust), t)
@@ -200,7 +211,5 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
       }
       chimes.next += 1.1 + Math.random() * 4.2
     }
-
-    to(send.gain, a.inside ? 0.7 : 0, t, 0.25)
   }
 }

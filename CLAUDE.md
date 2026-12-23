@@ -493,6 +493,9 @@ src/cast.ts             the shadows on the land and the lamps' pools: painted on
 src/weather.ts          the shower that goes over now and then: when, where, how hard,
                         and the rainbow — pure, with `weather.check.ts` beside it
 src/Rain.tsx            and drawn: the cloud on its legs, the drops, the bow
+src/barrel.ts           the reef break: the wave, how it peels, the lip, what it does to
+                        whoever is on it — pure, with `barrel.check.ts` beside it
+src/Break.tsx           and drawn, off the same functions, on the CPU
 src/passing.ts          what goes by a long way off: the boat under sail and the
                         pelicans — pure, with `passing.check.ts` beside it
 src/Offing.tsx          and drawn, with the lighthouse on its rock
