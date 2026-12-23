@@ -11,6 +11,7 @@ import { LAGOONS, SHOAL, SHOALS, SPLASH, shoal } from './world'
 import { SHADE, SUN, SUNLIGHT, SUNNY, hue, level, stepHour, sunDir, tone } from './hour'
 import { SHOWER, WIDE } from './weather'
 import { BREAK, REACH, breaker } from './barrel'
+import { RUSH } from './rush'
 import type { Sea } from './WorldGate'
 
 /**
@@ -795,8 +796,8 @@ function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far,
   // And the reef the wave stands up on, which is what there is to see of it when
   // there is no wave.
   const rx = positionWorld.x.sub(BREAK.x), rz = positionWorld.z.sub(BREAK.z)
-  const off = length(vec2(rx.mul(BREAK.ax).add(rz.mul(BREAK.az)).div(REACH * 0.95), rx.mul(BREAK.dx).add(rz.mul(BREAK.dz)).sub(4).div(17)))
-  bay = max(bay, oneMinus(smoothstep(0.55, 1, off.add(sin(px.mul(0.27).add(pz.mul(0.4))).mul(0.12)))).mul(0.56))
+  const off = length(vec2(rx.mul(BREAK.ax).add(rz.mul(BREAK.az)).div(REACH * 0.62), rx.mul(BREAK.dx).add(rz.mul(BREAK.dz)).sub(14).div(34)))
+  bay = max(bay, oneMinus(smoothstep(0.55, 1, off.add(sin(px.mul(0.27).add(pz.mul(0.4))).mul(0.12)))).mul(0.56).mul(oneMinus(smoothstep(0.02, 0.25, RUSH))))
   col = mix(col, mix(LAGOON, SHORE_WATER, edge(0.8, bay)), edge(0.28, bay))
   col = under(col, bay, ice, view)
   col = mix(col, mix(ICE_WATER_DEEP, ICE_WATER, edge(0.7, ice, 0.03)), edge(0.25, ice, 0.03))

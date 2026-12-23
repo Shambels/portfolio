@@ -340,22 +340,32 @@ export function WorldGate({ children }: { children: ReactNode }) {
     }
   }, [model])
   // And how long he was in the barrel, from `Ship.tsx`.
-  const [tube, setTube] = useState<{ time: number; best: number; record: boolean } | null>(null)
+  const [tube, setTube] = useState<{ time: number; fell: boolean; best: number; record: boolean } | null>(null)
+  // And under it, for as long as the page is white.
+  const [wiped, setWiped] = useState(false)
   useEffect(() => {
     let id = 0
     const heard = (e: Event) => {
-      const { time } = (e as CustomEvent<{ time: number }>).detail
+      const { time, fell } = (e as CustomEvent<{ time: number; fell: boolean }>).detail
       let was = 0
       try { was = Number(localStorage.getItem(BARREL_KEY)) || 0 } catch { /* no record to beat */ }
       if (time > was) try { localStorage.setItem(BARREL_KEY, time.toFixed(2)) } catch { /* not kept */ }
-      setTube({ time, best: Math.max(was, time), record: time > was })
+      setTube({ time, fell, best: Math.max(was, time), record: time > was })
       clearTimeout(id)
       id = window.setTimeout(() => setTube(null), 6000)
     }
+    let off = 0
+    const under = () => { setWiped(true); clearTimeout(off); off = window.setTimeout(() => setWiped(false), 2000) }
     window.addEventListener('pinchs:barrel', heard)
-    return () => { window.removeEventListener('pinchs:barrel', heard); clearTimeout(id) }
+    window.addEventListener('pinchs:wipe', under)
+    return () => {
+      window.removeEventListener('pinchs:barrel', heard)
+      window.removeEventListener('pinchs:wipe', under)
+      clearTimeout(id)
+      clearTimeout(off)
+    }
   }, [])
-  const tubeLine = tube && `${STRINGS[locale].barrel} ${tube.time.toFixed(1)} s · ${tube.record ? STRINGS[locale].slalomRecord : `${STRINGS[locale].slalomBest} ${tube.best.toFixed(1)} s`}`
+  const tubeLine = tube && `${tube.fell ? `${STRINGS[locale].wipeout} · ` : ''}${STRINGS[locale].barrel} ${tube.time.toFixed(1)} s · ${tube.record ? STRINGS[locale].slalomRecord : `${STRINGS[locale].slalomBest} ${tube.best.toFixed(1)} s`}`
   const slalomLine = slalom && [
     `${STRINGS[locale].slalom} ${slalom.time.toFixed(1)} s`,
     slalom.missed ? `${STRINGS[locale].slalomMissed}: ${slalom.missed}` : '',
@@ -439,6 +449,8 @@ export function WorldGate({ children }: { children: ReactNode }) {
           <MiniMap locale={locale} slug={slug} />
         </Suspense>
       )}
+
+      {active && wiped && <div className="whitewash" aria-hidden="true" />}
 
       {active && nudge && !keep && (
         <div className="snap nudge">

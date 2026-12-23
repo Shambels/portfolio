@@ -113,7 +113,7 @@ function Patches() {
         ? Math.max(sea(px, pz, state.clock.elapsedTime), 0.02)
         : SHIP.walking ? Math.max(footing(px, pz), ground(px, pz)) : Math.max(plateau(px, pz), ground(px, pz), hutDeck(px, pz))
       const up = Math.max(y - floor(x, z), 0)
-      m.visible = !SHIP.saucer && !SHIP.inside
+      m.visible = !SHIP.saucer && !SHIP.inside && !SHIP.tube
       strength.value = (overWater(x, z) ? 0.55 : 1) * (1 - THREE.MathUtils.smoothstep(up, 1.6, 6))
       if (m.visible) {
         const p = sheet.attributes.position as THREE.BufferAttribute

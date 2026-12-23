@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three/webgpu'
 import { useFrame, useThree } from '@react-three/fiber'
-import { emissive, mrt, output, pass, renderOutput } from 'three/tsl'
+import { Fn, If, Loop, emissive, mrt, output, pass, renderOutput, screenUV, smoothstep, vec2, vec4 } from 'three/tsl'
+import { RUSH } from './rush'
 import { STAGE } from './device'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js'
@@ -62,12 +63,28 @@ export function Post() {
     // phone's alone until the performance pass; `0.5` puts a computer's back.
     glow.setResolutionScale(0.25)
 
+    // At speed in the barrel the frame is smeared out from its middle, more the
+    // further out, and not at all where he is. A branch not taken anywhere else.
+    const seen = scenePass.getTextureNode('output')
+    const picture = Fn(() => {
+      const c = vec4(seen).toVar()
+      If(RUSH.greaterThan(0.01), () => {
+        const off = screenUV.sub(vec2(0.5, 0.52))
+        const much = smoothstep(0.19, 0.66, off.length()).mul(RUSH).mul(0.26)
+        Loop(9, ({ i }) => {
+          c.addAssign(seen.sample(screenUV.sub(off.mul(much).mul(i.toFloat().add(1).div(9)))))
+        })
+        c.divAssign(10)
+      })
+      return c
+    })()
+
     // Narrow cast at a library boundary: r3f types `gl` as a WebGLRenderer, and
     // `Scene.tsx` hands it a WebGPURenderer.
     const r = gl as unknown as THREE.Renderer
     const p = new THREE.RenderPipeline(r)
     p.outputColorTransform = false
-    p.outputNode = fxaa(renderOutput(scenePass.getTextureNode('output').add(glow)))
+    p.outputNode = fxaa(renderOutput(picture.add(glow)))
 
     FRAME.draw = () => p.render()
     // It holds the renderer's target for as long as it takes, so it is only for

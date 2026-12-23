@@ -10,7 +10,7 @@ import { ambience } from './ambience'
 import { dusk } from './hour'
 import { SHOWER } from './weather'
 import { splash } from './splash'
-import { BREAK, waveAt } from './barrel'
+import { local, waveAt } from './barrel'
 
 /**
  * Phase 4's ambient sound — the last item on the list, and the one BUILD-PLAN
@@ -763,9 +763,11 @@ const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** How much of the reef break is coming down, and how near. */
 function roar(x: number, z: number, t: number): number {
   const w = waveAt(REDUCED ? 0 : t)
-  const at = w.b
-  const d = Math.hypot(x - BREAK.x - BREAK.ax * at - BREAK.dx * w.p, z - BREAK.z - BREAK.az * at - BREAK.dz * w.p)
-  return w.on * (w.broken ? 1 : 0.35) / (1 + (d / 14) ** 2)
+  if (w.on <= 0) return 0
+  // The nearer of the two places it is breaking, or the middle until it is.
+  const { l, s } = local(w, x, z)
+  const d = Math.hypot(Math.abs(l) - Math.max(w.b, 0), s)
+  return w.on * (w.b > 0 ? 1 : 0.35) / (1 + (d / 38) ** 2)
 }
 
 export function Sound({ on }: { on: boolean }) {

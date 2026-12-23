@@ -253,9 +253,9 @@ const _spark = { x: 0, y: 0, z: 0, s: 0 }
 const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0)
 const COLOURS = ['#ffb300', '#ff1744', '#00b8ff', '#48e000', '#b030ff', '#ffe600', '#ff6a00']
 
-/** Open water with room round it: no coast within a dozen metres. */
+/** Open water with room round it: no coast within a dozen metres, and no big wave. */
 const open = (x: number, z: number) =>
-  overWater(x, z) && overWater(x + 12, z) && overWater(x - 12, z) && overWater(x, z + 12) && overWater(x, z - 12)
+  Math.hypot(x - BREAK.x, z - BREAK.z) > REACH && overWater(x, z) && overWater(x + 12, z) && overWater(x - 12, z) && overWater(x, z + 12) && overWater(x, z - 12)
 
 export function Life() {
   const kit = useMemo(() => {
@@ -358,7 +358,7 @@ export function Life() {
     const fx = Math.sin(heading)
     const fz = Math.cos(heading)
     const p = pod.current
-    if (!REDUCED) stepPod(p, dt, speed, open(pos.x, pos.z) && open(pos.x + fx * 14, pos.z + fz * 14))
+    if (!REDUCED) stepPod(p, dt, SHIP.tube ? 0 : speed, !SHIP.tube && open(pos.x, pos.z) && open(pos.x + fx * 14, pos.z + fz * 14))
     for (let i = 0; i < 3; i++) {
       const m = porpoises.current[i]!
       m.visible = p.with
@@ -391,7 +391,7 @@ export function Life() {
     const away = open(pos.x + fx * 8, pos.z + fz * 8) && open(pos.x + fx * 22, pos.z + fz * 22)
     if (!REDUCED && STAGE.open) {
       const sc = school.current
-      if (stepSchool(sc, dt, pos.x, pos.z, heading, open(pos.x, pos.z) && !SHIP.saucer ? speed : 0, away, Math.random)) HITS.push({ kind: 'leave', force: 0.45 })
+      if (stepSchool(sc, dt, pos.x, pos.z, heading, open(pos.x, pos.z) && !SHIP.saucer && !SHIP.tube ? speed : 0, away, Math.random)) HITS.push({ kind: 'leave', force: 0.45 })
       const m = flyers.current, w = flyrings.current
       m.visible = w.visible = sc.fish.some((f) => f.t < f.life + 0.5)
       if (m.visible) {

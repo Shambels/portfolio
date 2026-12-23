@@ -495,9 +495,13 @@ src/weather.ts          the shower that goes over now and then: when, where, how
 src/Rain.tsx            and drawn: the cloud on its legs, the drops, the bow
 src/spy.ts              the telescope on the crag: where, what is in sight, and going from
                         one to the next — pure, with `spy.check.ts` beside it
-src/barrel.ts           the reef break: the wave, how it peels, the lip, what it does to
-                        whoever is on it — pure, with `barrel.check.ts` beside it
-src/Break.tsx           and drawn, off the same functions, on the CPU
+src/barrel.ts           the big wave: sixteen metres of it, how it peels both ways, the
+                        section of the pipe, the ride inside it, and `PACE`, how fast
+                        the world's clock runs — pure, `barrel.check.ts` beside it
+src/Break.tsx           and drawn, off the same functions, on the CPU; `Slow`, which
+                        holds the clock to `PACE`; and the streaks going past him
+src/rush.ts             how fast it looks from in there: the uniforms the wave, the
+                        streaks and `Post`'s blur all read
 src/passing.ts          what goes by a long way off: the boat under sail and the
                         pelicans — pure, with `passing.check.ts` beside it
 src/Offing.tsx          and drawn, with the lighthouse on its rock

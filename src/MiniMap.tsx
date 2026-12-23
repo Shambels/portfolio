@@ -173,6 +173,7 @@ export function Scope({ locale }: { locale: Locale }) {
 export default function MiniMap({ locale, slug }: { locale: Locale; slug: string | null }) {
   const coast = useRef<SVGSVGElement>(null!)
   const me = useRef<HTMLDivElement>(null!)
+  const wave = useRef<HTMLSpanElement>(null!)
   const discs = useRef(new Map<string, HTMLAnchorElement>())
   const { seen, done, again } = usePassport(slug)
   const total = PROJECTS[SOURCE_LOCALE].length
@@ -185,6 +186,10 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
   useEffect(() => {
     let raf = requestAnimationFrame(function tick() {
       coast.current.setAttribute('viewBox', box())
+      const out = place({ pos: [BREAK.x + 20, BREAK.z] })
+      wave.current.style.left = out.left
+      wave.current.style.top = out.top
+      wave.current.toggleAttribute('data-far', out.far)
       for (const p of PROJECTS[SOURCE_LOCALE]) {
         const el = discs.current.get(p.slug)
         if (!el) continue
@@ -217,10 +222,6 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
         {/* The slalom's marks. */}
         {COURSE && Array.from({ length: GATES }, (_, i) => (
           <circle key={i} cx={COURSE!.x + COURSE!.ux * i * GATE_GAP} cy={COURSE!.z + COURSE!.uz * i * GATE_GAP} r={1.1} />
-        ))}
-        {/* The reef break: three lines of swell. */}
-        {[-5, 0, 5].map((s) => (
-          <path key={s} className="reef" vectorEffect="non-scaling-stroke" d={`M${BREAK.x - 13} ${BREAK.z + s}q3.25 -3 6.5 0t6.5 0t6.5 0t6.5 0`} />
         ))}
       </svg>
 
@@ -256,6 +257,13 @@ export default function MiniMap({ locale, slug }: { locale: Locale; slug: string
       ) : (
         <span className="tally" aria-label={`${STRINGS[locale].islandsSeen}: ${tally}`}>{tally}</span>
       )}
+
+      {/* The big wave. Not a link: there is no page for it, only the way to it. */}
+      <span ref={wave} className="reef" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M2 18.5h20M2.5 15.5C6 15.5 6.5 5 14 5c4 0 6.5 2.8 6.5 5.6 0 2-1.4 3.2-3 3.2-1.300 0-2.300-.9-2.300-2.100" />
+        </svg>
+      </span>
 
       {/* Centred by the CSS: the window is drawn around the character. */}
       <div ref={me} className="me" style={{ rotate: `${-VIEW.yaw}rad` }} />

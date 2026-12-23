@@ -10269,6 +10269,8 @@ world, and crackles.
 
 ## There is a wave (23 December 2026)
 
+*Replaced the same day by "The big wave", below: size, place and ride are all different now.*
+
 Off the home isle's north side the water shoals over a reef, and every twenty-three
 seconds a wave stands up on it, 3.8 m, seventy-odd wide, and breaks from its west end
 to its east. `src/barrel.ts` is all of it: where the crest is, how far along it is
@@ -10326,3 +10328,40 @@ brighter with it, taking most of a second to follow. The sea, the palms and the
 berg's wind all sit back while he is still. Measured on the whole mix, calm sea,
 surfer: at rest on the water 0.035 before and 0.021 now, at cruise 0.043 and 0.039,
 flat out 0.054 and 0.051. `WIND` and `SEA_STILL` in `Sound.tsx` are the two to turn.
+
+## The big wave (23 December 2026)
+
+Seb asked for the wave far bigger, further out, and a sequence of its own inside it.
+It is 16 m now (`HIGH`), out west of the archipelago at `BREAK` with 53 m of open
+water between it and any land, and it stands up every 36 s (`SET`), peaks in the middle and
+breaks both ways. On the map it is a badge that waits at the edge when it is out of view.
+
+**The ride.** Caught along the face, the surfer is on the wall of the pipe and
+nowhere else (`Ride`, `stepRide`), going the way he was going when it took him. Left
+and right are up and down the wall. Up costs speed and down gives it back; slower
+than the pipe and the white water behind comes up on him, faster and he runs on to
+the mouth. Twenty seconds of the visitor's own (`LASTS`), about six of the wave's:
+`PACE` slows the one clock everything reads, so the sea, the birds and the rain slow with
+it. Hands off, he makes it, only just. He falls if he goes over the top with the lip,
+hangs about up there, or sits on the flat; then it is a tumble, white water over the
+glass, and up behind the wave with the board to try the next one. The pill says how
+long either way.
+
+**Bigger from inside** is Seb's own trick: he is drawn at `SMALL` (0.62) in there, and
+there is nothing else in the pipe to measure it by. The camera is behind him, the lens
+opens from 62 to 85 degrees over the ride, and the shake grows with the time, the speed and
+how near the white water is. Speed is streaks past the lens and a radial blur in
+`Post`, clear in the middle where he is. A phone has no `Post`, so there its edges are
+blurred by CSS; held upright, the camera is straighter behind him, or he is out of frame.
+
+The map and the hints go while he is in it. Leaving for a project, or changing
+craft, lets go of him and of the clock. The boat goes over the wave as a hill
+and the saucer over the top; neither rides. None of it under reduced motion, where there is no wave at all.
+
+What `barrel.check.ts` holds: the size, the distance, that both ways catch him at cruise,
+that hands off gets out and up, down and hanging do not, and that pumping is faster than
+sitting still.
+
+**Seb's to judge, on hardware:** the frame rate in the pipe (only software rendering has
+seen it), how much shake is too much, and how hard it is. The numbers: `PEEL`, `LASTS`, and
+the drift at the end of `stepRide`. FR and NL of `wipeout` are unreviewed.

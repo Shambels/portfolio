@@ -13,7 +13,7 @@ import { Cabin } from './Cabin'
 import { Glimmer } from './Glimmer'
 import { Rain } from './Rain'
 import { Offing } from './Offing'
-import { Break } from './Break'
+import { Break, Slow } from './Break'
 import { Wildlife } from './Wildlife'
 import { Debug } from './Debug'
 import { Direct, Post } from './Post'
@@ -129,6 +129,8 @@ export default function Scene({
           One colour standing in for a whole frame, so it is the middle of the
           palette rather than either end of it — see `.stage` in `index.css`. */}
       <color attach="background" args={['#106e80']} />
+      {/* First: it is the clock the rest of them are handed. */}
+      <Slow />
       <Scenery sea={sea} />
       {/* The `visible` groups are `?debug&off=…` (`device.ts`): hidden rather
           than unmounted, so what is timed without them is the drawing and
@@ -169,7 +171,7 @@ export default function Scene({
       </group>
       {/* The boat under sail, the lighthouse, the pelicans. */}
       <Offing />
-      {/* The wave on the reef. */}
+      {/* The big wave, out to the west. */}
       <Break />
       {/* Shade under what moves, and the lamps on the water: after what puts them there. */}
       <Glimmer />

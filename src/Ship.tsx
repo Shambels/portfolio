@@ -24,7 +24,8 @@ import { SETTLE } from './stick'
 import { hutOver } from './hut'
 import { SPY, clear, inOrder, makeSpy, stepSpy, through, type Sight } from './spy'
 import { ZOOMED } from './toon'
-import { breaker, roof, surf, type Surf } from './barrel'
+import { BREAK, LASTS, OUT, PACE, RIDE_IN, breaker, danger, enter, inside, local as onWave, room, shape, stepRide, surf, waveAt, world as fromWave, type Shape, type Surf } from './barrel'
+import { ALONG, CORE, EYE, GONE_BY, RUSH } from './rush'
 import { LIGHT } from './passing'
 import { SEATS, makeSit, sitting, stepSit } from './seat'
 import { SLING, habitat } from './habitat'
@@ -970,9 +971,18 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   /** Where he is sitting, and for how long. */
   const sit = useRef(makeSit())
   const satFor = useRef(0)
+  const shot = useRef({ eye: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), core: new THREE.Vector3() })
   const spy = useRef(makeSpy())
-  /** Seconds under the lip of the reef break, and since. */
-  const tube = useRef({ in: 0, out: 9 })
+  /** The ride in the big wave (`barrel.ts`), and where the camera was when it began. */
+  const barrel = useRef({ ...RIDE_IN }).current
+  const entry = useRef(new THREE.Vector3())
+  const entryQ = useRef(new THREE.Quaternion())
+  const held = useRef(new THREE.Quaternion())
+  const smallK = useRef(0)
+  const wasAlone = useRef(false)
+  /** Fallen, and come up again. */
+  const risen = useRef(false)
+  useEffect(() => () => document.documentElement.classList.remove('barrel'), [])
   const vista = useRef(-1)
   const began = useRef(false) // a frame has been seen: what he is at now, he was put at
   const chase = useRef(new THREE.Vector3())
@@ -1041,6 +1051,19 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     ;(window as unknown as { __put: (x: number, z: number, yaw: number, ashore: number) => void }).__put =
       (x, z, y, a) => { put.current = [x, z, y, a] }
   }, [])
+
+  // Moved somewhere else, or put in another craft, in the middle of the wave: it
+  // lets go of him, and of the clock.
+  useLayoutEffect(() => () => {
+    if (barrel.mode === 'off') return
+    barrel.mode = 'off'
+    PACE.k = 1
+    RUSH.value = 0
+    smallK.current = 0
+    body.current?.scale.setScalar(1)
+    body.current?.rotation.set(0, 0, 0)
+    reset.current = snap.current = true
+  }, [slug, model, barrel])
 
   useFrame((state, delta) => {
     if (import.meta.env.DEV && put.current) {
@@ -1111,7 +1134,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     const spying = spy.current.on
     stepSpy(spy.current, dt, g.position.x, g.position.z, Math.hypot(vel.current.x, vel.current.z), asked || dash.current,
       walks && afoot >= 1 && !arcing.current && hop.current <= 0 && caveS.current === null, REDUCED)
-    if (wasSat || spying) tapped = false
+    if (wasSat || spying || barrel.mode !== 'off') tapped = false
     const jump = walks && tapped
     // The same press, until something has used it: the one that takes him off
     // Tablo's rail has him in the air already, and is not his second.
@@ -1138,7 +1161,8 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     let moveX = input.move.x
     let moveY = input.move.y
     let boost = input.boost
-    if (sit.current.at >= 0 || spying) { moveX = moveY = 0; boost = false }
+    const push = moveX
+    if (sit.current.at >= 0 || spying || barrel.mode !== 'off') { moveX = moveY = 0; boost = false }
     if (dash.current) {
       const taken = moveX !== 0 || moveY !== 0 || boost || input.ascend || tapped
       if (taken || afoot <= 0) dash.current = false
@@ -1279,16 +1303,17 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
         const b = surf(g.position.x, g.position.z, vel.current.x, vel.current.z, REDUCED ? 0 : state.clock.elapsedTime, _surf)
         g.position.x += b.vx * dt
         g.position.z += b.vz * dt
-        RIDE.tube += ((b.in && walks ? 1 : 0) - RIDE.tube) * (1 - Math.exp(-6 * dt))
-        if (b.in && walks) { tube.current.in += dt; tube.current.out = 0 }
-        else tube.current.out += dt
-      } else { RIDE.tube *= Math.exp(-6 * dt); tube.current.out += dt }
-      if (tube.current.in > 0 && tube.current.out > 0.5) {
-        if (tube.current.in > 0.8) {
-          window.dispatchEvent(new CustomEvent('pinchs:barrel', { detail: { time: tube.current.in } }))
-          HITS.push({ kind: 'gate', force: 1 })
+        // Under the lip, he is in it, and what happens in there is further down. Under
+        // what has come down already, or with none of it left to ride, it has him.
+        if (walks && barrel.mode === 'off' && (b.in || b.hit)) {
+          const t = state.clock.elapsedTime
+          risen.current = false
+          enter(barrel, g.position.x, g.position.z, vel.current.x, vel.current.z, t)
+          entry.current.copy(state.camera.position)
+          entryQ.current.copy(state.camera.quaternion)
+          if (b.hit || room(t) < 2.2) { barrel.mode = 'fell'; barrel.m = 0 }
+          if (barrel.mode === 'fell') window.dispatchEvent(new CustomEvent('pinchs:wipe'))
         }
-        tube.current.in = 0
       }
       if (!grind.current) g.position.addScaledVector(vel.current, dt)
       // And the part of that step which tried to climb a wall, taken back out.
@@ -2026,6 +2051,127 @@ const RISE = 10
       // The saucer's idle hover. The boat already has one and it is the sea's.
       (REDUCED || floats ? 0 : Math.sin(state.clock.elapsedTime * 1.2) * 0.05)
 
+    // In the big wave he is on its wall and nowhere else.
+    if (barrel.mode !== 'off') {
+      const real = Math.min(delta / Math.max(PACE.k, 0.05), 0.05)
+      const was = barrel.mode
+      const w = waveAt(state.clock.elapsedTime)
+      // Which way is up the wall, for a push to his right: the wall is behind the
+      // wave's own direction, on whichever hand that leaves it.
+      const hand = barrel.dir * (BREAK.ax * BREAK.dz - BREAK.az * BREAK.dx)
+      stepRide(barrel, real, THREE.MathUtils.clamp(push * -hand, -1, 1))
+      const r = barrel
+      if (r.mode !== was && r.mode === 'fell') window.dispatchEvent(new CustomEvent('pinchs:wipe'))
+      if (r.mode !== was && (r.mode === 'fell' || r.mode === 'out')) {
+        window.dispatchEvent(new CustomEvent('pinchs:barrel', { detail: { time: r.t, fell: r.mode === 'fell' } }))
+        HITS.push(r.mode === 'out' ? { kind: 'gate', force: 1 } : { kind: 'splash', force: 1.6 })
+      }
+      const riding = r.mode === 'in' ? 1 : r.mode === 'out' ? 1 - THREE.MathUtils.smoothstep(r.m, 0.7, 2.4) : 0
+      const slow = r.mode === 'in' ? r.slow : r.mode === 'out' ? r.slow + (1 - r.slow) * THREE.MathUtils.smoothstep(r.m, 0.4, 2.2) : 1
+      PACE.k += (slow - PACE.k) * (1 - Math.exp(-(r.mode === 'in' ? 3.2 : 6) * real))
+      smallK.current += (riding - smallK.current) * (1 - Math.exp(-2.4 * real))
+      const late = Math.min(r.t / LASTS, 1)
+      const near = danger(r)
+      RUSH.value += (riding * THREE.MathUtils.clamp(0.35 + 0.35 * late + 0.55 * (r.v - 1) + 0.2 * near, 0.15, 1) - RUSH.value) * (1 - Math.exp(-2.5 * real))
+      GONE_BY.value += real * riding * r.v * (17 + 16 * late)
+      RIDE.tube = 1
+      if (r.mode === 'fell') {
+        // Over and over in the white of it, and then up, behind it, with the board.
+        RUSH.value *= Math.exp(-5 * real)
+        const u = r.m
+        if (u > 0.85 && was === 'fell' && !risen.current) {
+          risen.current = true
+          const l = onWave(w, g.position.x, g.position.z).l
+          fromWave(w, THREE.MathUtils.clamp(l, -100, 100), -58, _xz)
+          g.position.x = _xz.x
+          g.position.z = _xz.z
+          vel.current.set(0, 0, 0)
+          PACE.k = 1
+          smallK.current = 0
+          body.current.scale.setScalar(1)
+          reset.current = snap.current = true
+          trail.current.fill(-1)
+        }
+        if (!risen.current) {
+          body.current.rotation.set(u * 9, u * 5, u * 7)
+          body.current.position.y = SHIP.pos.y - 3 * real
+          hull.current = lastSurface.current = Math.max(SHIP.pos.y, 0)
+          hullVel.current = 0
+          vel.current.set(0, 0, 0)
+        }
+      } else if (was !== 'fell') {
+        const dir = r.dir
+        const l = dir * (w.b + r.u)
+        const c = shape(w, l, _pipe)
+        inside(c, r.f, _in)
+        inside(c, r.f + 0.02, _in2)
+        // Up the wall, and off it: the section's own tangent and its normal.
+        let ts = _in2.s - _in.s, ty = _in2.y - _in.y
+        const len = Math.hypot(ts, ty) || 1
+        ts /= len
+        ty /= len
+        const up = _by.set(BREAK.dx * ty, -ts, BREAK.dz * ty).normalize()
+        const climb = Math.sin(r.turn), on = Math.cos(r.turn)
+        const ax = BREAK.ax * dir, az = BREAK.az * dir
+        const fwd = _bz.set(ax * on + BREAK.dx * ts * climb, ty * climb, az * on + BREAK.dz * ts * climb).normalize()
+        fromWave(w, l, _in.s, _xz)
+        const size = 1 - (1 - SMALL) * smallK.current
+        // From where he came in to the line he is on, over the first moment of it.
+        const k = r.mode === 'in' ? 1 - Math.exp(-3.5 * r.t) : 1
+        const y = _in.y + up.y * SIT * size
+        g.position.x += (_xz.x + up.x * SIT * size - g.position.x) * k
+        g.position.z += (_xz.z + up.z * SIT * size - g.position.z) * k
+        body.current.position.y += (y - body.current.position.y) * k
+        yaw.current = lastYaw.current = Math.atan2(ax, az)
+        g.rotation.y = yaw.current
+        // He leans into a turn, over what the wall already has him at.
+        _side.crossVectors(up, fwd).normalize()
+        _bodyM.makeBasis(_side, up, fwd)
+        _bodyQ.setFromRotationMatrix(_bodyM)
+        _rigQ.setFromAxisAngle(_AY, yaw.current).invert()
+        body.current.quaternion.slerpQuaternions(body.current.quaternion, _rigQ.multiply(_bodyQ), k)
+        body.current.scale.setScalar(size)
+        vel.current.set(ax, 0, az).multiplyScalar(9 + 5 * r.v)
+        hull.current = lastSurface.current = Math.max(y, 0)
+        hullVel.current = 0
+        RIDE.tilt = RIDE.slope = RIDE.heave = RIDE.air = 0
+        RIDE.bank = -r.turn * 0.5
+        RIDE.tube = 1 - 0.55 * THREE.MathUtils.smoothstep(r.m, 0, 2) * (r.mode === 'out' ? 1 : 0)
+
+        // Where the camera is: behind him in the pipe, a part of the way to its middle.
+        // On a phone held upright there is no room beside him, so it is more behind.
+        const tall = THREE.MathUtils.clamp((1 - state.size.width / state.size.height) / 0.45, 0, 1)
+        const beside = 0.27 * (1 - 0.7 * tall), ahead = 0.32 * (1 - 0.65 * tall)
+        const cl = l - dir * (4.4 + 1.2 * (1 - smallK.current))
+        shape(w, cl, _pipe)
+        inside(_pipe, Math.max(r.f, 0) * 0.88 + 0.05, _in)
+        const ms = _pipe.r, my = _pipe.h * 0.42
+        const cs = _in.s + (ms - _in.s) * beside, cy2 = Math.max(_in.y + (my - _in.y) * 0.27, 1.1)
+        fromWave(w, cl, cs, _xz)
+        shot.current.eye.set(_xz.x, cy2, _xz.z)
+        shot.current.core.set(BREAK.dx * (ms - cs), my - cy2, BREAK.dz * (ms - cs))
+        const l2 = l + dir * 9
+        shape(w, l2, _pipe)
+        fromWave(w, l2, _pipe.r * ahead + inside(_pipe, Math.max(r.f, 0), _in).s * (1 - ahead), _xz)
+        shot.current.look.set(_xz.x, _in.y * 0.72 + 1.1, _xz.z)
+        shot.current.up.set(0, 1, 0).lerp(up, 0.28).normalize()
+        ALONG.value.set(ax, 0, az)
+      }
+      if ((barrel.mode as string) === 'off') {
+        // Out, and riding: the sea has him again, at the pace he left it.
+        PACE.k = 1
+        RUSH.value = 0
+        smallK.current = 0
+        body.current.scale.setScalar(1)
+        body.current.rotation.set(0, 0, 0)
+        if (was === 'out') chase.current.copy(state.camera.position)
+      }
+    } else RIDE.tube *= Math.exp(-4 * dt)
+
+    // Nothing else on the page while he is in there.
+    const alone = barrel.mode === 'in' || (barrel.mode === 'out' && barrel.m < 1.2)
+    if (alone !== wasAlone.current) document.documentElement.classList.toggle('barrel', wasAlone.current = alone)
+
     // The rig carries XZ and the body carries altitude, so the hull's world
     // position is one from each. Published here, after both have settled.
     SHIP.pos.set(g.position.x, body.current.position.y, g.position.z)
@@ -2181,12 +2327,10 @@ const RISE = 10
         g.position.z + Math.cos(camYaw.current) * ahead,
       )
     }
-    // Not through the wave, over it or under: clear of the face, and in the barrel
-    // under the lip with him.
+    // Not through the wave: clear of the face of it.
     if (rail === null && !REDUCED) {
       const t = state.clock.elapsedTime
       cam.y = Math.max(cam.y, breaker(cam.x, cam.z, t) + 0.45)
-      cam.y = Math.min(cam.y, Math.max(roof(cam.x, cam.z, t) - 0.4, 0.5))
     }
     state.camera.position.copy(cam)
     // And the whole island, when he gets to a big one. Where the
@@ -2224,6 +2368,43 @@ const RISE = 10
     }
     state.camera.lookAt(_look)
 
+    // And in the barrel it is in there behind him, shaken about, more the longer it
+    // goes on, the faster he is, and the nearer the white water has got.
+    if (barrel.mode === 'in' || barrel.mode === 'out') {
+      const r = barrel, late = Math.min(r.t / LASTS, 1)
+      const k = r.mode === 'in' ? THREE.MathUtils.smoothstep(r.t, 0, 0.9) : 1 - THREE.MathUtils.smoothstep(r.m, 1.3, OUT)
+      const at = shot.current
+      const T = r.t * (1 + late * 0.35)
+      const shake = (0.012 + 0.075 * late ** 1.4 + 0.05 * Math.max(r.v - 1, 0) + 0.09 * danger(r)) * k
+      const jit = (a: number, b: number) => Math.sin(T * a) * 0.6 + Math.sin(T * b + a) * 0.4
+      _v.copy(at.eye)
+      _v.x += jit(17, 29) * shake
+      _v.y += jit(21, 37) * shake
+      _v.z += jit(19, 31) * shake
+      _qSpy.setFromRotationMatrix(_mat.lookAt(_v, _aim.set(at.look.x + jit(13, 27) * shake * 3, at.look.y + jit(15, 33) * shake * 3, at.look.z + jit(11, 25) * shake * 3), at.up))
+      _qSpy.multiply(_bodyQ.setFromAxisAngle(_AZ, jit(9, 23) * shake * 0.35))
+      if (r.mode === 'in') {
+        // In from where it was, as a move and not a cut.
+        state.camera.position.lerpVectors(entry.current, _v, k)
+        state.camera.quaternion.slerpQuaternions(entryQ.current, _qSpy, k)
+      } else {
+        state.camera.position.lerp(_v, k)
+        state.camera.quaternion.slerp(_qSpy, k)
+      }
+      EYE.value.copy(state.camera.position)
+      CORE.value.copy(at.core)
+    }
+
+    // Fallen, it goes under where it was, and does not come up till he does.
+    if (barrel.mode === 'fell' && !risen.current) {
+      if (barrel.m < 0.05) { entry.current.copy(EYE.value.lengthSq() > 0 && barrel.t > 0.1 ? EYE.value : state.camera.position); entryQ.current.copy(held.current) }
+      const jit = Math.max(1 - barrel.m, 0) * 0.3
+      state.camera.position.copy(entry.current)
+      state.camera.position.y = Math.max(entry.current.y - barrel.m * 1.2, 0.6)
+      state.camera.quaternion.copy(entryQ.current).multiply(_bodyQ.setFromAxisAngle(_AZ, Math.sin(barrel.m * 31) * jit + barrel.m * 0.5))
+    }
+    held.current.copy(state.camera.quaternion)
+
     // Put to the telescope: from wherever it was to the eyepiece, and in.
     const lensOf = state.camera as THREE.PerspectiveCamera
     const sp = spy.current
@@ -2248,8 +2429,10 @@ const RISE = 10
       // the depth buffer to themselves.
       lensOf.near = sp.k > 0.9 ? 4 : 0.1
       lensOf.updateProjectionMatrix()
-    } else if (lensOf.fov !== 45) {
-      lensOf.fov = 45
+    } else if (barrel.mode === 'in' || barrel.mode === 'out' || lensOf.fov !== 45) {
+      // The faster, the wider: the pipe runs away from him.
+      const to = barrel.mode === 'in' ? 62 + 14 * Math.min(barrel.t / LASTS, 1) + 9 * (barrel.v - 1) : 45
+      lensOf.fov = Math.abs(to - lensOf.fov) < 0.05 ? to : lensOf.fov + (to - lensOf.fov) * (1 - Math.exp(-2.2 * Math.min(delta / PACE.k, 0.05)))
       lensOf.near = 0.1
       ZOOMED.value = 1
       lensOf.updateProjectionMatrix()
@@ -2997,7 +3180,20 @@ const SIGHTS = inOrder([
   { slug: null, x: LIGHT.x, y: LIGHT.h / 2, z: LIGHT.z, r: 9 },
 ].filter(clear))
 const _spy = { x: 0, y: 0, z: 0, fov: 45, at: -1 }
-const _surf: Surf = { hold: 0, vx: 0, vz: 0, in: false }
+const _surf: Surf = { hold: 0, vx: 0, vz: 0, in: false, hit: false }
+const _pipe: Shape = { h: 0, r: 0, hollow: 0, over: 0, spent: 0 }
+const _in = { s: 0, y: 0 }
+const _in2 = { s: 0, y: 0 }
+const _xz = { x: 0, z: 0 }
+const _bodyM = new THREE.Matrix4()
+const _bodyQ = new THREE.Quaternion()
+const _rigQ = new THREE.Quaternion()
+const _side = new THREE.Vector3()
+const _by = new THREE.Vector3()
+const _bz = new THREE.Vector3()
+/** How big he is in there, of himself: there is nothing in a barrel to tell the size
+ *  of it by but him, so he is what is drawn smaller. */
+const SMALL = 0.62
 const _sat = { x: 0, z: 0, yaw: 0 }
 const _qt = new THREE.Quaternion()
 const _qSpy = new THREE.Quaternion()

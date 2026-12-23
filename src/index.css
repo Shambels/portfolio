@@ -3911,16 +3911,62 @@ canvas {
   font-size: 0.95rem;
   text-shadow: 0 1px 6px #000c;
 }
+/* In the barrel there is the barrel. */
+.world.barrel .map,
+.world.barrel .hud {
+  opacity: 0;
+  transition: opacity 300ms;
+}
+/* A phone has no pass to smear its frame with (`POST`), so its edges are blurred
+   from here for as long as he is in there. */
+@media (hover: none) and (pointer: coarse) {
+  .world.barrel body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    backdrop-filter: blur(5px);
+    mask: radial-gradient(circle at 50% 52%, #0000 34%, #000 78%);
+  }
+}
+/* Under the wave, after a fall: all there is to see is white, and then the sky. */
+.whitewash {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 40% 60%, #fff, #dff2f6 45%, #b9dfe8);
+  animation: whitewash 2s ease-in-out both;
+}
+@keyframes whitewash {
+  0%, 100% { opacity: 0; }
+  22%, 58% { opacity: 1; }
+}
 @keyframes scope {
   from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .scope { animation: none; }
 }
-.map .coast .reef {
+.map .reef {
+  position: absolute;
+  translate: -50% -50%;
+  width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #0d5f78;
+}
+.map .reef[data-far] {
+  filter: brightness(0.75);
+}
+.map .reef svg {
+  width: 74%;
   fill: none;
-  stroke: #9fdcec;
-  stroke-width: 1.5;
+  stroke: #dff5fa;
+  stroke-width: 2.4;
+  stroke-linecap: round;
 }
 .snap {
   bottom: calc(5rem + env(safe-area-inset-bottom));

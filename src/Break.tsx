@@ -1,41 +1,100 @@
 import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
-import { abs, attribute, cameraPosition, clamp, dot, float, mix, normalWorld, normalize, oneMinus, positionWorld, sin, smoothstep, time, vec3 } from 'three/tsl'
-import { BREAK, REACH, curl, faceAt, heightAt, lip, waveAt, type Wave } from './barrel'
+import { abs, attribute, cameraPosition, clamp, cross, dot, float, fract, mix, normalWorld, normalize, oneMinus, positionWorld, sin, smoothstep, time, vec3 } from 'three/tsl'
+import { BREAK, PACE, REACH, ROUND, TUBE, point, shape, waveAt, world, type Point, type Shape, type Wave } from './barrel'
+import { PHONE } from './device'
 import { sunDir, tone } from './hour'
 import { fractal } from './noise'
+import { ALONG, CORE, EYE, GONE_BY, RUSH } from './rush'
 import { SHIP } from './Ship'
 
 /**
- * The reef break, drawn (`barrel.ts`): a sheet of water laid over the sea's own where
- * the wave is, and the lip thrown off the top of it. Both are filled in here on the
- * CPU, off the same functions the board rides, a few thousand corners a frame and
- * only while somebody is near enough to see. There is none for a visitor who asked
- * for less motion.
+ * The big wave, drawn (`barrel.ts`): one sheet that goes up its back, over its crest,
+ * out along the lip, back in under it, down the wall and out over the flat, with the
+ * white water that comes off it. Filled in here on the CPU off the same section the
+ * ride goes round, and only while there is one to see. There is none for a visitor
+ * who asked for less motion.
  */
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const SEEN = 240
+const SEEN = 620
+const RIBS = PHONE ? 110 : 168
+const PUFFS = PHONE ? 70 : 150
+const STREAKS = PHONE ? 90 : 170
 
-const ALONG = 110
-/** Ahead of the crest and behind it, close together where it is steep. */
-const ACROSS = [-15, -11, -8, -6, -4.4, -3.1, -2.1, -1.3, -0.7, -0.3, 0, 0.18, 0.4, 0.65, 0.9, 1.2, 1.55, 1.95, 2.4, 2.9, 3.5, 4.2, 5, 6, 7.4, 9, 11]
-const ROLL = 13
+const SLOWED = new WeakSet<object>()
+/** Holds every clock in the world to `PACE`: r3f hands each frame's time out of this
+ *  one, both as `delta` and as `elapsedTime`, so there is nothing else to slow. */
+export function Slow() {
+  const clock = useThree((s) => s.clock)
+  useMemo(() => {
+    const own = clock.getDelta
+    if (SLOWED.has(clock)) return
+    SLOWED.add(clock)
+    clock.getDelta = function () {
+      const d = own.call(this)
+      this.elapsedTime -= d * (1 - PACE.k)
+      return d * PACE.k
+    }
+  }, [clock])
+  return null
+}
 
-function grid(cols: number) {
+const DEEP = tone([0.008, 0.17, 0.29], [0.014, 0.036, 0.085])
+const FACE = tone([0.012, 0.3, 0.4], [0.024, 0.07, 0.13])
+/** With the light coming through the top of it. */
+const GLASS = tone([0.07, 0.62, 0.58], [0.05, 0.2, 0.235])
+const WHITE = tone([0.9, 0.96, 0.99], [0.46, 0.39, 0.6])
+const GLOW = tone([0.2, 0.42, 0.24], [0.85, 0.24, 0.09])
+
+function water() {
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true })
+  const how = attribute<'vec4'>('how', 'vec4')
+  const eye = normalize(positionWorld.sub(cameraPosition))
+  const edge = (e: number, x: THREE.Node<'float'>, w = 0.03) => smoothstep(e - w, e + w, x)
+  const up = how.y
+  const round = how.w
+  const l = positionWorld.x.mul(BREAK.ax).add(positionWorld.z.mul(BREAK.az))
+  const s = positionWorld.x.mul(BREAK.dx).add(positionWorld.z.mul(BREAK.dz))
+  // Drawn up the face, the way the water is going; and from inside, at speed, drawn
+  // out along it instead, going by.
+  const drawn = fractal(vec3(l.mul(0.17).add(up.mul(1.1)), round.mul(9).sub(time.mul(0.35)), 3.3), 2)
+  const by = l.mul(ALONG.x.mul(BREAK.ax).add(ALONG.z.mul(BREAK.az))).add(GONE_BY)
+  const past = fractal(vec3(by.mul(0.045), round.mul(17), 8.1), 2)
+  const inRush = smoothstep(0.05, 0.5, RUSH)
+  const strands = mix(drawn, past, inRush)
+  let col: THREE.Node<'vec3'> = mix(DEEP, FACE, edge(0.24, up.add(strands.mul(0.16)), 0.05))
+  col = mix(col, GLASS, edge(0.68, up.add(strands.mul(0.2)), 0.07).mul(0.85))
+  // Looked at against the sun it lights up.
+  col = col.add(GLOW.mul(clamp(dot(eye, sunDir), 0, 1).pow(1.5)).mul(smoothstep(0.35, 1, up)))
+  // The roof and the wall of the pipe by how much of the sky is through them.
+  col = col.mul(mix(float(1), abs(dot(normalWorld, sunDir)).mul(0.45).add(0.72), 0.9))
+  const line = (n: THREE.Node<'float'>, at: number, w: number) => oneMinus(smoothstep(w * 0.4, w, abs(n.sub(at))))
+  col = mix(col, WHITE, line(strands, 0.08, 0.035).mul(0.36))
+  // Finer ones over those, only in there.
+  const fine = fractal(vec3(by.mul(0.09), round.mul(46), 1.7), 1)
+  col = mix(col, WHITE, line(fine, 0.12, 0.05).mul(inRush).mul(0.3))
+  // The white of it, torn.
+  const torn = fractal(vec3(l.mul(0.75).add(by.mul(inRush).mul(0.2)), positionWorld.y.mul(0.2).add(time.mul(0.35)), s.mul(0.3)), 2)
+  const foam = edge(0.5, how.x.add(torn.mul(0.8).mul(oneMinus(how.x).mul(0.85).add(0.15))), 0.05)
+  col = mix(col, mix(WHITE.mul(0.7), WHITE, edge(0.04, torn, 0.05)), foam)
+  m.colorNode = col
+  m.opacityNode = smoothstep(0.03, 0.5, positionWorld.y).max(how.z)
+  return m
+}
+
+function sheet() {
   const g = new THREE.BufferGeometry()
-  const n = (ALONG + 1) * cols
-  const pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3)
-  const how = new THREE.BufferAttribute(new Float32Array(n * 3), 3)
-  pos.setUsage(THREE.DynamicDrawUsage)
-  how.setUsage(THREE.DynamicDrawUsage)
-  g.setAttribute('position', pos)
-  /** How white, how high for what is there, and how far round the lip. */
-  g.setAttribute('how', how)
+  const n = (RIBS + 1) * ROUND
+  for (const [name, size] of [['position', 3], ['how', 4]] as const) {
+    const a = new THREE.BufferAttribute(new Float32Array(n * size), size)
+    a.setUsage(THREE.DynamicDrawUsage)
+    g.setAttribute(name, a)
+  }
   const idx: number[] = []
-  for (let i = 0; i < ALONG; i++) for (let k = 0; k < cols - 1; k++) {
-    const a = i * cols + k, b = a + cols
+  for (let i = 0; i < RIBS; i++) for (let k = 0; k < ROUND - 1; k++) {
+    const a = i * ROUND + k, b = a + ROUND
     idx.push(a, a + 1, b, a + 1, b + 1, b)
   }
   g.setIndex(idx)
@@ -43,100 +102,129 @@ function grid(cols: number) {
   return g
 }
 
-const DEEP = tone([0.01, 0.2, 0.32], [0.02, 0.0484, 0.0957])
-const FACE = tone([0.015, 0.31, 0.4], [0.028, 0.07, 0.125])
-/** With the light coming through the top of it. */
-const GLASS = tone([0.08, 0.68, 0.6], [0.045, 0.2, 0.235])
-const WHITE = tone([0.9, 0.96, 0.99], [0.46, 0.39, 0.6])
-const GLOW = tone([0.2, 0.42, 0.24], [0.85, 0.24, 0.09])
-
-function water(isLip: boolean) {
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: !isLip })
-  const how = attribute<'vec3'>('how', 'vec3')
-  const eye = normalize(positionWorld.sub(cameraPosition))
-  const step = (e: number, x: THREE.Node<'float'>, w = 0.03) => smoothstep(e - w, e + w, x)
-  // Drawn up the face, the way the water is going.
-  const up = how.y
-  const q = positionWorld.x.mul(BREAK.ax).add(positionWorld.z.mul(BREAK.az))
-  const strands = fractal(vec3(q.mul(0.55).add(up.mul(1.4)), up.mul(isLip ? 2.2 : 3.2).sub(time.mul(isLip ? 1.1 : 0.7)), 3.3), 2)
-  let col: THREE.Node<'vec3'> = mix(DEEP, FACE, step(0.3, up.add(strands.mul(0.12))))
-  col = mix(col, GLASS, step(0.72, up.add(strands.mul(0.16)), 0.05).mul(isLip ? 0.95 : 0.8))
-  // Looked at against the sun it lights up.
-  const through = clamp(dot(eye, sunDir), 0, 1).pow(1.5)
-  col = col.add(GLOW.mul(through).mul(smoothstep(0.35, 1, up)))
-  const facet = abs(dot(normalWorld, sunDir))
-  col = col.mul(facet.mul(0.35).add(0.82))
-  col = mix(col, WHITE, oneMinus(smoothstep(0.012, 0.035, abs(strands.sub(0.08)))).mul(0.34))
-  // The white of it, torn.
-  const torn = fractal(vec3(positionWorld.x.mul(1.1), positionWorld.y.mul(1.4).sub(time.mul(1.6)), positionWorld.z.mul(1.1)), 2)
-  const foam = step(0.5, how.x.add(torn.mul(0.75).mul(oneMinus(how.x).mul(0.85).add(0.15))), 0.05)
-  col = mix(col, mix(WHITE.mul(0.72), WHITE, step(0.05, torn.add(sin(positionWorld.y.mul(3)).mul(0.1)), 0.05)), foam)
-  m.colorNode = col
-  if (!isLip) m.opacityNode = smoothstep(0.05, 0.34, positionWorld.y).max(float(0))
-  return m
+/** Air and spray going by the camera, in the pipe: a crowd of short lines round it,
+ *  each longer the faster it is, wrapped over and over along the way he is going. */
+function streaks() {
+  const N = STREAKS
+  const pos: number[] = [], seed: number[] = [], idx: number[] = []
+  let q = 11
+  const rand = () => (q = (q * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < N; i++) {
+    const s = [rand(), rand(), rand()]
+    for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { pos.push(x!, y!, 0); seed.push(...s) }
+    idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('seed', new THREE.Float32BufferAttribute(seed, 3))
+  g.setIndex(idx)
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })
+  const s = attribute<'vec3'>('seed', 'vec3')
+  const at = attribute<'vec3'>('position', 'vec3')
+  const side = normalize(cross(ALONG, vec3(0, 1, 0)))
+  const a = s.x.mul(Math.PI * 2)
+  const far = 34
+  const ahead = fract(s.z.sub(GONE_BY.mul(s.y.mul(0.5).add(0.9)).div(far))).mul(far).sub(1)
+  const r = s.y.mul(4.4).add(1.5)
+  const long = RUSH.mul(2.6).add(0.3).mul(s.x.mul(0.8).add(0.6))
+  const out = side.mul(sin(a.add(Math.PI / 2))).add(vec3(0, 1, 0).mul(sin(a)))
+  // Its width goes round the pipe, so it is edge on to nobody in the middle of it.
+  const wide = side.mul(sin(a)).sub(vec3(0, 1, 0).mul(sin(a.add(Math.PI / 2))))
+  m.positionNode = EYE.add(CORE).add(out.mul(r)).add(ALONG.mul(ahead.add(at.y.mul(long)))).add(wide.mul(at.x).mul(s.z.mul(0.012).add(0.006)))
+  m.colorNode = WHITE
+  m.opacityNode = RUSH.mul(0.5).mul(smoothstep(far, far * 0.6, ahead)).mul(smoothstep(-0.5, 2, ahead)).mul(s.y.mul(0.6).add(0.4))
+  return { geometry: g, material: m }
 }
 
-const _lip = { s: 0, y: 0 }
-const _w: Wave = { on: 0, p: 0, b: 0, broken: 0 }
-const ease = THREE.MathUtils.smoothstep
+const _w: Wave = { on: 0, p: 0, b: 0, q: 0 }
+const _c: Shape = { h: 0, r: 0, hollow: 0, over: 0, spent: 0 }
+const _p: Point = { s: 0, y: 0, skin: 0 }
+const _o = new THREE.Object3D()
+const _xz = { x: 0, z: 0 }
+const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0)
+const smooth = THREE.MathUtils.smoothstep
+/** A number a puff keeps, whichever frame it is asked. */
+const lot = (i: number) => { const v = Math.sin(i * 127.1) * 43758.55; return v - Math.floor(v) }
 
 export function Break() {
   const all = useRef<THREE.Group>(null)
-  const made = useMemo(() => REDUCED ? null : ({ face: grid(ACROSS.length), lip: grid(ROLL), sea: water(false), roll: water(true) }), [])
+  const puffs = useRef<THREE.InstancedMesh>(null)
+  const lines = useRef<THREE.Mesh>(null)
+  const made = useMemo(() => {
+    if (REDUCED) return null
+    const white = new THREE.MeshBasicNodeMaterial()
+    const lit = dot(normalWorld, normalize(sunDir.add(vec3(0, 0.9, 0))))
+    white.colorNode = mix(WHITE.mul(0.66), WHITE, smoothstep(0.02, 0.12, lit))
+    return { sheet: sheet(), sea: water(), white, puff: new THREE.IcosahedronGeometry(1, 2), streaks: streaks() }
+  }, [])
   useFrame(({ clock }) => {
     const g = all.current
     if (!g || !made) return
-    const w = waveAt(clock.elapsedTime, _w)
-    g.visible = w.on > 0.02 && Math.hypot(SHIP.pos.x - BREAK.x, SHIP.pos.z - BREAK.z) < SEEN
+    if (lines.current) lines.current.visible = RUSH.value > 0.02
+    const t = clock.elapsedTime
+    const w = waveAt(t, _w)
+    g.visible = w.on > 0.01 && Math.hypot(SHIP.pos.x - BREAK.x, SHIP.pos.z - BREAK.z) < SEEN
     if (!g.visible) return
-    const put = (a: Float32Array, i: number, l: number, s: number, y: number) => {
-      a[i * 3] = BREAK.x + BREAK.ax * l + BREAK.dx * (w.p + s)
-      a[i * 3 + 1] = y
-      a[i * 3 + 2] = BREAK.z + BREAK.az * l + BREAK.dz * (w.p + s)
-    }
-    const fp = made.face.attributes.position as THREE.BufferAttribute, fh = made.face.attributes.how as THREE.BufferAttribute
-    const lp = made.lip.attributes.position as THREE.BufferAttribute, lh = made.lip.attributes.how as THREE.BufferAttribute
-    const P = fp.array as Float32Array, H = fh.array as Float32Array, Q = lp.array as Float32Array, K = lh.array as Float32Array
-    for (let i = 0; i <= ALONG; i++) {
-      const l = -REACH + (i / ALONG) * REACH * 2
-      const u = l - w.b
-      const h = heightAt(w, l)
-      const c = curl(w, l)
-      // Behind the tube it is all coming down; and where the lip lands it goes up white.
-      const gone = w.broken * ease(-u, 9.5, 13)
-      const land = ease(c, 0.8, 1)
-      ACROSS.forEach((s, k) => {
-        const n = i * ACROSS.length + k
-        const y = faceAt(w, l, s)
-        const boil = gone * h * (0.16 + 0.12 * Math.sin(l * 2.3 + clock.elapsedTime * 7 + s)) * Math.exp(-(((s - 1.2) / 2.6) ** 2))
-        const splash = land * Math.exp(-(((s - 3.5) / 0.75) ** 2)) * (0.55 + 0.25 * Math.sin(l * 3.1 - clock.elapsedTime * 9))
-        put(P, n, l, s, y + boil + splash)
-        const back = s < 0 ? Math.exp(s / 5) : Math.exp(-Math.max(s - 3.6, 0) / 2.2)
-        H[n * 3] = Math.min(1, Math.max(gone * back * Math.min(1, 9 / Math.max(-u - 8, 1)), land * Math.exp(-(((s - 3.6) / 0.95) ** 2)) * 1.1, land * ease(-Math.abs(s + 0.2), -0.7, -0.1) * 0.35))
-        H[n * 3 + 1] = h > 0.02 ? (y / h) * Math.min(h / 2.6, 1) : 0
-        H[n * 3 + 2] = 0
-      })
-      for (let k = 0; k < ROLL; k++) {
-        const n = i * ROLL + k
-        const v = (k / (ROLL - 1)) * c
-        lip(v, h, _lip)
-        const ragged = k === ROLL - 1 ? Math.sin(l * 4.7 + clock.elapsedTime * 3) * 0.1 * c : 0
-        put(Q, n, l, _lip.s + ragged, Math.max(_lip.y - 0.015, 0))
-        // Its edge is spray, and so is all of it once it is falling to bits.
-        K[n * 3] = Math.min(1, ease(k / (ROLL - 1), 0.72, 1) * 0.85 * ease(c, 0.1, 0.5) + gone)
-        K[n * 3 + 1] = 1 - v * 0.55
-        K[n * 3 + 2] = v
+    const pos = made.sheet.attributes.position as THREE.BufferAttribute, how = made.sheet.attributes.how as THREE.BufferAttribute
+    const P = pos.array as Float32Array, H = how.array as Float32Array
+    for (let i = 0; i <= RIBS; i++) {
+      const l = -REACH + (i / RIBS) * REACH * 2
+      const c = shape(w, l, _c)
+      const land = smooth(c.over, 0.75, 1) * (1 - c.spent)
+      for (let k = 0; k < ROUND; k++) {
+        const n = i * ROUND + k
+        point(c, k, _p)
+        world(w, l, _p.s, _xz)
+        // White water heaves; and where the lip goes in, the flat goes up to meet it.
+        const boil = c.spent * c.h * 0.05 * (Math.sin(l * 0.8 + t * 5 + _p.s * 0.7) + Math.sin(l * 0.37 - t * 3.3 + _p.s * 0.4) + 1.4) * smooth(_p.y, 0, 2)
+        P[n * 3] = _xz.x
+        P[n * 3 + 1] = _p.y + boil
+        P[n * 3 + 2] = _xz.z
+        const at = Math.exp(-(((_p.s - 2 * c.r) / 1.7) ** 2)) * smooth(-_p.y, -3, 0) * land
+        const crest = _p.skin === 0 && _p.s > -3 && c.over > 0.05 ? 0.36 * smooth(_p.s, -3, c.r) : 0
+        H[n * 4] = Math.min(1, Math.max(c.spent, at, crest * (0.4 + 0.6 * c.over)))
+        H[n * 4 + 1] = c.h > 0.1 ? (_p.y / c.h) * Math.min(c.h / 9, 1) : 0
+        // The lip is water wherever it is, however near the sea it has got.
+        H[n * 4 + 2] = k >= ROUND * 0.21 && k < ROUND * 0.7 ? smooth(c.over, 0.02, 0.2) * (1 - c.spent) : 0
+        H[n * 4 + 3] = k / ROUND
       }
     }
-    fp.needsUpdate = fh.needsUpdate = lp.needsUpdate = lh.needsUpdate = true
-    made.face.computeVertexNormals()
-    made.lip.computeVertexNormals()
+    pos.needsUpdate = how.needsUpdate = true
+    made.sheet.computeVertexNormals()
+
+    // What comes off it: up from where the lip lands, off the crest behind it on the
+    // wind it makes, and all over the white water at the end of the pipe.
+    const m = puffs.current!
+    for (let i = 0; i < PUFFS; i++) {
+      const way = i % 2 ? 1 : -1
+      const r = lot(i), r2 = lot(i + 400), r3 = lot(i + 900)
+      const age = (t * (0.45 + r * 0.4) + r2) % 1
+      const kind = i % 5
+      const l = way * (w.b + (kind < 3 ? 5 - r3 * (TUBE + 2) : kind === 3 ? 12 - r3 * TUBE : -TUBE - r3 * 34))
+      const c = shape(w, l, _c)
+      if (Math.abs(l) > REACH || w.b < -4 + r3 * 10 || c.h < 4 || (c.over < 0.7 && kind !== 3 && c.spent < 0.5) || (kind === 3 && c.over < 0.2)) { m.setMatrixAt(i, NOTHING); continue }
+      const grow = Math.sin(Math.min(age * 1.25, 1) * Math.PI)
+      let s: number, y: number, size: number
+      if (kind < 3) { s = 2 * c.r + 0.8 + age * 3.4 * r2; y = 0.3 + Math.sin(age * Math.PI) * (1.6 + r * 4); size = 0.5 + r3 * 1.3 }
+      else if (kind === 3) { s = c.r * c.hollow - age * 11; y = c.h - 0.2 + Math.sin(age * 2.4) * 1.5; size = 0.3 + r2 * 0.6 }
+      else { s = 14 - r2 * 16; y = 0.36 * c.h * Math.exp(-(((s - 5) / 11) ** 2)) + Math.sin(age * Math.PI) * 2.2; size = 0.8 + r * 1.8 }
+      world(w, l, s, _xz)
+      _o.position.set(_xz.x, y, _xz.z)
+      _o.rotation.set(i, age * 2, 0)
+      _o.scale.setScalar(size * grow * w.on)
+      _o.updateMatrix()
+      m.setMatrixAt(i, _o.matrix)
+    }
+    m.instanceMatrix.needsUpdate = true
   })
   if (!made) return null
   return (
-    <group ref={all} visible={false} userData={{ soon: true }}>
-      <mesh geometry={made.face} material={made.sea} frustumCulled={false} renderOrder={2.5} />
-      <mesh geometry={made.lip} material={made.roll} frustumCulled={false} />
-    </group>
+    <>
+      <group ref={all} visible={false} userData={{ soon: true }}>
+        <mesh geometry={made.sheet} material={made.sea} frustumCulled={false} renderOrder={2.5} />
+        <instancedMesh ref={puffs} args={[made.puff, made.white, PUFFS]} frustumCulled={false} />
+      </group>
+      <mesh ref={lines} geometry={made.streaks.geometry} material={made.streaks.material} visible={false} frustumCulled={false} renderOrder={7} userData={{ soon: true }} />
+    </>
   )
 }

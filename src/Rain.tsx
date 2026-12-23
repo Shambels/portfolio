@@ -143,7 +143,7 @@ export function Rain() {
     if (!made) return
     if (STAGE.open) stepShower(SHOWER, Math.min(delta, 0.05), SHIP.pos.x, SHIP.pos.z, Math.random)
     uOn.value = SHOWER.on
-    uHere.value = SHIP.inside ? 0 : SHOWER.here
+    uHere.value = SHIP.inside || SHIP.tube ? 0 : SHOWER.here
     uBow.value = SHOWER.bow * (1 - dusk())
     if (cell.current) {
       cell.current.visible = SHOWER.on > 0.01
