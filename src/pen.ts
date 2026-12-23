@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { attribute, cameraPosition, min, modelWorldMatrix, normalLocal, positionLocal, sin, time, vec3, vec4 } from 'three/tsl'
+import { attribute, cameraPosition, min, modelWorldMatrix, normalLocal, oneMinus, positionLocal, sin, time, uniform, vec3, vec4 } from 'three/tsl'
 import { DIM } from './hour'
 
 /**
@@ -108,11 +108,28 @@ export const CLAY = '#b5694a'
 export const BLOOM = ['#b8406f', '#c9566f', '#a8386a', '#cf7259', '#bd4a78']
 export const PI = Math.PI
 
+/** Him, as what leans feels him: where he is, and 0 while he is up in the air. */
+export const PRESS = uniform(new THREE.Vector3(0, 0, 0))
+/**
+ * How far something `much` metres from standing up is pushed aside by him, at `at`
+ * in the world: away from him, and down, as far as it is long.
+ */
+export const parted = (at: THREE.Node<'vec3'>, much: THREE.Node<'float'>): THREE.Node<'vec3'> => {
+  const off = at.xz.sub(PRESS.xy)
+  const d = off.length().max(0.05)
+  const k = oneMinus(d.div(1.25)).clamp(0, 1).pow(0.8).mul(PRESS.z).mul(much)
+  return vec3(off.x.div(d).mul(k), k.mul(-0.55), off.y.div(d).mul(k))
+}
+
 /** The wind, on whatever leans by `sway`: the isle's own (`Isle.tsx`). */
 const blown = () => {
   const at = positionLocal.x.mul(0.3).add(positionLocal.z.mul(0.21))
   const gust = sin(T.mul(1.5).add(at)).add(sin(T.mul(3.1).add(at.mul(2.3))).mul(0.35))
-  return positionLocal.add(vec3(1, 0, 0.6).mul(gust.mul(attribute<'float'>('sway', 'float'))))
+  const loose = attribute<'float'>('sway', 'float')
+  // Pushed in the world, and drawn in an island's own space: a vector before a
+  // matrix is that matrix turned back.
+  const push = parted(modelWorldMatrix.mul(vec4(positionLocal, 1)).xyz, min(loose.mul(4.4), 0.85))
+  return positionLocal.add(vec3(1, 0, 0.6).mul(gust.mul(loose))).add((vec4(push, 0) as THREE.Node<'vec4'>).mul(modelWorldMatrix as never).xyz)
 }
 
 /**

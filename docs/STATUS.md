@@ -10236,3 +10236,15 @@ All drawn with the pen (`src/Offing.tsx`), no model. The boat and the rock are s
 to every craft, which is the first thing at sea the pirate ship can run into that is
 not a coast (`AT_SEA` in `Ship.tsx`). Neither is on the map: they are for whoever
 goes to see.
+
+## The grass gives way, and the fish scatter (23 December 2026)
+
+Grass, reeds, ferns and the washing on its line lean away from him within a metre
+and a quarter and stand up again behind him: `parted` in `pen.ts`, in the vertex
+shader the wind is already in, off one uniform (`PRESS`) that `Life.tsx` writes and
+takes away while he is in the air.
+
+And at speed over open water a school of nine flying fish goes up off his bow every
+five to eleven seconds, away to one side, on stiff wings, and back in with a ring
+each (`stepSchool` in `alive.ts`). Like the dolphins they fly straight: nothing
+turns in the air. Not for the saucer, which is not in the water to frighten them.

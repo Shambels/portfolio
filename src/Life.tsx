@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu'
 import { attribute, positionGeometry, positionLocal, vec3 } from 'three/tsl'
 import { DIM } from './hour'
 import { hutDeck } from './hut'
+import { PRESS } from './pen'
 import { Ink } from './Ink'
 import { INSTANCE_INK } from './toon'
 import { SHIP } from './Ship'
@@ -13,6 +14,7 @@ import { COURSE, HITS, ISLES, LANDMARKS, PARTY, footing, ground, isleShore, over
 import {
   BURSTS, PRINTS_MAX, PRINT_LIFE, SHOW, SPARKS, bird, dolphin, leaping, makeFlock, makeFloat, makePod,
   makeTrail, spark, stepLeaper, stepFloats, stepFlock, stepPod, stepTrail, type Bird, type Flock,
+  SCHOOL, glide, makeSchool, stepSchool,
   GATES, GATE_GAP, PENALTY, buoyOf, makeSlalom, stepSlalom, wanted,
 } from './alive'
 
@@ -115,6 +117,25 @@ function faceted(tris: [number[], number[], number[], string][]) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   g.computeVertexNormals()
   return g
+}
+
+/** A flying fish: a slip of silver and blue on four stiff wings. */
+function flyerShape() {
+  const B = '#2f6f96', S = '#d9e6ea', W = '#a9d3df'
+  const nose = [0, 0, 0.21], tail = [0, 0, -0.2], up = [0, 0.045, 0.03], down = [0, -0.045, 0.03], l = [-0.036, 0, 0.03], r = [0.036, 0, 0.03]
+  const tris: [number[], number[], number[], string][] = [
+    [nose, up, l, B], [nose, r, up, B], [nose, l, down, S], [nose, down, r, S],
+    [tail, l, up, B], [tail, up, r, B], [tail, down, l, S], [tail, r, down, S],
+  ]
+  const both = (a: number[], b: number[], c: number[], hex: string) => tris.push([a, b, c, hex], [a, c, b, hex])
+  for (const e of [-1, 1]) {
+    both([0.03 * e, 0.015, 0.08], [0.32 * e, 0.06, -0.02], [0.03 * e, 0.015, -0.03], W)
+    both([0.32 * e, 0.06, -0.02], [0.24 * e, 0.045, -0.09], [0.03 * e, 0.015, -0.03], W)
+    both([0.02 * e, 0, -0.09], [0.13 * e, 0.02, -0.15], [0.02 * e, 0, -0.14], W)
+  }
+  both([0, 0, -0.17], [0, 0.07, -0.29], [0, 0, -0.21], B)
+  both([0, 0, -0.17], [0, 0, -0.21], [0, -0.1, -0.31], B)
+  return faceted(tris)
 }
 
 function gullShape() {
@@ -262,7 +283,7 @@ export function Life() {
 
     return {
       birds, gull, flap, feathers, paint, sand, fade, dent, ring, foam, star, fire,
-      porpoise: dolphinShape(), buoy: buoyShape(), crate: crateShape(), flag: flagShape(),
+      porpoise: dolphinShape(), flyer: flyerShape(), buoy: buoyShape(), crate: crateShape(), flag: flagShape(),
       // Unlit: a mark has to read yellow from the side the sun is not on.
       bright: new THREE.MeshBasicNodeMaterial({ vertexColors: true }),
       mark: new THREE.MeshBasicNodeMaterial({ color: '#ffe01a', transparent: true, opacity: 0.95, depthWrite: false }),
@@ -276,6 +297,9 @@ export function Life() {
   const trail = useRef(makeTrail())
   const wet = useRef([false, false, false])
   const paced = useRef(0)
+  const school = useRef(makeSchool())
+  const flyers = useRef<THREE.InstancedMesh>(null!)
+  const flyrings = useRef<THREE.InstancedMesh>(null!)
   const gulls = useRef<THREE.InstancedMesh>(null!)
   const prints = useRef<THREE.InstancedMesh>(null!)
   const sparks = useRef<THREE.InstancedMesh>(null!)
@@ -355,6 +379,36 @@ export function Life() {
       const age = (r.userData.age = ((r.userData.age as number | undefined) ?? 9) + dt)
       r.visible = age < 0.6
       r.scale.setScalar(0.4 + age * 1.8)
+    }
+
+    // The grass and the ferns feel him go through (`parted`).
+    PRESS.value.set(pos.x, pos.z, REDUCED ? 0 : 1 - THREE.MathUtils.smoothstep(pos.y - Math.max(footing(pos.x, pos.z), 0), 0.5, 1.6))
+
+    // Flying fish, off his bow.
+    const away = open(pos.x + fx * 8, pos.z + fz * 8) && open(pos.x + fx * 22, pos.z + fz * 22)
+    if (!REDUCED && STAGE.open) {
+      const sc = school.current
+      if (stepSchool(sc, dt, pos.x, pos.z, heading, open(pos.x, pos.z) && !SHIP.saucer ? speed : 0, away, Math.random)) HITS.push({ kind: 'splash', force: 0.25 })
+      const m = flyers.current, w = flyrings.current
+      m.visible = w.visible = sc.fish.some((f) => f.t < f.life + 0.5)
+      if (m.visible) {
+        sc.fish.forEach((f, i) => {
+          const y = glide(f)
+          const s = swell(f.x, f.z, clock)
+          const top = s.y - s.cy
+          if (!f.up) m.setMatrixAt(i, NOTHING)
+          else {
+            const next = glide({ ...f, t: f.t + 0.05 })
+            _q.setFromEuler(_eu.set(-Math.atan2(next - y, 0.05 * f.v), f.yaw, Math.sin(clock * 46 + i) * 0.06, 'YXZ'))
+            m.setMatrixAt(i, _m.compose(_p.set(f.x, top + y, f.z), _q, _s.setScalar(1.8)))
+          }
+          // The mark it leaves going in; going out it is under the bow wave.
+          const age = f.t - f.life
+          if (age < 0 || age > 0.5) w.setMatrixAt(i, NOTHING)
+          else w.setMatrixAt(i, _m.compose(_p.set(f.x, top + 0.05, f.z), _q.identity(), _s.setScalar((0.15 + age * 0.9) * 0.9)))
+        })
+        m.instanceMatrix.needsUpdate = w.instanceMatrix.needsUpdate = true
+      }
     }
 
     // What floats. The hull is only in the way if it is down among it.
@@ -494,6 +548,8 @@ export function Life() {
   return (
     <>
       <instancedMesh ref={gulls} args={[kit.gull, kit.feathers, kit.birds.length * PER]} frustumCulled={false} />
+      <instancedMesh ref={flyers} args={[kit.flyer, kit.paint, SCHOOL]} frustumCulled={false} visible={false} userData={{ soon: true }} />
+      <instancedMesh ref={flyrings} args={[kit.ring, kit.foam, SCHOOL]} frustumCulled={false} visible={false} userData={{ soon: true }} />
       <instancedMesh ref={prints} args={[kit.sand, kit.dent, PRINTS_MAX]} frustumCulled={false} renderOrder={1} />
       <instancedMesh ref={sparks} args={[kit.star, kit.fire, BURSTS * SPARKS]} frustumCulled={false} visible={false} />
       {[kit.buoy, kit.crate].map((geometry, kind) => (
@@ -521,4 +577,5 @@ export function Life() {
   )
 }
 
+const _eu = new THREE.Euler()
 const _qy = new THREE.Quaternion()

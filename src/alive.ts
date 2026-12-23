@@ -136,6 +136,52 @@ export function stepLeaper(l: Leaper, dt: number, up: boolean, x: number, z: num
   l.up = up
 }
 
+// ---------------------------------------------------------- flying fish
+
+/** So many go up at once, off the bow of whoever is going fast enough. */
+export const SCHOOL = 9
+const STARTLE = 6
+const AGAIN = [5, 11] as const
+export type Fish = Leaper & { t: number; life: number }
+export type School = { wait: number; fish: Fish[] }
+export const makeSchool = (): School => ({ wait: 3, fish: Array.from({ length: SCHOOL }, () => ({ x: 0, z: 0, yaw: 0, v: 0, up: false, t: 9, life: 1 })) })
+
+/** `open` is whether there is water ahead of him, as far as they go. True on the
+ *  frame they leave it. */
+export function stepSchool(s: School, dt: number, x: number, z: number, yaw: number, speed: number, open: boolean, rand: () => number): boolean {
+  for (const f of s.fish) {
+    f.t += dt
+    f.up = f.t >= 0 && f.t < f.life
+    // Straight on, as anything is in the air, and slower as it goes.
+    if (f.up) {
+      const v = f.v * (1 - 0.35 * (f.t / f.life))
+      f.x += Math.sin(f.yaw) * v * dt
+      f.z += Math.cos(f.yaw) * v * dt
+    }
+  }
+  if (speed < STARTLE || !open) { s.wait = Math.max(s.wait, 1.2); return false }
+  s.wait -= dt
+  if (s.wait > 0) return false
+  s.wait = AGAIN[0] + rand() * (AGAIN[1] - AGAIN[0])
+  const side = rand() < 0.5 ? 1 : -1
+  s.fish.forEach((f, i) => {
+    const ahead = 2.6 + rand() * 2.2, out = side * (0.9 + rand() * 1.6)
+    f.x = x + Math.sin(yaw) * ahead + Math.cos(yaw) * out
+    f.z = z + Math.cos(yaw) * ahead - Math.sin(yaw) * out
+    // Away from him, fanned, and faster than he is or he would run them over.
+    f.yaw = yaw + side * (0.32 + rand() * 0.55)
+    f.v = speed + 0.8 + rand() * 2
+    f.life = 1.1 + rand() * 0.9
+    f.t = -i * 0.05 * rand()
+  })
+  return true
+}
+/** How far over the water: up at once, and a long flat glide back to it. */
+export const glide = (f: Fish) => {
+  const u = f.t / f.life
+  return u <= 0 || u >= 1 ? -1 : Math.min(1, u * 5) * (1 - u ** 3) * 0.62
+}
+
 // ------------------------------------------------------------- what floats
 
 /** A buoy or a crate: home, where it has been knocked to, and its drift. */

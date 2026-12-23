@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   BURSTS, GATES, GATE_GAP, HOME_AFTER, buoyOf, layCourse, makeSlalom, reversed, stepSlalom, PRINT_LIFE, SETTLE_AFTER, SHOW, SPARKS, SPOOK, bird, dolphin, leaping, makeFlock,
-  makeFloat, makePod, makeTrail, spark, stepFloats, stepFlock, stepLeaper, stepPod, stepTrail, type Bird,
+  makeFloat, makePod, makeTrail, spark, stepFloats, stepFlock, stepLeaper, stepPod, stepTrail, type Bird, glide, makeSchool, stepSchool,
 } from './alive.ts'
 
 const dt = 1 / 60
@@ -105,5 +105,25 @@ assert.deepEqual(again.events, ['start', 'gate'])
 assert.equal(buoyOf(again.s), GATES - 3)
 const left = ride(() => 2, 25)
 assert.equal(stepSlalom(left.s, course, dt, course.x + 90, course.z), 'off')
+
+// Flying fish: off the bow and not under it, straight in the air, and back in the water.
+const school = makeSchool()
+let went = 0, n = 0
+const seq = () => ((n = (n * 16807 + 11) % 2147483647) / 2147483647)
+for (let i = 0; i < 60 * 120; i++) {
+  const x = 0, z = (i / 60) * 9
+  const before = school.fish.map((f) => ({ ...f }))
+  if (stepSchool(school, 1 / 60, x, z, 0, 9, i < 60 * 100, seq)) went++
+  school.fish.forEach((f, k) => {
+    const b = before[k]!
+    if (f.up && b.up) assert.equal(f.yaw, b.yaw, 'nothing turns in the air')
+    if (f.up) assert.ok(Math.hypot(f.x - x, f.z - z) > 0.8, 'he does not ride through them')
+    assert.ok(glide(f) < 0.63)
+  })
+}
+assert.ok(went > 7 && went < 21, `${went} schools in a hundred seconds`)
+assert.ok(school.fish.every((f) => !f.up))
+const still = makeSchool()
+for (let i = 0; i < 6000; i++) assert.ok(!stepSchool(still, 1 / 60, 0, 0, 0, 3, true, seq))
 
 console.log('alive: the slalom holds')

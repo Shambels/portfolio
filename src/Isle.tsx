@@ -8,6 +8,7 @@ import {
 import { fractal } from './noise'
 import { HUT_AT, HUT_CLEAR } from './hut'
 import { band, toon } from './toon'
+import { parted } from './pen'
 import { ISLE_TILES, spot, spotted } from './cast'
 import { ISLES, ISLE_EXTENT, type Isle as IsleData, isleHeight, isleShore } from './isles'
 import { STAIR, stairDoor, stairPortal } from './stairs'
@@ -174,7 +175,8 @@ function grow() {
 
   const bush = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide })
   bush.colorNode = toon(SHRUB, { twoSided: true, sunlit: FROND_LIT.mul(0.8) })
-  bush.positionNode = sway(0.2, 0.05)
+  // And it gives way to him: it is already in the world by here.
+  bush.positionNode = sway(0.2, 0.05).add(parted(positionLocal, positionGeometry.y.sub(0.1).clamp(0, 0.7)))
 
   const rock = new THREE.MeshBasicNodeMaterial()
   rock.colorNode = toon(mix(ROCK, CRAG, band(0.08, fractal(positionWorld.mul(1.9), 2), 0.02)))
