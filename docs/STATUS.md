@@ -10080,3 +10080,22 @@ Seb's: the frame rate on the laptop and a phone, and whether any island is now t
 who has no preference, arrives at dusk now.
 
 Seb's: whether dusk is bright enough on a phone outdoors.
+
+## Over an island is not on it (23 December 2026)
+
+- [x] Jumping toward land, he began getting off the board the moment there was ground
+      under him, however far down it was; half way off, the project islands took the
+      fall away and stood him on the grass, at a walk, with the camera after him.
+- [x] Now he stays on the board, at its speed, until he is `TOUCHDOWN` (0.35 s) from
+      landing. From the top of a jump that is the last half metre. A jump that crosses
+      an island never slows, and a second jump taken as he is coming down puts him back
+      on the board. The fall is always finished; nothing is snapped to the ground.
+- [x] Space in the first half second up the home isle's beach did nothing: the hull was on
+      the sea the beach stands over, and jumped from there. It jumps from the sand.
+- [x] The camera's arrival shot waits for the landing too.
+- [x] Riding up a beach is as it was.
+- [x] Held in `beach.check.ts`, and run in the world: over the edge of Sqrubs' island,
+      onto it, across it on two jumps, and onto and over the home isle's sand.
+
+Seb's: whether 0.35 s feels right by hand. Longer is a softer step off; shorter is
+later.

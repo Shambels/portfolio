@@ -39,6 +39,16 @@ export const WALK_FULL = 0.34
 export const BEACH = 1.25
 
 /**
+ * Seconds before he comes down that he starts getting off the board, when it is
+ * out of the air that he arrives on land. Until then he is a man on a board going
+ * over an island, at a board's speed, and may be over it and gone: a jump that
+ * crosses one never touches any of this. It is time and not height, so that a
+ * high fall gives him the same warning as a low one: from the top of a jump it is
+ * the last half metre.
+ */
+export const TOUCHDOWN = 0.35
+
+/**
  * His speed on foot, as a multiple of `SPEED`, against `AGILITY.surfer.speed` on
  * the board. It went up with the stride and not instead of it: 2.4 units a
  * second against a 76 cm step is three paces a second, which is a walk, and the
@@ -116,10 +126,14 @@ export const carried = (land: number) => S(0.32, 0.94, land)
  *
  * Invariant 6: a visitor who asked for less motion gets the change of mode and
  * not the second and a quarter of choreography in front of it.
+ *
+ * `within` is how long he has until he is down, and `aloft` whether he is up at
+ * all: with longer than `TOUCHDOWN` of air left it does not matter what is under
+ * him, and one who had begun to get off, and jumped again, gets back on.
  */
 export function ashore(was: number, groundH: number, dt: number, instant = false,
-  within = BEACH): number {
-  const want = S(WALK_IN, WALK_FULL, groundH)
+  within = BEACH, aloft = false): number {
+  const want = aloft && within > TOUCHDOWN ? 0 : S(WALK_IN, WALK_FULL, groundH)
   if (instant) return want
   // `within` is how long he has: `BEACH` on his feet, and less than that when
   // he is in the air over the sand and the ground is coming up at him — the

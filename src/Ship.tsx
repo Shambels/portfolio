@@ -914,6 +914,10 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
    *  trick it is waits on whether the finger flicks (`SETTLE`). */
   const pending = useRef<{ n: number; afoot: boolean; at: number } | null>(null)
   const overSand = useRef(false)  // in the air off the water, above the sand
+  /** In the air on the board's own arc — off the water, a crest, the ramp, the
+   *  rail — and not come down yet, whatever is under him and however far he has
+   *  got off it. A hop on foot is not this: that is `hop`. */
+  const arcing = useRef(false)
   // The second jump (`trick.ts`): the trick under way, whether this time in
   // the air has had its one, and how many there have been, which picks the next.
   const trick = useRef<Trick | null>(null)
@@ -1032,14 +1036,16 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     // given the time the fall has left, out of last frame's arc.
     const groundHere = footing(g.position.x, g.position.z)
     const drop = Math.max(hull.current - (groundHere - FOOT_DROP), 0)
-    const within = walks && flew.current
+    // Off it by a hand, or the hill has come up to him and he is on it.
+    const high = walks && arcing.current && drop > 0.05
+    const within = high
       ? (hullVel.current + Math.sqrt(hullVel.current * hullVel.current + 2 * GRAV * drop)) / GRAV
       : BEACH
     // What he walks on is `footing`, and whether he does is `stride`: the
     // same thing, but for the parts of the project islands the board keeps —
     // and the rail, wherever he is on it.
     const strideHere = grind.current ? 0 : stride(g.position.x, g.position.z)
-    beached.current = walks ? ashore(beached.current, strideHere, dt, REDUCED, within) : 0
+    beached.current = walks ? ashore(beached.current, strideHere, dt, REDUCED, within, high) : 0
     const afoot = beached.current
     if (afoot <= 0) overSand.current = false
 
@@ -1343,7 +1349,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       // on. The door could never open. What was meant by it is `afoot`, which
       // already says he is on his feet on land, and that is the whole test.
       caveWait.current = Math.max(0, caveWait.current - dt)
-      if (walks && afoot > 0.9 && hop.current <= 0 && caveWait.current <= 0) {
+      if (walks && afoot > 0.9 && !arcing.current && hop.current <= 0 && caveWait.current <= 0) {
         const door = atDoor(g.position.x, g.position.z, yaw.current, groundHere)
         if (door) {
           // Onto the rail where he already is, rather than at the end of it.
@@ -1491,7 +1497,7 @@ const RISE = 10
     // written before anything below reads a floor.
     // On foot it is his soles, not the hull's keel.
     FOOT.y = model !== 'surfer' ? 1e9
-      : beached.current > 0.5 ? groundY.current + hop.current - GROUND
+      : beached.current > 0.5 && !arcing.current ? groundY.current + hop.current - GROUND
         : hull.current - GROUND - SIT
     let ride = 0
     let roll = 0
@@ -1518,7 +1524,11 @@ const RISE = 10
       // island, so that `max` against the water is the water.
       // On Tablo's rail the rail is the floor — the same floor every other
       // rule here already knows how to stand on.
-      const bed = walks ? Math.max(plateau(g.position.x, g.position.z) + SIT, grind.current ? railY.current : -1e9) : -1e9
+      // Coming down with the board already on its way to his arm, it is his soles
+      // that land: the floor is as much lower as they are, and he does not drop
+      // onto it a frame later.
+      const sit = arcing.current ? SIT - (SIT + FOOT_DROP) * carried(afoot) : SIT
+      const bed = walks ? Math.max(plateau(g.position.x, g.position.z) + sit, grind.current ? railY.current : -1e9) : -1e9
       const dry = bed > surface
       if (reset.current) {
         // A deep link puts the hull down beside a landmark. It arrives floating,
@@ -1540,8 +1550,11 @@ const RISE = 10
       lastSurface.current = surface
 
       // Never, on foot on an island: the hull is under his arm then, and his
-      // air is the hop's.
-      const flying = !(walks && dry && afoot >= 0.5) && hull.current > Math.max(surface, bed) + SKIN
+      // air is the hop's. Unless he is still coming down on it (`arcing`), and
+      // then the fall is the hull's to the end. It used to be stopped where it
+      // was, half way off the board, and a man over an island was put down on it.
+      let flying = !(walks && dry && afoot >= 0.5 && !arcing.current) && hull.current > Math.max(surface, bed) + SKIN
+      let arc = walks && flying && (afoot < 0.5 || arcing.current)
       // Off the top of a crest: the kick that turns a hop into a jump. A
       // crest's, and not a beach's — riding up onto an island is a climb.
       if (flying && !flew.current && hullVel.current > water.popMin && !dry) {
@@ -1569,7 +1582,15 @@ const RISE = 10
       // taken in a trough and nothing had to say so — the sea is already moving
       // him. `flew` goes with it so `POP` does not compound it next frame:
       // that kick is what a *crest* gives you, and this is what his legs do.
-      if (jump && !flying && afoot < 0.5) {
+      // Off the isles' sand with the board still under him, the hull is on the sea
+      // the beach stands over, and a jump from down there never came up through it.
+      // It starts from the sand.
+      const sandHere = groundHere - FOOT_DROP * carried(afoot)
+      if (jump && afoot > 0 && afoot < 0.5 && !dry && groundHere > 0.05 && hull.current < sandHere + SKIN) {
+        hull.current = sandHere + 1e-3
+        hullVel.current = JUMP
+        flew.current = flying = arc = true
+      } else if (jump && !flying && afoot < 0.5) {
         hullVel.current = Math.min(hullVel.current + JUMP, water.launch)
         flew.current = true
       }
@@ -1581,14 +1602,15 @@ const RISE = 10
         // The push and no somersault for whoever asked for less motion.
         if (!REDUCED) pending.current = { n: input.gesture.n, afoot: afootNow, at: state.clock.elapsedTime }
       }
-      const over = Math.max(surface, bed)
+      // The sand as well, or he could push off the air just over a beach.
+      const over = Math.max(surface, bed, arc && groundHere > 0.05 ? groundHere - FOOT_DROP : -1e9)
       if (!flying && hop.current <= 0) {
         spent.current = false
         pending.current = null
       }
-      else if (press && flying && afoot < 0.5 && !spent.current && hull.current - over > AIR_CLEAR) {
+      else if (press && arc && !spent.current && hull.current - over > AIR_CLEAR) {
         hullVel.current = Math.min(Math.max(hullVel.current + AIR_PUSH, AIR_JUMP), water.launch)
-        start(false)
+        start(afoot > 0.5)
       } else if (press && afoot > 0.9 && hop.current > AIR_CLEAR && !spent.current && caveS.current === null) {
         hopVel.current = Math.max(hopVel.current + AIR_PUSH, AIR_JUMP)
         start(true)
@@ -1630,7 +1652,7 @@ const RISE = 10
       // it is applied at the floor and nowhere else, so it can only ever act
       // on a board that is actually on the deck.
       const up = walks ? climb(g.position.x, g.position.z, vel.current.x, vel.current.z) : 0
-      if (dry && walks && afoot >= 0.5) {
+      if (dry && walks && afoot >= 0.5 && !flying) {
         // On foot on an island the hull is the board under his arm, and it
         // stays on the floor under him: his vertical is the hop's, and one
         // landing is one landing.
@@ -1711,7 +1733,7 @@ const RISE = 10
       // he lands to the same rule. Riding on from the sea is an arrival, and
       // an arrival at speed is a shove of its own: the faster he comes up the
       // shore, the harder the berg dips at the edge he came up.
-      const standing = walks && dry && (afoot < 0.5 ? hull.current <= bed + 0.02 : hop.current <= 0)
+      const standing = walks && dry && (afoot < 0.5 || arc ? hull.current <= bed + 0.02 : hop.current <= 0)
       const there = standing && overBerg(g.position.x, g.position.z)
       if (there && !onBerg.current && BERG_AT && !REDUCED) {
         kick(g.position.x - BERG_AT.pos[0], g.position.z - BERG_AT.pos[2],
@@ -1758,7 +1780,11 @@ const RISE = 10
         // a ledge he drops off it under the hop's gravity.
         const fl = footing(g.position.x, g.position.z)
         if (caveS.current !== null) groundY.current = stairAt(caveS.current).y
-        else if (plateau(g.position.x, g.position.z) > ground(g.position.x, g.position.z) &&
+        else if (arc) {
+          // The arc is the hull's, and there is no hop in it.
+          groundY.current = fl
+          hop.current = hopVel.current = 0
+        } else if (plateau(g.position.x, g.position.z) > ground(g.position.x, g.position.z) &&
           (hop.current > 0 || hopVel.current !== 0 || groundY.current - fl > LEDGE)) {
           hop.current += groundY.current - fl
           groundY.current = fl
@@ -1771,7 +1797,7 @@ const RISE = 10
         // hull's is — into the bounce spring, and into his knees — because it
         // is the same landing and the rider should not have to know which
         // surface he came down on.
-        if (jump && afoot > 0.5 && hop.current <= 0) hopVel.current = JUMP
+        if (jump && !arc && afoot > 0.5 && hop.current <= 0) hopVel.current = JUMP
         if (hop.current > 0 || hopVel.current !== 0) {
           hopVel.current -= HOP_G * dt
           hop.current += hopVel.current * dt
@@ -1799,7 +1825,8 @@ const RISE = 10
         // knees and into the bounce spring the way a hop's does, and the
         // hull's own fall under him — on to a sea that is under the island —
         // is no longer his. Landing is a thing that happens once.
-        if (flying && overSand.current && ride <= sand) {
+        // On a project island the floor above has already spent it.
+        if (flying && overSand.current && ride <= sand && hullVel.current < 0) {
           springVel.current.y += -hullVel.current * water.squash
           RIDE.slam = Math.min(-hullVel.current / SPLASH_FULL, 1)
           hullVel.current = 0
@@ -1812,6 +1839,8 @@ const RISE = 10
         heel *= 1 - afoot
         vertAccel *= 1 - afoot
       }
+      // Up for as long as the hull is over whatever he would land on.
+      arcing.current = arc && hull.current > Math.max(surface, bed, footing(g.position.x, g.position.z) - FOOT_DROP) + 1e-3
     }
 
     // Acceleration this frame, all three axes at once — so a diagonal that also
@@ -1913,7 +1942,7 @@ const RISE = 10
     // position is one from each. Published here, after both have settled.
     SHIP.pos.set(g.position.x, body.current.position.y, g.position.z)
     SHIP.vel.copy(vel.current)
-    SHIP.walking = walks && afoot > 0.9 && hop.current <= 0 && caveS.current === null
+    SHIP.walking = walks && afoot > 0.9 && !arcing.current && hop.current <= 0 && caveS.current === null
     // Pianow's keys. The one under the board goes down and stays down while
     // he is on it; arriving on one strikes it — riding onto it as hard as he
     // is going, and landing on it from a jump harder. On foot it is the key
@@ -1924,7 +1953,7 @@ const RISE = 10
       const dz = g.position.z - cz
       const floor = plateau(g.position.x, g.position.z)
       const on = floats
-        ? walks && !grind.current && (afoot < 0.5 ? hull.current - floor <= KEY_ON
+        ? walks && !grind.current && (afoot < 0.5 || arcing.current ? hull.current - floor <= KEY_ON
           : hop.current <= 0 && groundY.current - floor <= KEY_ON - SIT)
         : SHIP.pos.y - floor <= KEY_HOVER
       const under = on ? keyAt(dx * c - dz * sn, dx * sn + dz * c) : -1
@@ -1945,7 +1974,7 @@ const RISE = 10
       ragNear.current = Math.hypot(dx, dz) < r + RAG_ASK + (ragNear.current ? RAG_LEAVE : 0) + (model === 'boat' ? r : 0)
       const floor = plateau(g.position.x, g.position.z)
       const on = floats
-        ? walks && (afoot < 0.5 ? hull.current - floor <= SIT + 0.02 : hop.current <= 0 && groundY.current - floor <= 0.05)
+        ? walks && (afoot < 0.5 || arcing.current ? hull.current - floor <= SIT + 0.02 : hop.current <= 0 && groundY.current - floor <= 0.05)
         : SHIP.pos.y - floor <= KEY_HOVER
       stepRag(dt, ragNear.current, dx * c - dz * sn, dx * sn + dz * c, on, HITS, REDUCED)
     }
@@ -2058,7 +2087,9 @@ const RISE = 10
     // world begins is not somewhere he arrived, and a visitor who asked for
     // less motion gets none of it. A disc on the map is an arrival, and the one
     // that has him standing still for all of it.
-    const at = vistaAt(g.position.x, g.position.z, vista.current)
+    // Not from the air: jumped over, an island is not somewhere he has got to, and
+    // landed on, he gets there as he lands.
+    const at = arcing.current ? vista.current : vistaAt(g.position.x, g.position.z, vista.current)
     if (cut) pan.current = null
     if (at !== vista.current && at >= 0 && !pan.current && began.current && rail === null && !REDUCED) {
       pan.current = panFrom(g.position.x, g.position.z)

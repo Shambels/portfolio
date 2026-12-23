@@ -17,7 +17,7 @@
  */
 import assert from 'node:assert/strict'
 import { ISLES, ground, isleHeight, isleShore } from './isles.ts'
-import { BEACH, FOOT_DROP, MAX_CLIMB, STEP as STEP_UP, altitude, ashore, carried, follow, scarp } from './beach.ts'
+import { BEACH, FOOT_DROP, MAX_CLIMB, STEP as STEP_UP, TOUCHDOWN, altitude, ashore, carried, follow, scarp } from './beach.ts'
 
 const isle = ISLES[0]!
 /** Riding speed. The real approach decelerates; this one does not. */
@@ -176,4 +176,36 @@ console.log(`beach: ok — ${(worstDeep * 100).toFixed(1)} cm into the sand at w
   assert.equal(at(0.45, STEP_UP), -0.02, 'a drawer is a step')
   assert.equal(at(0.45, STEP_UP + 0.3), 0.02, 'a hop does not get him onto a drawer')
   console.log(`step: ok — ${STEP_UP} m up, a plinth stepped and a drawer jumped`)
+}
+
+/* ---------------------------------------------------------------------------
+ * And out of the air. Over an island he is a man on a board until he is about to
+ * be on it: a jump that crosses one leaves him riding, and one that ends on it has
+ * him on his feet as he lands and not before.
+ * ------------------------------------------------------------------------ */
+{
+  const G = 9 // `GRAV` in `Ship.tsx`
+  const over = (v0: number, from: number, to: number, again = 0) => {
+    let y = 0, v = v0, l = 0, most = 0, off = 0, left = Infinity
+    for (let t = 0; y > 0 || t === 0; t += DT) {
+      left = (v + Math.sqrt(v * v + 2 * G * y)) / G
+      if (again && t >= again && t < again + DT) v = Math.max(v, 4.2)
+      const x = t * RUN
+      l = ashore(l, x > from && x < to ? 0.45 : 0, DT, false, left, y > 0.05)
+      if (l > 0 && !off) off = left
+      most = Math.max(most, l)
+      v -= G * DT
+      y += v * DT
+    }
+    return { l, most, off }
+  }
+  // Five metres of island under the middle of a jump ten long.
+  assert.equal(over(5.2, 2, 7).most, 0, 'he starts getting off over an island he is jumping')
+  const down = over(5.2, 2, 99)
+  assert.ok(down.l > 0.98, `he lands ${down.l.toFixed(2)} of the way off his board`)
+  assert.ok(down.off <= TOUCHDOWN + DT, `he starts ${down.off.toFixed(2)} s up`)
+  // And a second jump taken as he was getting off puts him back on.
+  const saved = over(5.2, 2, 12, 0.95)
+  assert.ok(saved.most > 0 && saved.l === 0, 'a jump saved at the last moment still walks')
+  console.log(`air: ok — over an island he rides, and he gets off ${TOUCHDOWN} s before he is down`)
 }

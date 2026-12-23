@@ -161,6 +161,9 @@ Breaking one is allowed. Doing it without saying so is not.
   if he is being steered sideways, otherwise a backflip, a kickflip and a spin
   in turn, and on foot the backflip. It turns the man and the board as drawn,
   never the craft, and its pace is what is left of the air, read every frame.
+  Out of the air he starts getting off the board `TOUCHDOWN` (0.35 s) before he
+  lands and not before (`arcing` in `Ship.tsx`), so an island can be jumped over at
+  a board's speed; no island pans the camera until he is down on it.
   The project islands are not a wall for him either, since the props:
   he rides up their beaches on the board — `plateau()` in `world.ts` is the
   floor, the island mesh's own profile with the Scrabble plinth on top, and
