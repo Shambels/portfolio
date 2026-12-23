@@ -10061,3 +10061,22 @@ draw calls and 530k → 608k triangles, beside Tablo 102 → 125 and 483k → 52
 the Sudoku Solver 53 → 77 and 467k → 540k.
 
 Seb's: the frame rate on the laptop and a phone, and whether any island is now too busy.
+
+## The world has a sunset (23 December 2026)
+
+- [x] The site's dark reaches the world. By day it is the golden hour it was, to the
+      number; in the dark the sun goes from 15.7 degrees up to 4.5, the sky is the
+      front page's night (#171a3c, #5d3154, #e2734a on the water, brought back through
+      the tone map), the sea is dark blue with the horizon in it, the shadows are violet
+      and there are stars above. Ice, foam, the fall and the clouds follow.
+- [x] The switch in the top bar is shown in the world, and turns it in two seconds,
+      as it does the front page. At once under reduced motion.
+- [x] `src/hour.ts`: every colour with two ends is one uniform, moved on the CPU while
+      the hour turns. The shaders have no second palette in them; what was added is
+      the stars.
+- [x] The curtain, the flight in and the text over the water follow it.
+
+**A change to what a visitor sees first**: one whose system is in dark mode, or
+who has no preference, arrives at dusk now.
+
+Seb's: whether dusk is bright enough on a phone outdoors.

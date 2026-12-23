@@ -4,7 +4,7 @@ import {
   positionWorld, smoothstep, vec3,
 } from 'three/tsl'
 import * as THREE from 'three/webgpu'
-import { SUN } from './Scenery'
+import { SHADE as FILL, SUNLIGHT as KEY, sunDir as L, tone } from './hour'
 
 /**
  * The world's light. One function every
@@ -31,12 +31,11 @@ import { SUN } from './Scenery'
 type Vec3 = THREE.Node<'vec3'>
 type Float = THREE.Node<'float'>
 
-const L = vec3(SUN.x, SUN.y, SUN.z)
 /** Fill, in shadow: the ambient's 2.1 × #8fa9c9 / π, pulled toward violet. */
-const SHADE = vec3(0.25, 0.23, 0.43)
+const SHADE = tone(FILL.day, FILL.dusk)
 /** What full sun adds on top of the fill: 3.0 × #ffcb92 / π. */
-const SUNLIGHT = vec3(0.955, 0.57, 0.275)
-const RIM = vec3(1.0, 0.62, 0.32)
+const SUNLIGHT = tone(KEY.day, KEY.dusk)
+const RIM = tone([1.0, 0.62, 0.32], [1.1, 0.4, 0.17])
 
 /** A hard step at `edge` that is `w` wide either side — a band edge, drawn. */
 export const band = (edge: number, x: Float, w = 0.04): Float => smoothstep(edge - w, edge + w, x)

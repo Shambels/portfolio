@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { DIM } from './hour'
 import * as THREE from 'three/webgpu'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
@@ -167,7 +168,7 @@ function build() {
       .mul(hash(instanceIndex.mul(31)).mul(0.9).add(0.45))
       .mul(step(PARKED / 2, attr.y)),
   )
-  material.colorNode = FOAM
+  material.colorNode = FOAM.mul(DIM)
   // No emissive node anywhere here, which is the point: `Post` blooms the
   // emissive buffer only, so foam cannot glow however much of it piles up.
   // A droplet is a disc with an edge rather than a soft dot: drawn spray.

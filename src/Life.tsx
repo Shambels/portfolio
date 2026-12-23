@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
 import { attribute, positionGeometry, positionLocal, vec3 } from 'three/tsl'
+import { DIM } from './hour'
 import { Ink } from './Ink'
 import { INSTANCE_INK } from './toon'
 import { SHIP } from './Ship'
@@ -254,6 +255,7 @@ export function Life() {
 
     const ring = new THREE.RingGeometry(0.55, 0.8, 18).rotateX(-Math.PI / 2)
     const foam = new THREE.MeshBasicNodeMaterial({ color: '#e6f4ff', transparent: true, opacity: 0.55, depthWrite: false })
+    foam.colorNode = vec3(0.79, 0.9, 1).mul(DIM)
     const star = new THREE.OctahedronGeometry(0.42)
     const fire = new THREE.MeshBasicNodeMaterial()
 

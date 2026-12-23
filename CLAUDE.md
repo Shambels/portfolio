@@ -368,10 +368,13 @@ src/routes/home.tsx     /{lang} — the front page: the mark, the name, one line
 src/theme.ts            night and day: `data-theme` on <html>, written in the head
                         before the first paint — the system's until the visitor
                         chooses, then theirs. Dark with no script. The world is
-                        in neither, and by day the stages are a
+                        in it: dark is its sunset. By day the stages are a
                         panel of deep water ("the deep" in `index.css`)
                         Switching moves the hour: `--day` goes 0 to 1 in CSS, by
                         way of dawn, and the sky, the page and the sea read it
+src/hour.ts             the same in the world: golden hour by day, the last of the
+                        sunset in the dark. Where the sun is, and `tone()`, which
+                        is what a colour that has to follow it is asked for with
 src/sheet.ts            the characters the beach is drawn with: a sheet of them
                         for night, dawn and day, mixed by the hour — shared by
                         the sea and what stands round it

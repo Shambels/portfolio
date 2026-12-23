@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
 import { abs, atan, cameraPosition, fract, mix, normalize, oneMinus, positionLocal, positionWorld, smoothstep, vec3 } from 'three/tsl'
 import { fractal } from './noise'
+import { tone } from './hour'
 import { band, toon } from './toon'
 import { BERG_FACING, ISLAND_SPREAD, LANDMARKS, type Landmark } from './world'
 import { GROUND, PROFILE, profileOf, rim, seedOf } from './plateau'
@@ -44,6 +45,9 @@ const DAMP = vec3(0.62, 0.51, 0.35)
 // The snow is over white on purpose: the sun is low and behind every landmark,
 // so a flat top sits in the half-tone, and at 0.9 it read as lavender felt.
 const SNOW = vec3(1.08, 1.1, 1.14)
+/** Ice is as bright as the sky in it, so it goes further down with the light than
+ *  the fill alone would take it. */
+const GLASS = tone([1, 1, 1], [0.62, 0.55, 0.72])
 const ICE_HI = vec3(0.34, 0.88, 1.2)
 const ICE_LO = vec3(0.14, 0.66, 0.98)
 const ICE_DEEP = vec3(0.08, 0.42, 0.62)
@@ -142,7 +146,7 @@ export function Islands() {
     rink = mix(rink, SNOW, crack(plates, 0.016).mul(0.85).max(crack(net, 0.012).mul(0.4)).max(streak.mul(0.12)))
     ice = mix(ice, rink, band(-0.15, ly, 0.025))
     const berg = new THREE.MeshBasicNodeMaterial()
-    berg.colorNode = mix(toon(ice, { glance: 0.06 }), toon(SNOW), band(-0.035, ly.add(lb.mul(0.025)), 0.008))
+    berg.colorNode = mix(toon(ice.mul(GLASS), { glance: 0.06 }), toon(SNOW), band(-0.035, ly.add(lb.mul(0.025)), 0.008))
     const bi = LANDMARKS.findIndex((l) => l.landmark === FLOATS)
     if (bi >= 0) {
       const l = LANDMARKS[bi]!

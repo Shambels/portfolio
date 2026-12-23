@@ -172,11 +172,11 @@ export default function LocaleLayout() {
         {/* Day and night. Beside the menu rather than in it: it is the one
             setting that is worth pressing to see what it does. Both pictures
             are here and the stylesheet shows the one it would change to, so
-            the prerendered page is never wrong; it hides where the page has
-            its own light (the world) and where there is no script to press
-            it. */}
+            the prerendered page is never wrong; it hides where there is no
+            script to press it. In the world it moves the sun (`hour.ts`). */}
         <button type="button" className="leave sky" aria-label={t.lightMode} aria-pressed={theme === 'light'}
-          onClick={() => void switchTheme()}>
+          // Blurred in the world, where the space bar he jumps with would press it again.
+          onClick={(e) => { if (world) e.currentTarget.blur(); void switchTheme() }}>
           <svg className="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
             <path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.1 1.1M11.85 11.85l1.1 1.1M3.05 12.95l1.1-1.1M11.85 4.15l1.1-1.1"
               fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />

@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu'
 import {
   abs, clamp, float, mix, oneMinus, pow, smoothstep, time, uv, vec3,
 } from 'three/tsl'
+import { DIM } from './hour'
 import { fractal } from './noise'
 import { fallAt, fallFoot, fallGround } from './falls'
 
@@ -132,7 +133,7 @@ export function Fall() {
     })
     // White where it is broken and where it has fallen far enough to be air as
     // much as water.
-    water.colorNode = mix(mix(WATER, PALE, flow), FOAM, smoothstep(0.55, 1, d))
+    water.colorNode = mix(mix(WATER, PALE, flow), FOAM, smoothstep(0.55, 1, d)).mul(DIM)
     // Thin at the two sides, gone at the lip for a hand's breadth so the water
     // does not look welded to the rock, and blooming at the foot.
     const sides = oneMinus(pow(abs(u.mul(2).sub(1)), float(3.2)))
@@ -146,7 +147,7 @@ export function Fall() {
     })
     const churn = fractal(
       vec3(uv().x.mul(16), uv().y.mul(4).add(time.mul(0.7)), 9.3), 3)
-    spray.colorNode = FOAM
+    spray.colorNode = FOAM.mul(DIM)
     spray.opacityNode = clamp(
       oneMinus(uv().y).mul(0.85).mul(churn.mul(0.5).add(0.6)), 0, 1)
 

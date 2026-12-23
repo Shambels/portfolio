@@ -2,12 +2,13 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three/webgpu'
 import { useFrame } from '@react-three/fiber'
 import {
-  Fn, If, abs, cameraPosition, clamp, cos, dot, float, length, max, mix, normalize, oneMinus, positionLocal, positionWorld, pow, reflect, sin, smoothstep, time,
+  Fn, If, abs, cameraPosition, clamp, cos, dot, float, floor, fract, length, max, mix, normalize, oneMinus, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, time,
   uniform, vec2, vec3,
 } from 'three/tsl'
 import { fractal } from './noise'
 import { PHONE, octaves, off } from './device'
 import { LAGOONS, SHOAL, SHOALS, SPLASH, shoal } from './world'
+import { SHADE, SUN, SUNLIGHT, hue, level, stepHour, sunDir, tone } from './hour'
 import type { Sea } from './WorldGate'
 
 /**
@@ -43,7 +44,8 @@ import type { Sea } from './WorldGate'
 // sun disc, its glow and the glitter path on the water are all behind the
 // camera now, so none of them is in frame. The warm horizon below is what is
 // left of golden hour, and the fill was cut to buy the contrast back.
-export const SUN = new THREE.Vector3(-0.66, 0.27, 0.7).normalize()
+//
+// The direction itself is `hour.ts`'s, because at dusk it is lower.
 
 // The palette, and it is `.stage`'s in `index.css`, top to bottom: the sky here is
 // `--sky` in `index.css` and these are its stops, inverted back through the
@@ -57,13 +59,16 @@ export const SUN = new THREE.Vector3(-0.66, 0.27, 0.7).normalize()
 // frame is the anti-solar half. WARM_FLOOR is the answer — the waterline is
 // gold all the way round, a little hotter to port, and the world reads as the
 // same evening as the page in front of it.
-const ZENITH = vec3(0.0198, 0.1071, 0.2628)
-const HAZE_COOL = vec3(0.1847, 0.3781, 0.5229)
-const HAZE_WARM = vec3(2.7722, 0.4451, 0.1588)
+//
+// The second of each pair is the site's dark: the front page's night sky, got back
+// through the tone mapping the same way. #171a3c overhead, #5d3154, #e2734a on the water.
+const ZENITH = tone([0.0198, 0.1071, 0.2628], [0.0228, 0.0248, 0.0672])
+const HAZE_COOL = tone([0.1847, 0.3781, 0.5229], [0.1188, 0.0478, 0.0999])
+const HAZE_WARM = tone([2.7722, 0.4451, 0.1588], [1.05, 0.165, 0.058])
 /** How much of the gold the anti-solar horizon keeps. 0 is where this started,
  *  and with the sun behind the camera it was a fog bank. High enough that what
  *  is left is a hair of extra heat to port rather than a side of the sky. */
-const WARM_FLOOR = 0.92
+const WARM_FLOOR = level(0.92, 0.72)
 /** Where the warm band gives out and the blue takes over, in `lift` below. */
 const SKY_BREAK = 0.22
 /**
@@ -77,22 +82,25 @@ const SKY_BREAK = 0.22
  * there anyway.
  */
 const SKY_TOP = 0.18621
-const SUN_TINT = vec3(1.0, 0.624, 0.2623)
-const CLOUD_LIT = vec3(1.0, 0.7454, 0.6038)
+const SUN_TINT = tone([1.0, 0.624, 0.2623], [1.35, 0.36, 0.1])
+/** The disc's edge, as a cosine: a sun that low is a bigger one. */
+const SUN_DISC = level(0.99955, 0.9985)
+const STARS = level(0, 1)
+const CLOUD_LIT = tone([1.0, 0.7454, 0.6038], [0.652, 0.1775, 0.1515])
 // Pink, not grey. A cumulus at this sun angle is lit from underneath, and the
 // shaded side of one takes the horizon's warmth rather than the zenith's blue.
-const CLOUD_DARK = vec3(0.3278, 0.1714, 0.2384)
+const CLOUD_DARK = tone([0.3278, 0.1714, 0.2384], [0.0626, 0.0373, 0.0811])
 // The same white the spray is made of, so a whitecap and the foam the ship
 // tears off the same water are not two different whites.
-const FOAM = vec3(0.86, 0.93, 0.97)
+const FOAM = tone([0.86, 0.93, 0.97], [0.405, 0.374, 0.6])
 // And the shallows. Water over sand is not water over four hundred metres of
 // nothing: it is the sand, lit through a metre of sea. The isle is 70 m across
 // with a shelf all the way round it, which is what a lagoon is and what the
 // turquoise in every photograph of one actually is — so it is worth two
 // colours and a distance, and the three project islands get the same fringe at
 // their own scale for the same reason.
-const LAGOON = vec3(0.09, 0.68, 0.62)
-const SHORE_WATER = vec3(0.34, 0.86, 0.76)
+const LAGOON = tone([0.09, 0.68, 0.62], [0.0314, 0.1366, 0.1687])
+const SHORE_WATER = tone([0.34, 0.86, 0.76], [0.0744, 0.2378, 0.2897])
 
 // Invariant 6: nothing drifts, ripples or sparkles when motion is not wanted.
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -111,8 +119,6 @@ const onlyWhere = (here: THREE.Node<'bool'>, node: () => Float, other: number): 
     If(here, () => { v.assign(node()) })
     return v
   })() as unknown as Float
-
-const sunDir = vec3(SUN.x, SUN.y, SUN.z)
 
 /** Stylised cumulus, drawn on the sky itself — projected to a plane, so no geometry. */
 function clouds(dir: Vec3) {
@@ -151,7 +157,7 @@ function sky(dir: Vec3, { lit = true } = {}): Vec3 {
   // Warmth still falls off away from the sun — the waterline is hottest to
   // port, where the sun is — but it falls to WARM_FLOOR, not to nothing.
   const lift = clamp(up.div(SKY_TOP), 0, 1)
-  const warmth = mix(float(WARM_FLOOR), float(1), pow(dot(dir, sunDir).mul(0.5).add(0.5), 1.8))
+  const warmth = mix(WARM_FLOOR, float(1), pow(dot(dir, sunDir).mul(0.5).add(0.5), 1.8))
   const horizon = mix(HAZE_COOL, HAZE_WARM, warmth)
   let col = mix(horizon, HAZE_COOL, smoothstep(0, SKY_BREAK, lift))
   col = mix(col, ZENITH, smoothstep(SKY_BREAK, 1, lift))
@@ -159,9 +165,18 @@ function sky(dir: Vec3, { lit = true } = {}): Vec3 {
 
   if (!lit) return col
 
+  // Stars, once it is dark enough for them, over the part of the sky that is: the
+  // sky cut into cells, a few hundred of which have one, off centre in it.
+  const cell = dir.mul(90)
+  const id = floor(cell)
+  const lot = (k: number) => fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))).mul(43758.5453).mul(k))
+  const off = length(fract(cell).sub(vec3(lot(1.7), lot(2.3), lot(3.1)).mul(0.5).add(0.25)))
+  const star = step(0.985, lot(1)).mul(oneMinus(smoothstep(0.05, 0.16, off))).mul(lot(5.3).mul(0.7).add(0.3))
+  col = col.add(vec3(0.9, 0.86, 1).mul(star).mul(smoothstep(0.1, 0.34, dir.y)).mul(STARS))
+
   const c = clouds(dir)
   col = mix(col, mix(CLOUD_DARK, CLOUD_LIT, c.shade.mul(pow(toSun, 0.5).mul(0.6).add(0.4))), c.cover)
-  return col.add(SUN_TINT.mul(smoothstep(0.99955, 0.99992, toSun).mul(1.9)))
+  return col.add(SUN_TINT.mul(smoothstep(SUN_DISC, SUN_DISC.add(oneMinus(SUN_DISC).mul(0.8)), toSun).mul(1.9)))
 }
 
 /* ---------------------------------------------------------------------------
@@ -533,8 +548,8 @@ function underIce(p: Vec2) {
   }
   return s
 }
-const ICE_WATER = vec3(0.1, 0.52, 0.68)
-const ICE_WATER_DEEP = vec3(0.03, 0.3, 0.48)
+const ICE_WATER = tone([0.1, 0.52, 0.68], [0.04, 0.17, 0.27])
+const ICE_WATER_DEEP = tone([0.03, 0.3, 0.48], [0.018, 0.09, 0.17])
 
 /**
  * The three trains at a world XZ: height above the base sea, gradient, and how
@@ -607,6 +622,13 @@ function waves(p: Vec2) {
   }
 }
 
+/** The two lights' colours. The fill is without the violet `CelLightingModel`
+ *  gives it back (`VIOLET` in `toon.ts`). */
+const VIOLET = [1.36, 0.87, 1.1] as const
+const plain = (c: readonly [number, number, number]) => [c[0] / VIOLET[0], c[1] / VIOLET[1], c[2] / VIOLET[2]] as const
+const KEY = hue(SUNLIGHT.day, SUNLIGHT.dusk)
+const FILL = hue(plain(SHADE.day), plain(SHADE.dusk))
+
 export function Scenery({ sea }: {
   /** Which of the two seas the menu is on. The change ramps rather than
    *  switches — see `uRoll`. */
@@ -622,7 +644,13 @@ export function Scenery({ sea }: {
   SEA.roll = uRoll.value = k.current
 
   const sheet = useRef<THREE.Mesh>(null)
+  const sun = useRef<THREE.DirectionalLight>(null)
+  const fill = useRef<THREE.AmbientLight>(null)
   useFrame(({ camera }, delta) => {
+    stepHour(delta)
+    sun.current?.position.copy(SUN).multiplyScalar(80)
+    sun.current?.color.setRGB(KEY.x, KEY.y, KEY.z).multiplyScalar(Math.PI)
+    fill.current?.color.setRGB(FILL.x, FILL.y, FILL.z).multiplyScalar(Math.PI)
     if (PHONE && sheet.current) {
       uMesh.value.set(Math.round(camera.position.x / STRIDE) * STRIDE, Math.round(camera.position.z / STRIDE) * STRIDE)
       sheet.current.position.set(uMesh.value.x, 0, uMesh.value.y)
@@ -644,8 +672,9 @@ export function Scenery({ sea }: {
 
   return (
     <>
-      {/* Sun. Warm and low. */}
-      <directionalLight position={[SUN.x * 80, SUN.y * 80, SUN.z * 80]} color="#ffcb92" intensity={3.0} />
+      {/* Sun. Warm and low; its colour is `hour.ts`'s, written above, and by day
+          is #ffcb92 at 3.0. */}
+      <directionalLight ref={sun} position={[SUN.x * 80, SUN.y * 80, SUN.z * 80]} />
       {/* Fill, not a hemisphere light: hemisphere lights contribute nothing
           through the node pipeline, which is what left the landmarks black.
           Cut from 2.8 with the sun swing: it was carrying every visible surface
@@ -653,8 +682,8 @@ export function Scenery({ sea }: {
           key light on them. 2.1 rather than the 1.7 this started at — at 1.7 the
           shadow side of the mine crushed to navy. A face toward the visitor now
           reads about a fifth brighter than before, a face away a quarter darker,
-          which is the whole point of the swing. */}
-      <ambientLight color="#8fa9c9" intensity={2.1} />
+          which is the whole point of the swing. That is #8fa9c9, by day. */}
+      <ambientLight ref={fill} />
 
       {/* `?debug&off=dome` and `off=water`: the two largest surfaces in the
           frame, hidden to time them. See `device.ts`.
@@ -686,9 +715,9 @@ export function Scenery({ sea }: {
  *   surface, near the camera only — the scribbled highlight of drawn water.
  * - **Foam is white or it is not.**
  */
-const DEEP = vec3(0.008, 0.085, 0.18)
-const MID = vec3(0.01, 0.2, 0.32)
-const LIGHT = vec3(0.03, 0.4, 0.5)
+const DEEP = tone([0.008, 0.085, 0.18], [0.0122, 0.0252, 0.0511])
+const MID = tone([0.01, 0.2, 0.32], [0.02, 0.0484, 0.0957])
+const LIGHT = tone([0.03, 0.4, 0.5], [0.0351, 0.0942, 0.1534])
 
 function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far }: {
   n: Vec3; crest: Float; shal: Float; ice: Float; foam: Float; bounce: Vec3; fresnel: Float; horizon: Vec3; far: Float

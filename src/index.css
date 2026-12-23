@@ -461,10 +461,6 @@ button.leave {
   display: block;
 }
 
-.world .sky {
-  display: none;
-}
-
 @media (scripting: none) {
   .sky {
     display: none;
@@ -3633,6 +3629,26 @@ canvas {
   color: #022226;
 }
 
+/* And at dusk the water is dark again, so all of it turns back. Two seconds,
+   with the sun. */
+.world :is(.foot, .foot a, .foot strong, .hud) {
+  transition: color 2s ease, text-decoration-color 2s ease;
+}
+[data-theme='dark'].world :is(.foot, .foot a, .foot strong, .hud) {
+  color: #f1e6ea;
+  text-decoration-color: #f1e6ea80;
+  text-shadow: 0 0 5px #120d24, 0 0 2px #120d24;
+}
+[data-theme='dark'].world .foot a:hover {
+  color: #ffc48a;
+}
+[data-theme='dark'] .making {
+  color: #f6d9cf;
+}
+[data-theme='dark'] .made {
+  background: rgb(246 217 207 / 0.22);
+}
+
 /* The measure is 28rem here, not 36 — the display sizes have to come down with
    it or the heading is three words a line. */
 .world main h1 {
@@ -4090,6 +4106,17 @@ main {
       #158ea7 27%, #0c8fa5 34%, #0a93a5 42%, #0996a4 50%, #0898a4 58%,
       #069aa4 70%, #069ca4 84%, #059da4);
   --deep: #059da4;
+  --zenith: #1a68a8;
+}
+
+/* And at dusk (`hour.ts`). */
+[data-theme='dark'] :is(.stage, .passage) {
+  --sky: linear-gradient(#281f41, #43274a 28%, #562e51 52%, #5d3154 70%,
+      #c95a52 88%, #ec7c50);
+  --water: linear-gradient(#ba5e4f, #954f4d 4%, #5a3a50 11%, #35304c 19%,
+      #232e4e 27%, #123050 34%, #123050 70%, #0f304c);
+  --deep: #0f304c;
+  --zenith: #281f41;
 }
 
 .stage,
@@ -4516,7 +4543,7 @@ main {
   opacity: min(1, var(--fly) * 1.5);
   translate: 0 calc((1 - var(--fly)) * var(--rise));
   /* What is above the world's sky while it is still coming up. */
-  box-shadow: 0 -100dvh 0 100dvh #1a68a8;
+  box-shadow: 0 -100dvh 0 100dvh var(--zenith);
 }
 
 [data-flying] .sea {
