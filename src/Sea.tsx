@@ -62,7 +62,11 @@ const HOURS = [NIGHT, DAWN, DAY].map((hour) =>
 
 const FRAME = 1000 / 20
 
-export function Sea({ still }: { still: string }) {
+/** `sun`: where it stands on `/work`, which moves it with the scroll — `along`
+ *  the horizon from -1 to 1, and `up` as a share of the hour's own height. */
+export function Sea({ still, sun }: { still: string; sun?: { along: number; up: number } }) {
+  const goal = useRef(sun)
+  goal.current = sun
   const canvas = useRef<HTMLCanvasElement>(null)
   const [live, setLive] = useState(false)
 
@@ -82,6 +86,7 @@ export function Sea({ still }: { still: string }) {
     /** Seconds of sea: it only runs while somebody is looking. */
     let t = STILL
     let up = calm.matches ? 1 : 0
+    let along = goal.current?.along ?? 0, high = goal.current?.up ?? 1
 
     const size = () => {
       const r = cv.getBoundingClientRect()
@@ -102,7 +107,7 @@ export function Sea({ still }: { still: string }) {
     const draw = () => {
       const day = ink.hour()
       const all = ink.at(day)
-      paint(g, t, up * (SUNSET + (MIDDAY - SUNSET) * day))
+      paint(g, t, up * high * (SUNSET + (MIDDAY - SUNSET) * day), along)
       const blank = GLYPHS.indexOf(' ')
       for (let r = 0, i = 0; r < ROWS; r++) {
         for (let c = 0; c < g.cols; c++, i++) {
@@ -129,6 +134,9 @@ export function Sea({ still }: { still: string }) {
       last = now
       t += s
       // Up to where it stands, slower as it gets there.
+      const k = 1 - Math.exp(-s * 2.2)
+      along += ((goal.current?.along ?? 0) - along) * k
+      high += ((goal.current?.up ?? 1) - high) * k
       up += (1 - up) * (1 - Math.exp(-s * 1.7))
       draw()
     }
@@ -163,7 +171,7 @@ export function Sea({ still }: { still: string }) {
 
   return (
     <div className="sea" aria-hidden="true">
-      {!live && <pre>{still}</pre>}
+      {!live && <pre suppressHydrationWarning>{still}</pre>}
       <canvas ref={canvas} />
     </div>
   )

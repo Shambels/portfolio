@@ -10,7 +10,10 @@ import { Mark } from '../Mark'
 import { Tiles } from '../Tiles'
 import { Studio } from '../Studio'
 import { Switchboard } from '../Switchboard'
+import { Grove } from '../Grove'
 import { Head } from '../Head'
+import { Sea } from '../Sea'
+import { STILL, print } from '../waves'
 import { STRINGS, type Locale } from '../i18n'
 
 /**
@@ -31,6 +34,10 @@ import { STRINGS, type Locale } from '../i18n'
  * and not on whichever project happens to be first.
  * On a phone the stage is a strip over the ledger rather than a column beside
  * it, and swipes the same way.
+ *
+ * Behind all of it is the front page's beach (`.shore`), and the stage has no
+ * ground of its own: each picture is cut out (`tools/cut.py`) and stands on the
+ * sand or hangs in the sky. The sun is how far down the ledger the page is.
  *
  * With JS off the ledger is the whole page, as it always was, and the stage
  * stands on the mark — the swipe is the one thing here that needs a script,
@@ -86,9 +93,10 @@ const pad = (n: number) => String(n).padStart(2, '0')
  * Pianow's song comes down the roll and waits for the visitor to play it;
  * RAG Lab's drawer is searched for whichever question is pointed at.
  */
+const OpenBerg = (props: { on: boolean; plate: Plate }) => <Iceberg {...props} open />
 const OVERLAY: Record<string, ComponentType<{ on: boolean; plate: Plate; locale: Locale }>> = {
   sudoku: Hologram,
-  mine: Iceberg,
+  mine: OpenBerg,
   easel: Studio,
   ramp: Instant,
   board: Tiles,
@@ -120,13 +128,15 @@ function Stage({ projects, on, was }: { projects: Project[]; on: number; was: nu
       </figure>
       {projects.map((p, n) => {
         const Overlay = OVERLAY[p.landmark]
+        // Cut out of the dark it was rendered in, where there is a cut.
+        const plate = p.plate && { ...p.plate, base: p.plate.cut ?? p.plate.base }
         return (
           <figure key={p.slug} className="slide" {...at(n + 1)}>
-            {p.plate ? (
-              <div className="plate">
-                {p.plate.base && <img src={p.plate.base} alt="" decoding="async" />}
-                {p.plate.light && <img className="light" src={p.plate.light} alt="" decoding="async" />}
-                {Overlay && <Overlay on={n + 1 === on} plate={p.plate} locale={p.locale} />}
+            {plate ? (
+              <div className="plate" data-landmark={p.landmark}>
+                {plate.base && <img src={plate.base} alt="" decoding="async" />}
+                {plate.light && <img className="light" src={plate.light} alt="" decoding="async" />}
+                {Overlay && <Overlay on={n + 1 === on} plate={plate} locale={p.locale} />}
               </div>
             ) : (
               p.sig && <div className="plate sig" dangerouslySetInnerHTML={{ __html: p.sig }} />
@@ -271,6 +281,11 @@ function Entry({ p, locale }: { p: Project; locale: Locale }) {
   )
 }
 
+/** The sea with no script, printed by the build and left alone by the browser.
+ *  Not a loader, as the front page has: with one, going back to this page
+ *  waits for its data and has lost the card it was on by the time it has it. */
+const still = import.meta.env.SSR ? print(301, STILL) : ''
+
 export default function Work() {
   const locale = useOutletContext<Locale>()
   const t = STRINGS[locale]
@@ -326,6 +341,9 @@ export default function Work() {
     glide(el, 'instant')
   }, [card])
 
+  /** How far down the ledger: 0 at the title, 1 at the last project. */
+  const down = on / ledger.length
+
   // The one pairing CSS cannot write generically: this entry with that island.
   // A rule per slug, written from the content, so a sixth project lights up
   // without anyone touching the stylesheet. Slugs are CSS identifiers already.
@@ -343,6 +361,10 @@ export default function Work() {
       <Head title={t.workPageTitle} description={t.workDescription} />
       <style dangerouslySetInnerHTML={{ __html: lit }} />
 
+      <div className="shore" aria-hidden="true">
+        <Sea still={still} sun={{ along: -0.1 + down * 0.58, up: 1 - down * 0.42 }} />
+        <Grove aside />
+      </div>
       <div className="atlas" data-on={ledger[on - 1]?.slug}>
         <Stage projects={ledger} on={on} was={was} />
         <div className="reel">

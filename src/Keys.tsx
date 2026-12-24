@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { themeNow } from './theme'
 import type { Plate } from './content'
 import type { Locale } from './i18n'
 import {
@@ -171,7 +172,8 @@ export function Keys({ on, plate, locale }: { on: boolean; plate: Plate; locale:
 
       // ---- the roll: a lane per white key, and a line at every bar
       ctx.lineWidth = Math.max(1, 1.1 * k)
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+      const line = themeNow() === 'light' ? '11,47,56' : '255,255,255'
+      ctx.strokeStyle = `rgba(${line},0.13)`
       for (let i = 1; i < KB.n; i++) {
         const a = project(i, 0, KB.line)
         const b = project(i, 0, KB.far)
@@ -180,7 +182,7 @@ export function Keys({ on, plate, locale }: { on: boolean; plate: Plate; locale:
         ctx.lineTo(b[0] * k, b[1] * k)
         ctx.stroke()
       }
-      ctx.strokeStyle = 'rgba(255,255,255,0.1)'
+      ctx.strokeStyle = `rgba(${line},0.2)`
       for (let bar = 0; bar <= SONG_BEATS; bar += 4) {
         const z = KB.line - (bar - t) * BEAT
         if (z > KB.line || z < KB.far) continue

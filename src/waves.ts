@@ -152,9 +152,11 @@ export const MIDDAY = 1.5
  * middle column is the middle of the world, so a wider page sees more sea to
  * either side and the same sea in the middle.
  */
-export function paint(g: Grid, t: number, sun = 1): void {
+export function paint(g: Grid, t: number, sun = 1, along = 0): void {
   const { cols } = g
   const mid = (cols - 1) / 2
+  /** The column the sun is over: `along` is -1 to 1, edge to edge. */
+  const at = mid + Math.round(along * mid)
   g.glyph.fill(BLANK)
   g.level.fill(0)
   g.tint.fill(WATER)
@@ -169,8 +171,8 @@ export function paint(g: Grid, t: number, sun = 1): void {
   // ---- the sun, before anything that can stand in front of it
   const cy = HORIZON + 0.4 + (1 - sun) * 7
   for (let r = 0; r < HORIZON; r++) {
-    for (let c = Math.max(0, Math.floor(mid - SUN_R / CELL - 1)); c <= Math.min(cols - 1, mid + SUN_R / CELL + 1); c++) {
-      const d = Math.hypot((c - mid) * CELL, r + 0.5 - cy) / SUN_R
+    for (let c = Math.max(0, Math.floor(at - SUN_R / CELL - 1)); c <= Math.min(cols - 1, at + SUN_R / CELL + 1); c++) {
+      const d = Math.hypot((c - at) * CELL, r + 0.5 - cy) / SUN_R
       if (d > 1) continue
       // Brightest at the rim and at the top, with the bands a low sun has.
       const band = r + 0.5 > cy - SUN_R * 0.45 && Math.floor(r - t * 0.35 + 4000) % 3 === 0
@@ -264,7 +266,7 @@ export function paint(g: Grid, t: number, sun = 1): void {
           const v = rip * (0.75 + 0.25 * far) + 0.35 * tip
           glyph = pick(ramps[WATER]!, v * v * 1.25)
           level = 0.1 + 0.62 * v * v + 0.12 * far
-          const road = Math.abs(x) / (1.2 + z * 0.085)
+          const road = Math.abs(((c - at) * CELL * z) / FOCAL) / (1.2 + z * 0.085)
           if (road < 1 && rip > 0.46 + 0.3 * road) {
             tint = SUN
             level = (0.4 + 0.75 * (rip - 0.4)) * (1 - 0.45 * road) * Math.min(1, sun)

@@ -324,7 +324,15 @@ export function Tiles({ plate }: { on: boolean; plate: Plate }) {
       // The readout, under the rack.
       if (phase === 'out' && landed) {
         const n = Math.round(m.score * (quiet ? 1 : ease((t - flyEnd) / TIME.count)))
-        drawReadout(ctx, k, m, n, clamp((t - flyEnd) / 250))
+        const a = clamp((t - flyEnd) / 250)
+        // On a label: what is behind it here is the sea, and by day it is pale.
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.globalAlpha = a
+        ctx.fillStyle = '#0b2f38e6'
+        ctx.beginPath()
+        ctx.roundRect(250 * k, 936 * k, 400 * k, 126 * k, 14 * k)
+        ctx.fill()
+        drawReadout(ctx, k, m, n, a)
       }
 
       const moving = (phase === 'out' && t < flyEnd + Math.max(TIME.count, 400)) || phase === 'back'

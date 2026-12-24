@@ -146,7 +146,9 @@ function hash(x: number, y: number): number {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296
 }
 
-export function Grove() {
+/** `aside` is what `/work` has of it: the clouds and the birds, and one smaller
+ *  palm in the far corner. The man in the lounger stays on the front page. */
+export function Grove({ aside = false }: { aside?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -228,7 +230,7 @@ export function Grove() {
     const pick = (r: Uint8Array, v: number) => r[Math.max(0, Math.min(r.length - 1, Math.floor(v * r.length)))]!
 
     const crowns = (fan: [number, number][], x: number, y: number, u: number, gust: number) => {
-      for (const side of [1, -1]) {
+      for (const side of aside ? [-1] : [1, -1]) {
         pen.save()
         if (side < 0) { pen.translate(W, 0); pen.scale(-1, 1) }
         pen.translate(x, y)
@@ -289,10 +291,10 @@ export function Grove() {
       }
 
       // ---- the palms: the far pair small and half there, then the near
-      const u1 = Math.min(0.24 * W, 272, 0.34 * H) / 200 * (phone ? 1.25 : 1)
-      pass(1 + COMES.far * fly, rise, () => crowns(FAR, (phone ? 0.16 : 0.135) * W, 0.015 * H, u1, 0.66),
+      const u1 = Math.min(0.24 * W, 272, 0.34 * H) / 200 * (phone ? 1.25 : 1) * (aside ? 0.62 : 1)
+      pass(1 + COMES.far * fly, rise, () => crowns(FAR, (phone ? 0.16 : aside ? 0.09 : 0.135) * W, 0.015 * H, u1, 0.66),
         (i, c) => { if (c * far > 0.1) put(i, AWAY, pick(leaf, c * 0.8), c * far) })
-      const u2 = Math.min((phone ? 0.5 : 0.42) * W, 480, 0.58 * H) / 300
+      const u2 = Math.min((phone ? 0.5 : 0.42) * W, 480, 0.58 * H) / 300 * (aside ? 0.62 : 1)
       pass(1 + COMES.near * fly, rise, () => crowns(NEAR, -0.05 * W + 6 * u2, -0.07 * H + 74 * u2, u2, 0.84), (i, c, px) => {
         // Lit along the top, where what is above a leaf is sky or a darker one.
         const front = px[i * 4]! / 255
@@ -300,6 +302,7 @@ export function Grove() {
         if (c > 0.16) put(i, PALM, pick(leaf, 0.1 + c), Math.min(1, c * 1.6) * (0.28 + 0.42 * front + 0.3 * open))
       })
 
+      if (aside) return
       // ---- and him, on the sea's own sand, which he goes with: a character at
       // a time as it fades (`.sea` in the stylesheet)
       if (fly === 0 && kept) {
@@ -411,7 +414,7 @@ export function Grove() {
       document.removeEventListener('visibilitychange', run)
       calm.removeEventListener('change', run)
     }
-  }, [])
+  }, [aside])
 
   return <canvas ref={canvas} className="grove" aria-hidden="true" />
 }

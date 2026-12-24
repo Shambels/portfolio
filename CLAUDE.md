@@ -102,6 +102,9 @@ Breaking one is allowed. Doing it without saying so is not.
    *Bent thrice:* and a plate, `{slug}.base.avif` and `{slug}.light.avif`, for
    the index's stage; what draws into one is keyed on `landmark` like the
    world's `BUILD` (`OVERLAY` in `work.tsx`). "The index is a stage".
+   Since the index went out on the beach it wants a `{slug}.cut.avif` too, the
+   thing without the room it was rendered in (`tools/cut.py`), unless its
+   layers are transparent already. Case studies keep `base`.
    *Bent four times:* and its logo, `{slug}.logo.svg`, a disc drawn for twenty
    pixels, which both maps draw instead of the slug's letters.
    *Bent five times:* what lives on an island is `habitat.ts`, a `case` keyed on
@@ -372,8 +375,8 @@ src/routes/home.tsx     /{lang} — the front page: the mark, the name, one line
 src/theme.ts            night and day: `data-theme` on <html>, written in the head
                         before the first paint — the system's until the visitor
                         chooses, then theirs. Dark with no script. The world is
-                        in it: dark is its sunset. By day the stages are a
-                        panel of deep water ("the deep" in `index.css`)
+                        in it: dark is its sunset. By day a case study's
+                        stage is a panel of deep water ("the deep" in `index.css`)
                         Switching moves the hour: `--day` goes 0 to 1 in CSS, by
                         way of dawn, and the sky, the page and the sea read it
 src/hour.ts             the same in the world: golden hour by day, the last of the
@@ -398,7 +401,10 @@ src/routes/work.tsx     /{lang}/work — the flat index, never has a world behin
                         a stage down the left third (a strip on a phone) that
                         swipes between the title's slide and each project's
                         plate, a ledger of cards one to a screen, and the chart
-                        of the islands small in the bottom-right corner
+                        of the islands small in the bottom-right corner. All of
+                        it on the front page's beach (`.shore`): the stage has no
+                        ground, each plate is a cut-out in the scene, and the sun
+                        goes along and down with the ledger
 src/Hologram.tsx        the sudoku's plate, live: rain, flicker, a cursor that
                         scrambles cells, and `trace()` replayed on hover — a 2D
                         canvas, not the world's
@@ -646,6 +652,9 @@ tools/plate.py          not a landmark and not Blender — the /work stage's pla
                         kept whole, with the painting cropped and its
                         underdrawing drawn from it, and for Memojo the prints'
                         photographs cut into an atlas (Pillow, numpy, scipy)
+tools/cut.py            not a landmark and not Blender — the same plates' objects
+                        cut out of the dark, {slug}.cut.avif, for /work: outlines
+                        by hand, two of them refined on the picture (opencv)
 tools/og.py             not a landmark and not Blender — the pictures a shared
                         link shows, public/og/{slug}.jpg: screenshots of this
                         site's own plates (playwright). A new project needs one,

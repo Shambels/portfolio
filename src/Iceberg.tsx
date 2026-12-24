@@ -80,7 +80,7 @@ const VS = `attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.
 const FS = () => `precision highp float;
 varying vec2 uv;
 uniform sampler2D ice, field;
-uniform float water, ang, bob, aspect, bend, lift, still;
+uniform float water, ang, bob, aspect, bend, lift, still, sea_;
 uniform vec2 pivot, texel;
 
 float hf(vec2 q){ return (texture2D(field, q).r - .5) * ${SCALE.toFixed(2)}; }
@@ -123,7 +123,7 @@ void main(){
 
   // The water itself: deep blue-black, lit just under the surface, fading out
   // at the sides and the foot so the stage never shows a box.
-  float body = .9 * sx * (1. - smoothstep(.86, 1., uv.y));
+  float body = .9 * sea_ * sx * (1. - smoothstep(.86, 1., uv.y));
   vec3 sea = mix(vec3(.035, .17, .27), vec3(.008, .05, .1), smoothstep(0., .7, depth));
   sea += vec3(.07, .3, .42) * (1. - smoothstep(0., .12, uv.y - line));
   float caus = clamp(-lap * 6., 0., 1.) * (1. - depth) * (1. - still);
@@ -141,7 +141,8 @@ void main(){
   gl_FragColor = vec4(rgb, a);
 }`
 
-export function Iceberg({ on, plate }: { on: boolean; plate: { light?: string } }) {
+/** `open`: no water of its own round the ice, for a stage that has the sea behind it. */
+export function Iceberg({ on, plate, open = false }: { on: boolean; plate: { light?: string }; open?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const onRef = useRef(on)
   onRef.current = on
@@ -195,6 +196,7 @@ export function Iceberg({ on, plate }: { on: boolean; plate: { light?: string } 
     gl.uniform2f(u('pivot'), PIVOT[0], PIVOT[1])
     gl.uniform2f(u('texel'), 1 / GW, 1 / GH)
     gl.uniform1f(u('aspect'), W / H)
+    gl.uniform1f(u('sea_'), open ? 0 : 1)
     gl.uniform1f(u('bend'), SEA.bend)
     gl.uniform1f(u('lift'), SEA.lift)
     const uAng = u('ang')
@@ -489,7 +491,7 @@ export function Iceberg({ on, plate }: { on: boolean; plate: { light?: string } 
       gl.deleteShader(fs)
       cv.removeEventListener('webglcontextlost', lost)
     }
-  }, [plate.light])
+  }, [plate.light, open])
 
   useEffect(() => {
     if (on) canvas.current?.dispatchEvent(new Event('berg:arrive'))
@@ -497,7 +499,7 @@ export function Iceberg({ on, plate }: { on: boolean; plate: { light?: string } 
 
   return (
     <>
-      <div className="sea" style={{ top: `${WATER * 100}%` }} />
+      {!open && <div className="sea" style={{ top: `${WATER * 100}%` }} />}
       <canvas ref={canvas} className="berg" />
     </>
   )

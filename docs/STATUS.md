@@ -10409,3 +10409,30 @@ both tiers, but for one thing, which it found:
       The buoys, the crates and the slalom's marks were always right.
 
 Seb's: all of it on the iPhone, and WebGPU, which the test machine does not draw.
+
+## The index is on the beach (24 December 2026)
+
+Seb: `/work` looked simple and empty, by day most of all, and nothing like the front
+page. It is on the front page's beach now. A dark panel in front of it looked out of
+place, and so did a wave made of the same characters; the stage has no ground at all.
+
+- [x] **The same sky, sea and clouds** (`.shore`), fixed behind the ledger, by `Sea` and
+      `Grove`. One smaller palm, and no man in a lounger: he is the front page's.
+- [x] **The sun is the scroll**: along the horizon and down, title to last project
+      (`along` in `waves.ts`, `sun` in `Sea.tsx`).
+- [x] **The pictures are cut out** (`tools/cut.py`, six `{slug}.cut.avif`, 252 kB, loaded
+      instead of `base` and not as well as it). Four stand on the sand by `--foot`, four are
+      in the air. The hologram has a pane of the sea behind it, the iceberg no water of its
+      own (`open`), Sqrubs' score a label, Pianow's lanes a colour for the day.
+- [x] **Case studies are as they were**: `.pinned` keeps "the deep" and the dark plates.
+- [x] **The map gives way** in a small window: 7.5rem, then gone (under 72rem or 40rem tall).
+- [x] **No loader on `/work`.** With one, as the front page has, Back came back to the top
+      and not to the card. The build prints the sea into the page and the browser leaves it.
+
+Verified on a throwaway install, on origin's main, five world commits behind this one: build,
+every check, both themes, a phone, reduced motion, no script, a card opened and Back.
+
+**Seb's:** the frame rate, with the sea beside a live plate (only software rendering has
+seen it; the clouds and the palm are the first thing to stop); Safari and Firefox; whether
+the camera should float; and the jump from a cut-out to the dark plate when a card opens.
+`public/og/*.jpg` still show the dark plates, and `tools/og.py` would now photograph these.
