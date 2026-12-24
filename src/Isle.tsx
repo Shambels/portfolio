@@ -223,8 +223,7 @@ function materials(doors: boolean) {
   const hole = (d: { x: number; y: number; z: number }) =>
     smoothstep(PORTAL - 0.35, PORTAL,
       positionWorld.distance(vec3(d.x, d.y + PORTAL * 0.35, d.z)))
-  // Only where there is a door: finding the two means building the stair, and a
-  // phone draws the far isle without one first (`Away`).
+  // Only where there is a door: a ground with holes in it is a dearer one.
   if (doors) {
     land.opacityNode = hole(stairDoor()).mul(hole(stairPortal()))
     land.alphaTest = 0.5
@@ -414,10 +413,9 @@ function Planting({ plan, m }: { plan: Plan; m: Mats }) {
 }
 
 /** `isles` is which of them, and never changes: a phone makes the one he starts
- *  on apart from the other (`Away`). `bare` is without the stair and the
- *  fall (`Away` in `Scene`). */
-export function Isle({ isles = ISLES, bare = false }: { isles?: IsleData[]; bare?: boolean }) {
-  const m = useMemo(() => materials(!bare && isles.some((i) => i.id === STAIR.isle)), [isles, bare])
+ *  on apart from the other (`Scene`). */
+export function Isle({ isles = ISLES }: { isles?: IsleData[] }) {
+  const m = useMemo(() => materials(isles.some((i) => i.id === STAIR.isle)), [isles])
   const { meshes, plans } = useMemo(() => ({
     meshes: isles.map((i) => spotted(terrain(i), ISLE_TILES[ISLES.indexOf(i)]!)),
     plans: isles.map(plant),
@@ -437,11 +435,11 @@ export function Isle({ isles = ISLES, bare = false }: { isles?: IsleData[]; bare
               geometry is in world coordinates already — it is swept along the
               same rail the walk is held to — so it is not inside the placed
               group's transform, only inside its key. */}
-          {!bare && isle.id === STAIR.isle && <Stair />}
+          {isle.id === STAIR.isle && <Stair />}
           {/* ...and the fall off its landing pad, which is scenery with a job:
               it is what the doorway at the bottom of that stair hides behind.
               `fall.check.ts` holds it to that. */}
-          {!bare && isle.id === FALL.isle && <Fall />}
+          {isle.id === FALL.isle && <Fall />}
           <group userData={{ casts: true }}>
             <Suspense fallback={null}>
               <Planting plan={plans[i]!} m={m} />

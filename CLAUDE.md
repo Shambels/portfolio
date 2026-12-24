@@ -670,7 +670,7 @@ src/texture.ts          a model's texture as bytes where the browser hands over 
                         `<img>`, which Safari's WebGPU drops in silence
 src/gltf.ts             `useGLTF`: three's own loader with meshopt, instead of drei's
 src/Warm.tsx            `Opening` — the world is made whole, unseen, and then
-                        shown; and `useClose`, what waits until he is near it
+                        shown
 src/Curtain.tsx         what is looked at meanwhile: moved by the compositor
                         alone, so it does not stop while the world is built
 src/straight.ts         a phone's frame, straight to the canvas: the tone mapping and

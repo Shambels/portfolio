@@ -22,22 +22,16 @@ import { Profiler } from './Profiler'
 import { Resolution, ratioNow } from './Resolution'
 import { Ink } from './Ink'
 import { straight } from './straight'
-import { Opening, useClose } from './Warm'
+import { Opening } from './Warm'
 import type { Sea, ShipModel } from './WorldGate'
 
 extend(THREE as never)
 
-/** The isle the world begins on (`spawn` in `isles.ts`), and the others. */
+/** The isle the world begins on (`spawn` in `isles.ts`), and the others. A phone
+ *  has them apart: the other one's ground has doors cut in it, which would put
+ *  this one's on the same dearer path (`materials` in `Isle.tsx`). */
 const HOME = ISLES.slice(0, 1)
 const AWAY = ISLES.slice(1)
-
-/** The other isle on a phone: a mountain on the horizon until he is on his way
- *  to it, and then the stair inside it and the fall off it as well, which are
- *  five shaders for two things nobody has found yet. */
-function Away() {
-  const [x, z] = AWAY[0]!.pos
-  return <Isle isles={AWAY} bare={!useClose(x, z, 130)} />
-}
 
 /**
  * The world. Mounted once by `WorldGate` from the root layout and never
@@ -144,7 +138,7 @@ export default function Scene({
           is a plain group otherwise. */}
       <group visible={!off('isle')}>
         <Ink>
-          {POST ? <Isle /> : <><Isle isles={HOME} /><Away /></>}
+          {POST ? <Isle /> : <><Isle isles={HOME} /><Isle isles={AWAY} /></>}
         </Ink>
       </group>
       <Ink>

@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { useGLTF } from './gltf'
 import * as THREE from 'three/webgpu'
 import {
@@ -34,8 +34,6 @@ import tabloUrl from './models/tablo.glb?url'
 import pianowUrl from './models/pianow.glb?url'
 import ragUrl from './models/rag.glb?url'
 import { glow } from './straight'
-import { PHONE } from './device'
-import { useClose } from './Warm'
 
 /**
  * The five landmarks: a mine, an easel, a Scrabble board, a ramp with a camera
@@ -459,10 +457,6 @@ function makeHolo() {
   // The eye on the puck: steady, and the brightest green on the island, so
   // the panel has somewhere to come from.
   const eye = light(GREEN.mul(uniform(0.8)))
-  // And what the other two are from across the sea on a phone (`distant`): the
-  // same shader as the eye, as bright as they are on the whole.
-  panel.userData.far = light(GREEN.mul(uniform(0.045)))
-  cone.userData.far = light(GREEN.mul(uniform(0.02)))
 
   return { panel, cone, eye }
 }
@@ -1104,67 +1098,6 @@ function makeMats(hi: boolean) {
   }
 }
 
-/**
- * What a landmark is drawn with from across the sea, on a phone.
- *
- * Most of these materials are a shader each, and each shader is a stop while it
- * is built. From there what they draw is a colour. So until he is on his way to
- * one (`BUILD_AT`) it wears a plain material of that colour, which is the shader
- * the frames and the panels already have, and costs nothing to build. What is
- * at rest until he arrives is the same thing either way: the keys, the drawers,
- * the lamps that are off. What is lost is Memojo's chrome and leather, the
- * board's grid, the painting, and the digits in the rain.
- *
- * Not the iceberg. It is what the world opens on, and it is one shader.
- */
-function standIns(m: ReturnType<typeof makeMats>) {
-  const plain = (mat: THREE.Material | undefined, hex: string, glows?: string, strength = 1) => {
-    if (!mat) return
-    const far = new THREE.MeshStandardNodeMaterial({ color: hex, roughness: 0.7 })
-    if (glows) { far.emissive.set(glows); far.emissiveIntensity = strength }
-    mat.userData.far = far
-  }
-  plain(m.board, '#838a97')
-  plain(m.glass, PALETTE.glass)
-  const of = m.byName
-  for (const [name, c] of Object.entries({
-    frame_deck: MEMOJO.ply, frame_rib: MEMOJO.paint, dark_lip: MEMOJO.steel, dark_body: MEMOJO.leather,
-    frame_barrel: MEMOJO.barrel, glass_lens: MEMOJO.coat, panel_finder: MEMOJO.chrome, dark_slot: MEMOJO.trap,
-    frame_roller: MEMOJO.chrome, frame_tripod: MEMOJO.ash,
-    panel_canvases: PALETTE.panel, panel_found: PALETTE.panel,
-    panel_white: PIANOW.cream, panel_black: PIANOW.ink,
-  })) plain(of[name], c)
-  plain(of.wire_rail, '#d08a4c', '#c4703a', 0.35)
-  for (const name in of) {
-    if (name.startsWith('lamp_a')) plain(of[name], '#3a3f47')
-    if (name.startsWith('lamp_bars')) plain(of[name], '#2a3a32')
-    if (name.startsWith('panel_fan')) plain(of[name], '#5b6170')
-    if (name.startsWith('panel_shutter')) plain(of[name], '#c9c4b8')
-    if (name.startsWith('glass_solar')) plain(of[name], '#2c4a78')
-  }
-  plain(of.panel_ragdrawer, RAG_LOOK.drawer, RAG_LOOK.drawer, 0.12)
-  plain(of.panel_ragpaper, RAG_LOOK.paper, RAG_LOOK.paper, 0.2)
-  plain(of.lamp_raglabel, RAG_LOOK.label, RAG_LOOK.label, 0.15)
-  plain(of.frame_raghandle, RAG_LOOK.brass, RAG_LOOK.brass, 0.2)
-  plain(of.frame_raglamp, RAG_LOOK.brass, RAG_LOOK.brass, 0.2)
-  plain(of.lamp_ragbulb, '#6b5a3a')
-}
-
-/** How far off a phone starts building a landmark's own shaders, to its middle:
- *  about four seconds at cruise. The hologram from further, because it is the
- *  one that can be told from its stand-in: that is a pale square. */
-const BUILD_AT = 40
-const BUILD_HOLO_AT = 65
-
-const farOf = (mat: THREE.Material) => mat.userData.far as THREE.Material | undefined
-
-/** A whole set as it is from afar, for a blockout. */
-function distant(m: Mats): Mats {
-  const swap = (o: Record<string, unknown>) => Object.fromEntries(
-    Object.entries(o).map(([k, v]) => [k, v instanceof THREE.Material ? farOf(v) ?? v : v]))
-  return { ...swap(m), byName: swap(m.byName) } as unknown as Mats
-}
-
 /** The material a mesh asks for by name, falling back to its prefix. The
  *  part after a `~` is which prop the mesh belongs to (see `Detailed`), and it
  *  is not the material's business. */
@@ -1527,47 +1460,7 @@ function settled(k: number, d: number): number {
   return THREE.MathUtils.clamp(t * 1.75 - k * 0.105, 0, 1)
 }
 
-/**
- * Builds a landmark's own materials once he is close, one after another, and
- * says which are ready. Each is worn as it arrives, so that no frame meets them
- * all. Its highlighted self is got ready with it: the same shader, but three
- * works that out and it takes a moment.
- */
-function useBuilt(parts: Part[], m: Mats, close: boolean): (mat: THREE.Material) => THREE.Material {
-  const gl = useThree((s) => s.gl) as unknown as THREE.Renderer
-  const scene = useThree((s) => s.scene)
-  const camera = useThree((s) => s.camera)
-  const [own, setOwn] = useState<ReadonlySet<THREE.Material>>(() => new Set())
-  // He is at it already: a link, or a letter on the map.
-  const [all] = useState(close)
-  useEffect(() => {
-    if (all || !close) return
-    let gone = false
-    void (async () => {
-      const todo = new Map<THREE.Material, THREE.BufferGeometry>()
-      for (const p of parts) {
-        const mat = matFor(m, p.name)
-        if (farOf(mat)) todo.set(mat, p.geometry)
-      }
-      for (const [mat, geometry] of todo) {
-        for (const one of [mat, mat.userData.hot as THREE.Material | undefined, mat.userData.ink as THREE.Material | undefined]) {
-          if (!one || gone) continue
-          const twin = new THREE.Mesh(geometry, one)
-          twin.frustumCulled = false
-          // One that fails is built when it is first drawn.
-          await gl.compileAsync(twin, camera, scene).catch(() => {})
-        }
-        if (gone) return
-        setOwn((s) => new Set(s).add(mat))
-      }
-    })()
-    return () => { gone = true }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [close, parts])
-  return (mat) => (all || own.has(mat) ? mat : farOf(mat) ?? mat)
-}
-
-function Detailed({ url, m, cold, close, l }: { url: string; m: Mats; cold: Mats; close: boolean; l: Landmark }) {
+function Detailed({ url, m, l }: { url: string; m: Mats; l: Landmark }) {
   const { scene } = useGLTF(url)
   // Flattened to a list of meshes with their transforms baked in, rather than
   // rendered as a `<primitive>`: it keeps the tree the same shape the blockout
@@ -1646,8 +1539,6 @@ function Detailed({ url, m, cold, close, l }: { url: string; m: Mats; cold: Mats
     return () => { PROP_SETS.delete(l.slug) }
   }, [built, l.slug])
 
-  const parts = useMemo(() => [...built.fixed, ...built.pieces.flatMap((p) => p.parts)], [built])
-  const wear = useBuilt(parts, cold, close)
   const groups = useRef<(THREE.Group | null)[]>([])
   const hanging = useRef<(THREE.Mesh | null)[]>([])
   const landed = useRef<(THREE.Mesh | null)[]>([])
@@ -1689,7 +1580,7 @@ function Detailed({ url, m, cold, close, l }: { url: string; m: Mats; cold: Mats
     <>
       <group userData={{ casts: true }}>
         {built.fixed.map((p, i) => (
-          <mesh key={i} geometry={p.geometry} material={wear(matFor(m, p.name))} />
+          <mesh key={i} geometry={p.geometry} material={matFor(m, p.name)} />
         ))}
       </group>
       {built.pieces.map((piece, i) => {
@@ -1700,11 +1591,11 @@ function Detailed({ url, m, cold, close, l }: { url: string; m: Mats; cold: Mats
               {piece.parts.map((part, j) =>
                 piece.landed && part.name.startsWith('panel_found') ? (
                   <group key={j}>
-                    <mesh ref={(e) => { hanging.current[i] = e }} geometry={part.geometry} material={wear(matFor(m, part.name))} />
+                    <mesh ref={(e) => { hanging.current[i] = e }} geometry={part.geometry} material={matFor(m, part.name)} />
                     <mesh ref={(e) => { landed.current[i] = e }} geometry={piece.landed} material={m.panel} visible={false} />
                   </group>
                 ) : (
-                  <mesh key={j} geometry={part.geometry} material={wear(matFor(m, part.name))} />
+                  <mesh key={j} geometry={part.geometry} material={matFor(m, part.name)} />
                 ),
               )}
             </group>
@@ -1751,9 +1642,6 @@ function fits(g: THREE.Group | null, l: Landmark, tag: string) {
 }
 
 export function Landmarks({ near }: { near: string | null }) {
-  // The one a deep link opened on does not wait. Read once: a landmark that
-  // changed its mind would unmount, and take its loose props with it.
-  const [opened] = useState(near)
   const [cold, hot] = useMemo(() => {
     const [cold, hot] = [makeMats(false), makeMats(true)]
     // Each one's highlighted self, for `Warm` to find. Some are the same one.
@@ -1765,7 +1653,6 @@ export function Landmarks({ near }: { near: string | null }) {
     }
     pair(cold, hot)
     pair(cold.byName, hot.byName)
-    if (PHONE) standIns(cold)
     return [cold, hot]
   }, [])
   useFrame((state, dt) => {
@@ -1842,24 +1729,22 @@ export function Landmarks({ near }: { near: string | null }) {
   return (
     <>
       {LANDMARKS.map((l) => (
-        <One key={l.slug} l={l} m={near === l.slug ? hot : cold} cold={cold} opened={l.slug === opened} />
+        <One key={l.slug} l={l} m={near === l.slug ? hot : cold} />
       ))}
     </>
   )
 }
 
 /** One landmark: its blockout, its model, and what is bolted to it. */
-function One({ l, m, cold, opened }: { l: Landmark; m: Mats; cold: Mats; opened: boolean }) {
-  const close = useClose(l.pos[0], l.pos[2], l.landmark === 'sudoku' ? BUILD_HOLO_AT : BUILD_AT, opened)
+function One({ l, m }: { l: Landmark; m: Mats }) {
   const url = MODEL[l.landmark]
-  const away = useMemo(() => distant(cold), [cold])
   // The blockout is both the shape a landmark has before it is modelled
   // and what stands in its place while the model is on the wire — one
   // fallback, not two, and nothing pops in from empty.
-  const blockout = <group ref={(g) => { fits(g, l, 'blockout') }}>{BUILD[l.landmark]?.(close ? m : away)}</group>
+  const blockout = <group ref={(g) => { fits(g, l, 'blockout') }}>{BUILD[l.landmark]?.(m)}</group>
   const detailed = (url: string) => (
     <group ref={(g) => { fits(g, l, 'model') }}>
-      <Detailed url={url} m={m} cold={cold} close={close} l={l} />
+      <Detailed url={url} m={m} l={l} />
     </group>
   )
   const floats = l.landmark === FLOATS
@@ -1883,7 +1768,7 @@ function One({ l, m, cold, opened }: { l: Landmark; m: Mats; cold: Mats; opened:
           rather than inside the model, so it fires on the blockout too
           and so the second camera sits at the lens's own point in the
           landmark's own space. One landmark has a lens. */}
-      {close && LENSES[l.landmark] && PRINTS[l.landmark] && (
+      {LENSES[l.landmark] && PRINTS[l.landmark] && (
         <Shutter lens={LENSES[l.landmark]!} print={PRINTS[l.landmark]!} />
       )}
     </group>

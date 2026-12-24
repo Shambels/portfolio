@@ -10384,3 +10384,9 @@ Measured in a software renderer: the counts are exact, the times are ratios.
       behind him or not: 7.4 ms of the main thread for 3.1 without it. Out of the frame
       it costs nothing now. In it, and more than 200 m off, a phone draws it with 40 ribs
       for 110 (`FAR_RIBS`): 7.0 ms to 4.2. Not through the telescope.
+- [x] **A phone builds the landmarks' shaders behind the curtain**, as a computer does.
+      They wore plain stand-ins until he was 40 units off, from before there was a
+      curtain ("Fewer shaders", above), and each shader then stops an iPhone for a
+      moment. 86 are built to open for 52, and 3 on a tour of every island for 32.
+      `standIns`, `useBuilt` and `useClose` are gone. Seb's: whether the wait on the
+      iPhone is noticeably longer.

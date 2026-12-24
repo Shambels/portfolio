@@ -8,24 +8,13 @@ import { NOISE } from './noise'
 import { cast } from './cast'
 import palmUrl from './models/palm.glb?url'
 import { PROP_SETS } from './plateau'
-import { SHIP, pirateUrl, surfboardUrl, surferUrl } from './Ship'
+import { pirateUrl, surfboardUrl, surferUrl } from './Ship'
 import { LANDMARKS } from './world'
 import type { ShipModel } from './WorldGate'
 
 /** The longest it stays shut, seconds, ready or not: a file that never arrives
  *  must not keep the rest with it. */
 const AT_MOST = 15
-
-/** Whether he has been within `within` of a point yet. Once he has, it stays:
- *  what was made for it is made. A computer does not wait, and nor does what a
- *  link opened on (`now`). */
-export function useClose(x: number, z: number, within: number, now = false): boolean {
-  const [close, setClose] = useState(!PHONE || now)
-  useFrame(() => {
-    if (!close && Math.hypot(SHIP.pos.x - x, SHIP.pos.z - z) < within) setClose(true)
-  })
-  return close
-}
 
 /**
  * The curtain: the world is made behind it, whole, and then it goes up.
