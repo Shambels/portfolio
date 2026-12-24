@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu'
 import { attribute, cameraPosition, min, modelWorldMatrix, normalLocal, oneMinus, positionLocal, sin, time, uniform, vec3, vec4 } from 'three/tsl'
+import { HD } from './device'
 import { DIM } from './hour'
+import { gleam } from './shade'
 
 /**
  * How everything in the world that has no model is drawn: out of cones, balls and
@@ -31,6 +33,7 @@ export class Pen {
   private pos: number[] = []
   private col: number[] = []
   private swing: number[] = []
+  private grain: number[] = []
   /** Where the thing being drawn stands. */
   at = new THREE.Matrix4()
   /** How much of the wind it takes, by the square of the height — or, for what
@@ -43,7 +46,9 @@ export class Pen {
     const p = flat.attributes.position as THREE.BufferAttribute
     _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(...s))
     _c.set(color)
+    const lie = HD ? grainOf(flat, color, s, this.pos.length) : null
     for (let i = 0; i < p.count; i++) {
+      if (lie) this.grain.push(...lie(p, i))
       _v.fromBufferAttribute(p, i).applyMatrix4(_m)
       const h = Math.max(this.hang ? this.hang - _v.y : _v.y, 0)
       _v.applyMatrix4(this.at)
@@ -72,6 +77,7 @@ export class Pen {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3))
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3))
     g.setAttribute('sway', new THREE.Float32BufferAttribute(this.swing, 1))
+    if (HD) g.setAttribute('grain', new THREE.Float32BufferAttribute(this.grain, 4))
     g.computeVertexNormals()
     if (soft) {
       const up = g.attributes.normal as THREE.BufferAttribute
@@ -94,6 +100,24 @@ export class Pen {
     return g
   }
 }
+
+/**
+ * High definition's: which way the grain of a thing goes and where each corner is in it,
+ * and how much of a plank it is, by its colour — a brown is wood, a dull grey is a stone
+ * (less than nothing), and anything else is neither. The longest side of it is along.
+ */
+function grainOf(g: THREE.BufferGeometry, color: string, s: [number, number, number], id: number) {
+  _c.set(color).getHSL(HSL, THREE.SRGBColorSpace)
+  const wood = HSL.h > 0.05 && HSL.h < 0.135 && HSL.s > 0.13 && HSL.s < 0.52 && HSL.l > 0.18 && HSL.l < 0.8
+  const much = wood ? 1 : HSL.s < 0.13 && HSL.l > 0.2 && HSL.l < 0.72 ? -1 : 0
+  g.computeBoundingBox()
+  const size = g.boundingBox!.getSize(new THREE.Vector3()).multiply(_s.set(...s)).toArray()
+  const long = size.indexOf(Math.max(...size)), b = (long + 1) % 3, c = (long + 2) % 3
+  const at = (id * 0.7131) % 7
+  return (p: THREE.BufferAttribute, i: number): number[] =>
+    [p.getComponent(i, long) * s[long]! + at, p.getComponent(i, b) * s[b]! + at * 0.37, p.getComponent(i, c) * s[c]!, much]
+}
+const HSL = { h: 0, s: 0, l: 0 }
 
 // Everything is in these: the home isle's greens gone dry, and what a beach is
 // furnished with. One stronger colour an island, and it is a flower.
@@ -147,6 +171,11 @@ const line = (at: THREE.Node<'vec3'>, out: THREE.Node<'vec3'>) => {
   return ink
 }
 
+/** Grain in the wood and grit in the stone (`planed` in `flora.ts`, which is given to this
+ *  file and not asked for by it: that one draws with this). */
+let plane: (m: THREE.MeshStandardNodeMaterial) => void = () => {}
+export const planeWith = (f: typeof plane) => { plane = f }
+
 /** Shared by every island: one shader for what stands, one for what lives. */
 const makeKit = () => {
   const basic = (o: ConstructorParameters<typeof THREE.MeshBasicNodeMaterial>[0]) => new THREE.MeshBasicNodeMaterial(o)
@@ -154,19 +183,22 @@ const makeKit = () => {
   const still = new THREE.MeshStandardNodeMaterial({ vertexColors: true })
   still.positionNode = blown()
   still.userData.ink = line(blown(), outward())
+  // Planed, in high definition, and stood on by the shadows with everything else.
+  if (HD) plane(still)
   const soft = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide })
   soft.positionNode = blown()
   const live = new THREE.MeshStandardNodeMaterial({ vertexColors: true })
   live.userData.ink = line(positionLocal, outward())
+  if (HD) plane(live)
   const puff = basic({ transparent: true, opacity: 0.34, depthWrite: false })
   puff.colorNode = vec3(0.9, 0.9, 0.92).mul(DIM)
   return {
     still, soft, live, puff,
     ink: line(positionLocal, normalLocal),
-    lamp: basic({ vertexColors: true }),
+    lamp: gleam(basic({ vertexColors: true })),
     under: basic({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false }),
-    fly: basic({ color: new THREE.Color(1.5, 1.35, 0.42) }),
-    spark: basic({ color: new THREE.Color(0.22, 1.05, 2.4) }),
+    fly: gleam(basic({ color: new THREE.Color(1.5, 1.35, 0.42) }), 1.5),
+    spark: gleam(basic({ color: new THREE.Color(0.22, 1.05, 2.4) })),
   }
 }
 export type Kit = ReturnType<typeof makeKit>

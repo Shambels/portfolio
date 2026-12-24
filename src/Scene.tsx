@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import * as THREE from 'three/webgpu'
 import { Canvas, extend } from '@react-three/fiber'
 import { Ship } from './Ship'
@@ -17,9 +18,10 @@ import { Night } from './Night'
 import { Offing } from './Offing'
 import { Break, Slow } from './Break'
 import { Wildlife } from './Wildlife'
-import { Debug } from './Debug'
+import { Debug, Held } from './Debug'
 import { Direct, Post } from './Post'
-import { POST, PROFILE, off } from './device'
+import { HD, POST, PROFILE, off } from './device'
+import { shadows } from './shade'
 import { Profiler } from './Profiler'
 import { Resolution, ratioNow } from './Resolution'
 import { Ink } from './Ink'
@@ -28,6 +30,10 @@ import { Opening } from './Warm'
 import type { Sea, ShipModel } from './WorldGate'
 
 extend(THREE as never)
+
+/** What is only in high definition (`hd.ts`), and not downloaded without it. */
+const Fine = HD ? lazy(() => import('./Fine')) : null
+const PostFine = HD ? lazy(() => import('./PostFine')) : null
 
 /** The isle the world begins on (`spawn` in `isles.ts`), and the others. A phone
  *  has them apart: the other one's ground has doors cut in it, which would put
@@ -94,6 +100,8 @@ export default function Scene({
       // are `pixelRatio` in `device.ts`, and `Resolution` keeps it.
       dpr={ratioNow()}
       // Or r3f puts the tone mapping and the sRGB back on it (`straight.ts`).
+      // r3f sets the renderer's own switch by this, whatever `gl` below has set.
+      shadows={HD ? 'percentage' : false}
       flat={!POST}
       linear={!POST}
       gl={(props) => {
@@ -115,6 +123,7 @@ export default function Scene({
         // three turns them back off and the readout says so.
         const r = new THREE.WebGPURenderer({ ...props, antialias: !POST && !off('msaa'), trackTimestamp: PROFILE } as never)
         if (!POST) straight(r)
+        if (HD) shadows(r)
         return r.init().then(() => {
           onBackend((r.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2')
           return r
@@ -178,14 +187,16 @@ export default function Scene({
       <Night />
       {/* The shower that goes over now and then, and the mist. */}
       <Rain />
+      {Fine && <Suspense fallback={null}><Fine /></Suspense>}
       <Opening model={model} onFiles={onFiles} onOpen={onOpen} />
       {/* Reads the ship too, and rides this frame loop rather than one of its own. */}
       <Sound on={sound && active} />
       <Buzz />
       {/* The chain on a computer, a plain render on a phone (`POST`). */}
-      {POST ? <Post /> : <Direct />}
+      {PostFine && POST ? <Suspense fallback={null}><PostFine /></Suspense> : POST ? <Post /> : <Direct />}
       {/* Lowers the pixel ratio when the frame rate falls; holds otherwise. */}
       <Resolution />
+      {import.meta.env.DEV && <Held />}
       {debug && <Debug />}
       {debug && <Profiler />}
     </Canvas>

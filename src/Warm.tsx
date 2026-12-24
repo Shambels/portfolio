@@ -1,10 +1,11 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
-import { PHONE, STAGE } from './device'
+import { HD, PHONE, STAGE } from './device'
 import { useGLTF } from './gltf'
 import { FRAME } from './Post'
 import { NOISE } from './noise'
+import { CARVED } from './relief'
 import { cast } from './cast'
 import palmUrl from './models/palm.glb?url'
 import { PROP_SETS } from './plateau'
@@ -13,8 +14,8 @@ import { LANDMARKS } from './world'
 import type { ShipModel } from './WorldGate'
 
 /** The longest it stays shut, seconds, ready or not: a file that never arrives
- *  must not keep the rest with it. */
-const AT_MOST = 15
+ *  must not keep the rest with it. High definition is a good deal more to make. */
+const AT_MOST = HD ? 60 : 15
 
 /**
  * The curtain: the world is made behind it, whole, and then it goes up.
@@ -60,7 +61,7 @@ export function Opening({ model, onFiles, onOpen }: { model: ShipModel; onFiles:
   useFrame((_, dt) => {
     if (STAGE.open) return
     if ((waited.current += dt) > AT_MOST) return open()
-    if (started.current || !arrived || !NOISE.baked || !LANDMARKS.every((l) => PROP_SETS.has(l.slug))) return
+    if (started.current || !arrived || !NOISE.baked || !Object.values(CARVED).every(Boolean) || !LANDMARKS.every((l) => PROP_SETS.has(l.slug))) return
     started.current = true
     onFiles()
 

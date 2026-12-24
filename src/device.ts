@@ -1,3 +1,5 @@
+import { hdPicked } from './hd'
+
 /** The query string the world was loaded with. Read once, like everything in
  *  this file: the materials are built from it and never rebuilt. */
 const PARAMS = new URLSearchParams(window.location.search)
@@ -8,6 +10,9 @@ const PARAMS = new URLSearchParams(window.location.search)
  * Anything else, or nothing, is the media query below.
  */
 const TIER = PARAMS.get('tier')
+
+/** High definition (`hd.ts`), read once like the rest. */
+export const HD = hdPicked()
 
 /**
  * What kind of machine this is, for the two or three places that have to draw
@@ -28,8 +33,11 @@ const TIER = PARAMS.get('tier')
  * every landmark, every craft, the sound, the spray and the whole of the
  * behaviour are the same on both. The list of what it does change is in
  * `docs/STATUS.md`, "The phone tier".
+ *
+ * With one exception, which is not the phone's but its owner's: high definition is the
+ * computer's world and more, on whatever it was asked for.
  */
-export const PHONE =
+export const PHONE = HD ? false :
   TIER === 'phone' ? true : TIER === 'desktop' ? false : window.matchMedia('(hover: none) and (pointer: coarse)').matches
 
 /**
@@ -44,7 +52,7 @@ export const octaves = (desktop: number, phone: number) => (PHONE ? phone : desk
  * The pixel ratio: the most the world is drawn at, and how far `Resolution.tsx`
  * may take it down. A computer 1.5 to 1, a phone 1.25 to 0.75.
  */
-const RATIO: [least: number, most: number] = PHONE ? [0.75, 1.25] : [1, 1.5]
+const RATIO: [least: number, most: number] = PHONE ? [0.75, 1.25] : [HD ? 0.75 : 1, 1.5]
 /** Steps from the most to the least. */
 export const RATIO_STEPS = 4
 

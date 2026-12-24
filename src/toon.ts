@@ -4,6 +4,8 @@ import {
   positionWorld, smoothstep, uniform, vec3,
 } from 'three/tsl'
 import * as THREE from 'three/webgpu'
+import { HD } from './device'
+import { sunAt } from './shade'
 import { SHADE as FILL, SUNLIGHT as KEY, SUNNY, sunDir as L, tone } from './hour'
 
 /**
@@ -46,10 +48,10 @@ export const band = (edge: number, x: Float, w = 0.04): Float => smoothstep(edge
  * How lit a surface is, in the three tones: 0 shadow, 0.55 half-tone, 1 sun.
  * `twoSided` for a leaf, which is lit through from whichever side the sun is on.
  */
-export function lit({ twoSided = false } = {}): Float {
-  const d = dot(normalWorld, L)
+export function lit({ twoSided = false, n = normalWorld as Vec3, soft = 0.03 }: { twoSided?: boolean; n?: Vec3; soft?: number } = {}): Float {
+  const d = dot(n, L)
   const ndl = twoSided ? abs(d) : d
-  return band(0.01, ndl, 0.03).mul(0.55).add(band(0.45, ndl, 0.03).mul(0.45))
+  return band(0.01, ndl, soft).mul(0.55).add(band(0.45, ndl, soft).mul(0.45))
 }
 
 /**
@@ -59,14 +61,18 @@ export function lit({ twoSided = false } = {}): Float {
  * `spot` is the ground's: what lies on it of shadow and lamplight (`cast.ts`).
  * `glance` is how much of the sun's rim a surface seen edge on takes: none, for
  * one that is flat and wide, where the far half of it is all edge on.
+ * `n` and `soft` are high definition's, whose surfaces have a relief of their own: which way
+ * this bit of it faces, and how wide the edge of a band is then, or it would be all edges.
+ * There the light is also only where the sun gets to (`shade.ts`).
  */
-export function toon(albedo: Vec3, { twoSided = false, sunlit, glance = 0.35, spot }: { twoSided?: boolean; sunlit?: Vec3; glance?: number; spot?: { shade: Float; pool: Float } } = {}): Vec3 {
-  const t = spot ? lit({ twoSided }).mul(oneMinus(spot.shade.mul(0.8))) : lit({ twoSided })
+export function toon(albedo: Vec3, { twoSided = false, sunlit, glance = 0.35, spot, n = normalWorld as Vec3, soft }: { twoSided?: boolean; sunlit?: Vec3; glance?: number; n?: Vec3; soft?: number; spot?: { shade: Float; pool: Float } } = {}): Vec3 {
+  const on = lit({ twoSided, n, soft })
+  const t = HD ? on.mul(sunAt(spot?.shade).mul(0.9).add(0.1)) : spot ? on.mul(oneMinus(spot.shade.mul(0.8))) : on
   const shadow = albedo.mul(SHADE)
   const sun = (sunlit ?? albedo).mul(SHADE.add(SUNLIGHT))
-  const facing = dot(normalWorld, normalize(cameraPosition.sub(positionWorld)))
+  const facing = dot(n, normalize(cameraPosition.sub(positionWorld)))
   const edge = oneMinus(clamp(twoSided ? abs(facing) : facing, 0, 1))
-  const rim = band(0.72, edge, 0.03).mul(band(0.2, dot(normalWorld, L), 0.05)).mul(glance)
+  const rim = band(0.72, edge, 0.03).mul(band(0.2, dot(n, L), 0.05)).mul(glance)
   const out = shadow.add(sun.sub(shadow).mul(t)).add(RIM.mul(rim))
   return spot ? out.add(albedo.mul(LAMPLIGHT).mul(spot.pool)) : out
 }

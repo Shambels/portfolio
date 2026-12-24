@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
 import { GROUND, LANDMARKS, landmarkYaw } from './world'
+import { STAGE } from './device'
 import { PROP_SETS, type PropSet } from './plateau'
 
 /**
@@ -35,6 +36,27 @@ function loop(w: { x: number; z: number }[], material: THREE.Material): THREE.Li
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute([...w, w[0]!].flatMap((v) => [v.x, 0.1, v.z]), 3))
   return new THREE.Line(g, material)
+}
+
+/** Development: `window.__cam = [x, y, z, tx, ty, tz]` holds the camera there, looking at
+ *  the second three, and `null` lets it go. For a picture of somewhere he is not. And
+ *  `__grab` is handed the next frame as it is drawn, which a screenshot of a WebGPU canvas
+ *  does not get. */
+export function Held() {
+  useFrame(({ camera }) => {
+    const at = (window as unknown as { __cam?: number[] | null }).__cam
+    if (!at) return
+    camera.position.set(at[0]!, at[1]!, at[2]!)
+    camera.lookAt(at[3]!, at[4]!, at[5]!)
+    camera.updateMatrixWorld()
+  }, 0.9)
+  useFrame(({ gl }) => {
+    const w = window as unknown as { __grab?: ((url: string) => void) | null }
+    if (!w.__grab || !STAGE.open) return
+    w.__grab(gl.domElement.toDataURL('image/png'))
+    w.__grab = null
+  }, 2)
+  return null
 }
 
 export function Debug() {

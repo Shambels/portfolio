@@ -18,6 +18,9 @@ import { STAIR, stairDoor, stairPortal } from './stairs'
 import { FALL } from './falls'
 import { Stair } from './Stair'
 import { Fall } from './Fall'
+import { HD } from './device'
+import { fineFoliage, fineLibrary } from './flora'
+import { FINER, carved, fineGround } from './ground'
 import palmUrl from './models/palm.glb?url'
 
 /** The wind's clock. Stopped where less motion was asked for (invariant 6). */
@@ -54,7 +57,6 @@ const RINGS = [
   0.71, 0.75, 0.79, 0.82, 0.85, 0.875, 0.9, 0.92, 0.94, 0.96, 0.98, 1,
   1.02, 1.04, 1.06, 1.09, 1.12, 1.16, 1.2, 1.25, 1.3, 1.34, 1.38, 1.42, ISLE_EXTENT,
 ]
-const SEGMENTS = 152
 
 /**
  * An isle with a lagoon gets the same rings and one more between each of them
@@ -78,6 +80,11 @@ function ringsFor(isle: IsleData) {
   return out
 }
 
+/** And in high definition more between those, for the carving (`ground.ts`). */
+const finer = (rings: number[]) => (HD
+  ? rings.flatMap((r, i) => { const next = rings[i + 1]; return next === undefined ? [r] : Array.from({ length: FINER }, (_, k) => r + ((next - r) * k) / FINER) })
+  : rings)
+
 /** The two round things cut out of the crag, which stand on edges a grid this coarse
  *  would saw teeth in: the garden's floor and the strand's. A corner that comes down
  *  near one of those edges is put on it, top or bottom. */
@@ -92,7 +99,8 @@ function edges(isle: IsleData) {
 
 /** The isle as a mesh: `isleHeight` on that grid, and nothing else. */
 function terrain(isle: IsleData) {
-  const RINGS = ringsFor(isle)
+  const RINGS = finer(ringsFor(isle))
+  const SEGMENTS = HD ? 152 * FINER : 152
   const cut = edges(isle)
   const g = new THREE.BufferGeometry()
   const pos = new Float32Array((RINGS.length * SEGMENTS + 1) * 3)
@@ -122,6 +130,11 @@ function terrain(isle: IsleData) {
     }
   }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  if (HD) {
+    const much = new Float32Array(pos.length / 3)
+    for (let i = 0; i < much.length; i++) much[i] = carved(isle, isle.pos[0] + pos[i * 3]!, isle.pos[1] + pos[i * 3 + 2]!)
+    g.setAttribute('carve', new THREE.BufferAttribute(much, 1))
+  }
 
   const idx: number[] = []
   const at = (i: number, k: number) => 1 + i * SEGMENTS + (k % SEGMENTS)
@@ -188,6 +201,9 @@ function grow() {
     return positionLocal.add(vec3(1, 0, 0.6).mul(gust).mul(h.mul(h)).mul(much))
   }
 
+  // Carved, cut out and painted, in high definition (`flora.ts`).
+  if (HD) return fineFoliage(sway as never, { ROCK, CRAG, BARK, BARK_DARK, FROND, FROND_LIT, SHRUB, JUNGLE } as never) as { bark: THREE.Material; frond: THREE.Material; bush: THREE.Material; rock: THREE.Material }
+
   // Two tones up the trunk, ring and gap.
   const bark = new THREE.MeshBasicNodeMaterial()
   bark.colorNode = toon(mix(BARK_DARK, BARK, band(0, sin(positionGeometry.y.mul(10.5)), 0.15)))
@@ -240,6 +256,11 @@ function materials(doors: boolean) {
   col = mix(col, ROCK, band(0.47, slope.add(brush.mul(0.06)), 0.015).mul(band(1.1, y, 0.2)))
   col = mix(col, CRAG, band(11, y.add(brush.mul(0.6)), 0.08).mul(band(0.3, slope, 0.02)))
   land.colorNode = toon(col, { spot: spot() })
+  if (HD) {
+    const g = fineGround({ SEABED, SHELF, WET, SAND, SCRUB, JUNGLE, CANOPY, ROCK, CRAG } as never)
+    land.positionNode = g.position
+    land.colorNode = toon(g.colour, { spot: spot(), n: g.n, soft: 0.12, glance: 0.15 })
+  }
 
   // Over its floor and not under it: outside each is ground he walks on.
   const hole = (d: { x: number; y: number; z: number }) =>
@@ -261,7 +282,7 @@ type Mats = ReturnType<typeof materials>
 /** Deterministic, so the island is the same island on every load and in every
  *  browser — the same reason `tools/palm.py` hashes instead of importing
  *  `random`. */
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
@@ -273,7 +294,7 @@ function rng(seed: number) {
 
 /** How steep the ground is at a point — a palm on a 40-degree slope has fallen
  *  over. Finite differences on the same function everything else reads. */
-function steepness(isle: IsleData, x: number, z: number) {
+export function steepness(isle: IsleData, x: number, z: number) {
   const e = 0.6
   const dx = (isleHeight(isle, x + e, z) - isleHeight(isle, x - e, z)) / (2 * e)
   const dz = (isleHeight(isle, x, z + e) - isleHeight(isle, x, z - e)) / (2 * e)
@@ -298,7 +319,7 @@ function place(x: number, y: number, z: number, yaw: number, scale: number, tilt
  * cliff — and nothing has to be placed by hand, which at thirty trees is the
  * difference between a data file and a morning.
  */
-function plant(isle: IsleData): Plan {
+export function plant(isle: IsleData): Plan {
   const rand = rng(Math.round(isle.seed * 1e6) ^ 0x5eed)
   const plan: Plan = { palms: [[], [], []], ferns: [], rocks: [] }
 
@@ -382,6 +403,7 @@ function plant(isle: IsleData): Plan {
 /** The palm library, flattened the way `Landmarks` flattens a landmark: meshes
  *  by name, geometry in its own local space, no materials. */
 export function library(scene: THREE.Object3D) {
+  if (HD) return fineLibrary()
   const out = new Map<string, THREE.BufferGeometry>()
   scene.traverse((o) => {
     const mesh = o as THREE.Mesh

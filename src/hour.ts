@@ -92,6 +92,8 @@ export const SHADE = { day: [0.25, 0.23, 0.43], dusk: [0.135, 0.115, 0.27], nigh
  *  moment in which it is the moon's instead (`CHANGE`). */
 export const SUNNY = uniform(1)
 export const CHANGE = { k: 1 }
+/** And how thick the mist is (`Scenery.tsx`), for the light in it. */
+export const MISTY = uniform(0)
 
 /** On something that is drawn in its own colour and not lit: how much of it is
  *  left when the light goes. */

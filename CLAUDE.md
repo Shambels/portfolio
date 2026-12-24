@@ -37,7 +37,7 @@ and `plateau` — and all of them pass. **As of the fourth project there is no
 went to the throwaway copy in the container on a real `npm install`, and
 `npm run build` with them. The check script runs ten since the hologram:
 `sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth, `waves` the seventeenth and `body` the eighteenth, `alive` the
-nineteenth and `habitat` the twentieth, and since then `garden`, `stars`, `music` and `buzz` among others: the list is `check` in `package.json`. `react-router typegen` and `oxlint` are *not* safe:
+nineteenth and `habitat` the twentieth, and since then `garden`, `stars`, `music`, `buzz` and `carve` among others: the list is `check` in `package.json`. `react-router typegen` and `oxlint` are *not* safe:
 both ship native bindings built for macOS arm64, so they fail outright from
 Claude's Linux VM and `tsc` runs against whatever types typegen last wrote.
 Anything that needs a real install, a real build, typegen or the linter, Claude
@@ -331,6 +331,10 @@ Breaking one is allowed. Doing it without saying so is not.
   through `npx` at the end of `tools/surfer.py` (`--no-pack` skips it; the
   file is then the same model, four times heavier). The decoder is already in
   `useGLTF` (`src/gltf.ts`).
+- High definition is a branch on `HD` and never a change to what is there without it. A
+  material of the world's that ends in `toon()` has its shadows there already; a new one that is
+  a light goes through `gleam()`; and one that is cut out says so in its `maskNode`, or its
+  shadow is a card's.
 - A screenshot Claude renders to *look* at the work is not an asset. It goes to
   the session's own scratchpad, not into this repo; a frame earns a file in
   `Claude outputs/` only when `docs/STATUS.md` cites it by name as the evidence
@@ -364,7 +368,7 @@ src/routes/locale.tsx   :lang layout — validates the locale, chrome, hreflang
 src/Menu.tsx            the top chrome — a <details> in the top right of the
                         `.topbar` row: home, work, the three languages, and the
                         world's settings: which craft you steer, how rough
-                        its sea is, the time of day, and its sound. Two other things stand in that
+                        its sea is, the time of day, its detail, and its sound. Two other things stand in that
                         row, both rendered by `locale.tsx`: the switch between
                         night and day, and the cross that closes a case study
                         the world opened (its arrow is in the other corner)
@@ -379,6 +383,13 @@ src/theme.ts            night and day: `data-theme` on <html>, written in the he
                         stage is a panel of deep water ("the deep" in `index.css`)
                         Switching moves the hour: `--day` goes 0 to 1 in CSS, by
                         way of dawn, and the sky, the page and the sea read it
+src/hd.ts               high definition: whether it is on, and choosing it, which loads
+                        the page again. `HD` in `device.ts` is what everything else reads
+src/Fine.tsx            and what is only in it, with a list at its top of which file does
+                        what: `carve.ts` (the baked reliefs and flow maps, pure, with
+                        `carve.check.ts` beside it), `relief.ts`, `ground.ts`, `flora.ts`,
+                        `leaves.ts`, `undergrowth.ts` and `Thicket.tsx`, `shade.ts`,
+                        `shafts.ts`, `Mists.tsx`, `PostFine.tsx`
 src/hour.ts             the same in the world: golden hour by day, the last of the
                         sunset in the dark, and night after four minutes of that or
                         when the menu says so. Where the sun and the moon are, and
@@ -677,7 +688,7 @@ tools/poses.py          not a landmark and not Blender — the rider's poses, fr
                         when the rig, the clips or the riding pose change
 tools/palm.py           not a landmark — a library: three palms, a fern and a
                         boulder, instanced across the isle by `Isle.tsx`
-src/Debug.tsx           ?debug — radii, blockout boxes, waypoints, prop discs
+src/Debug.tsx           (and `__cam`, `__grab` in development) ?debug — radii, blockout boxes, waypoints, prop discs
                         and the mine's wall
 src/Profiler.tsx        ?debug's numbers — frame times, GPU time, draw calls,
                         triangles — written to `stats.ts` for the HUD

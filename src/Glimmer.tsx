@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
 import { abs, attribute, instanceIndex, oneMinus, positionWorld, sin, smoothstep, time, uniform, uv, vec3 } from 'three/tsl'
 import { LIGHTS } from './cast'
+import { HD } from './device'
 import { SUN, dusk } from './hour'
 import { hutDeck } from './hut'
 import { swell } from './Scenery'
@@ -149,5 +150,6 @@ function Patches() {
 const sea = (x: number, z: number, t: number) => { const s = swell(x, z, REDUCED ? 0 : t); return s.y - s.cy }
 
 export function Glimmer() {
-  return <><Streaks /><Patches /></>
+  // In high definition the shade under them is their own (`shade.ts`).
+  return <><Streaks />{HD ? null : <Patches />}</>
 }

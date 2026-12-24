@@ -21,7 +21,7 @@ import { type Sea, type ShipModel, useWorld } from './WorldGate'
  * is the world's one setting, and the menu is the only thing that touches it.
  */
 export function Menu() {
-  const { active: world, sound, toggleSound, model, setModel, sea, setSea } = useWorld()
+  const { active: world, sound, toggleSound, model, setModel, sea, setSea, hd, setHd } = useWorld()
   const hour = useHour()
   const location = useLocation()
   const pathname = canonicalPath(location.pathname)
@@ -146,6 +146,21 @@ export function Menu() {
               <option value="day">{t.hourDay}</option>
               <option value="sunset">{t.hourSunset}</option>
               <option value="night">{t.hourNight}</option>
+            </select>
+
+            {/* What the world is drawn with. The other one is another set of shaders, so
+                it loads the page again (`hd.ts`). */}
+            <p className="label" id="menu-detail">
+              {t.detail}
+            </p>
+            <select
+              className="craft"
+              aria-labelledby="menu-detail"
+              value={hd ? 'high' : 'standard'}
+              onChange={(e) => setHd(e.target.value === 'high')}
+            >
+              <option value="standard">{t.detailStandard}</option>
+              <option value="high">{t.detailHigh}</option>
             </select>
 
             <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>

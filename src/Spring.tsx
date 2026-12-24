@@ -9,6 +9,7 @@ import { Ink } from './Ink'
 import { fractal } from './noise'
 import { DARK, LEAF, LINEN, OLIVE, PI, Pen, WOOD, kitOf } from './pen'
 import { PROP_SETS, hull2d, makeSet } from './plateau'
+import { gleam } from './shade'
 import { SHIP } from './Ship'
 import { HUES } from './stars'
 import { HITS, LANDMARKS, SEEN } from './world'
@@ -154,6 +155,7 @@ export function Spring() {
       .translate(POOL.x + (dx / d) * (POOL.r - 0.15 + long / 2), 0.028, POOL.z + (dz / d) * (POOL.r - 0.15 + long / 2))
     const bulb = new THREE.MeshBasicNodeMaterial()
     bulb.colorNode = tone([0.42, 0.4, 0.35], [2.3, 1.25, 0.42], [2.3, 1.25, 0.42])
+    gleam(bulb)
     return {
       ...g, ring: ring(), stones, lit, still, running, stream, bulb,
       pool: new THREE.CircleGeometry(POOL.r, 26).rotateX(-PI / 2).translate(POOL.x, 0.035, POOL.z),

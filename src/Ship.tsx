@@ -38,6 +38,7 @@ import { THIN_INK, rimless } from './toon'
 import type { ShipModel } from './WorldGate'
 import { faults, measure, type Pose } from './body'
 import { PHONE, STAGE, TURN as TURN_AROUND, off } from './device'
+import { WHERE, placeKept, type Place } from './hd'
 import surferFull from './models/surfer.glb?url'
 import surferPhone from './models/surfer.phone.glb?url'
 import surfboardUrl from './models/surfboard.glb?url'
@@ -631,7 +632,7 @@ const BOAT_LEAN = 1.2
 
 /** The board as `plateau.ts` sees it, filled once a frame — see `SIT`. */
 /** What stands in open water, which the boat can get to as well (`Offing.tsx`). */
-const AT_SEA = new Set(['light', 'sloop', 'bell'])
+const AT_SEA = new Set(['light', 'sloop', 'bell', 'crags-palm-isle', 'crags-crag-isle'])
 const _board: Board = {
   x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, spin: 0, len: BOARD.len, r: BOARD.r, m: RIDER_MASS,
 }
@@ -805,9 +806,14 @@ const _look = new THREE.Vector3()
 const _wide = { x: 0, y: 0, z: 0, ax: 0, ay: 0, az: 0 }
 const _accel = new THREE.Vector3()
 
+/** Read once, and gone from the store when it is. */
+const KEPT = placeKept()
+
 /** `spawn()`, or under `?debug&turn` (`device.ts`) off the beach and
  *  looking back at the isle — the one view of it a screenshot can get. */
-function startAt(ashore: boolean) {
+function startAt(ashore: boolean): { x: number; z: number; yaw: number; ashore?: boolean } {
+  // Where he was, if the page was loaded again to change how it is drawn (`hd.ts`).
+  if (KEPT) return KEPT
   if (!TURN_AROUND) return spawn(ashore)
   const s = spawn(false)
   return { ...s, yaw: s.yaw + Math.PI }
@@ -927,7 +933,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   // 0 riding, 1 walking — `ashore` in `beach.ts`. 1 from the first frame on
   // the sand spawn, or the first second and a quarter of the world would be
   // him standing on his board on the beach, picking it up.
-  const beached = useRef(model === 'surfer' && !REDUCED ? 1 : 0)
+  const beached = useRef(model === 'surfer' && (KEPT ? KEPT.ashore : !REDUCED) ? 1 : 0)
   /**
    * The opening run: from the sand spawn, straight down the beach into the
    * sea, at a sprint, until he is riding. Scripted input and nothing else —
@@ -942,7 +948,7 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
    * from wherever he is, on foot or on the board, and the run never comes
    * back. A deep link is a teleport to the water and cancels it the same way.
    */
-  const dash = useRef(beached.current > 0)
+  const dash = useRef(beached.current > 0 && !KEPT)
   const ready = useRef(false) // the rider's file has arrived — `Rider` says so
   const onRider = useCallback(() => { ready.current = true }, [])
   const groundY = useRef(0)  // the sand under his feet — `follow` in `beach.ts`
@@ -1051,6 +1057,16 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
     // change, and at that point it is whatever this render says it is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
+
+  // Asked where he is, by whoever is about to load the page again.
+  useEffect(() => {
+    const tell = (e: Event) => {
+      const p = rig.current.position
+      ;(e as CustomEvent<{ at?: Place }>).detail.at = { x: p.x, z: p.z, yaw: yaw.current, ashore: beached.current > 0.5 }
+    }
+    window.addEventListener(WHERE, tell)
+    return () => window.removeEventListener(WHERE, tell)
+  }, [])
 
   // Development: `__put(x, z, yaw, ashore)` stands him there, for `tools/poses.py`.
   const put = useRef<[number, number, number, number] | null>(null)

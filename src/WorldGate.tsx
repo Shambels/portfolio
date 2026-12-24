@@ -18,6 +18,7 @@ import tabloUrl from './models/tablo.glb?url'
 import pianowUrl from './models/pianow.glb?url'
 import ragUrl from './models/rag.glb?url'
 import { Curtain } from './Curtain'
+import { hdPicked, pickHd } from './hd'
 
 /** Invariant 3 and the bundle budget in one line: the canvas is a chunk that is
  *  fetched the first time a route wants it, and after that it never unmounts. */
@@ -26,6 +27,7 @@ const Scene = lazy(scene)
 
 /** `PHONE` in `device.ts`, which is in the canvas's chunk. */
 const isPhone = () => {
+  if (hdPicked()) return false
   const tier = new URLSearchParams(window.location.search).get('tier')
   return tier ? tier === 'phone' : window.matchMedia('(hover: none) and (pointer: coarse)').matches
 }
@@ -102,11 +104,14 @@ export type World = {
   setModel: (model: ShipModel) => void
   sea: Sea
   setSea: (sea: Sea) => void
+  /** High definition, which loads the page again (`hd.ts`). */
+  hd: boolean
+  setHd: (on: boolean) => void
 }
 
 const WorldContext = createContext<World>({
   active: false, reading: null, sound: false, toggleSound: () => {},
-  model: 'surfer', setModel: () => {}, sea: 'agitated', setSea: () => {},
+  model: 'surfer', setModel: () => {}, sea: 'agitated', setSea: () => {}, hd: false, setHd: () => {},
 })
 
 /** Where the two remembered choices live. Namespaced, because this origin is
@@ -171,9 +176,11 @@ export function WorldGate({ children }: { children: ReactNode }) {
   // is the one setting that cannot be remembered, and the note beside it says
   // why.
   const [sea, setSea] = useState<Sea>('agitated')
+  const [hd, setHd] = useState(false)
   useEffect(() => {
     setDetected(canRenderWorld())
     setTouch(window.matchMedia('(pointer: coarse)').matches)
+    setHd(hdPicked())
     // Reading it can throw outright where site data is blocked by policy, and
     // this effect is also what decides whether there is a world at all.
     try {
@@ -399,9 +406,9 @@ export function WorldGate({ children }: { children: ReactNode }) {
   const world = useMemo<World>(
     () => ({
       active, reading, sound, toggleSound: () => setSound((s) => !s),
-      model, setModel: chooseModel, sea, setSea: chooseSea,
+      model, setModel: chooseModel, sea, setSea: chooseSea, hd, setHd: pickHd,
     }),
-    [active, reading, sound, model, chooseModel, sea, chooseSea],
+    [active, reading, sound, model, chooseModel, sea, chooseSea, hd],
   )
 
   return (

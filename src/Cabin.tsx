@@ -9,6 +9,7 @@ import { Ink } from './Ink'
 import { CLAY, DARK, LEAF, LINEN, PI, Pen, WOOD, kitOf, type Kit } from './pen'
 import { PROP_SETS, hull2d, makeSet } from './plateau'
 import { CAMP, LOGS, LOG_H } from './seat'
+import { gleam } from './shade'
 import { SHIP } from './Ship'
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -170,6 +171,8 @@ function Fire({ kit }: { kit: Kit }) {
     const hot = new THREE.MeshBasicNodeMaterial()
     hot.colorNode = mix(vec3(2.6, 1.35, 0.3), vec3(1.7, 0.3, 0.05), smoothstep(0.05, 0.75, attribute<'vec3'>('position', 'vec3').y))
     const ember = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(2.4, 0.8, 0.15) })
+    gleam(hot)
+    gleam(ember)
     return { body: p.done()!, flame, hot, ember, bit: new THREE.IcosahedronGeometry(0.016, 0), puff: new THREE.IcosahedronGeometry(1, 1) }
   }, [])
   const once = useRef(false)
@@ -222,7 +225,7 @@ export function Cabin() {
   const glass = useMemo(() => {
     const m = new THREE.MeshBasicNodeMaterial()
     m.colorNode = tone([0.035, 0.06, 0.075], [2.1, 0.86, 0.24], [2.1, 0.86, 0.24])
-    return m
+    return gleam(m)
   }, [])
   useEffect(() => {
     PROP_SETS.set('cabin', makeSet('cabin', HUT_AT.x, HUT_AT.z, HUT_AT.yaw, [], HUT_WALLS.map(hull2d), null, 'wood'))

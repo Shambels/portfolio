@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
 import * as THREE from 'three/webgpu'
 import {
-  abs, clamp, float, mix, oneMinus, pow, smoothstep, time, uv, vec3,
+  abs, clamp, float, max, mix, oneMinus, pow, smoothstep, time, uv, vec3,
 } from 'three/tsl'
 import { DIM } from './hour'
+import { HD } from './device'
 import { fractal } from './noise'
+import { sunAt } from './shade'
 import { fallAt, fallFoot, fallGround } from './falls'
 
 /**
@@ -141,6 +143,22 @@ export function Fall() {
     const bloom = smoothstep(0.7, 0.99, d).mul(0.35)
     water.opacityNode = clamp(
       float(0.62).add(flow.mul(0.38)).add(bloom).mul(sides).mul(lip), 0, 1)
+
+    if (HD) {
+      // Ropes of it that wander and divide as they fall, thin enough between to see the rock,
+      // with the sun on whichever stand out; and the foot of it moved outward, in rings.
+      const wander = fractal(vec3(u.mul(3.1), d.mul(1.4).sub(time.mul(0.35)), 5.5), 2).mul(0.05).mul(d.mul(0.8).add(0.2))
+      const at = u.add(wander)
+      const fall = d.pow(0.62) // faster the further it has come
+      const threads = fractal(vec3(at.mul(62), fall.mul(9).sub(time.mul(2.5)), 1.9), 2)
+      const cords = fractal(vec3(at.mul(17), fall.mul(3.4).sub(time.mul(1.7)), 8.8), 3)
+      const beads = smoothstep(0.24, 0.4, fractal(vec3(at.mul(95), fall.mul(26).sub(time.mul(5)), 3.1), 1))
+      const body = cords.mul(0.7).add(threads.mul(0.45))
+      const thick = clamp(body.add(0.52), 0, 1)
+      const sun = sunAt().mul(0.3).add(0.7)
+      water.colorNode = mix(mix(WATER.mul(0.62), PALE, smoothstep(0.25, 0.85, thick)), FOAM.mul(1.12), max(beads.mul(0.6), smoothstep(0.6, 1, d).mul(0.75))).mul(DIM).mul(sun)
+      water.opacityNode = clamp(smoothstep(0.02, 0.5, thick).mul(0.62).add(0.33).add(bloom).mul(smoothstep(0, 0.13, at)).mul(smoothstep(1, 0.87, at)).mul(lip), 0, 1)
+    }
 
     const spray = new THREE.MeshBasicNodeMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,

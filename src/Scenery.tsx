@@ -1,14 +1,16 @@
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three/webgpu'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
-  Fn, If, abs, cameraPosition, clamp, cos, dot, exp, float, floor, fog, fract, length, max, min, mix, normalize, oneMinus, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, time,
+  Fn, If, abs, cameraPosition, clamp, cos, dot, exp, float, floor, fog, fract, length, max, min, mix, normalize, oneMinus, positionLocal, positionWorld, pow, reflect, reflector, sin, smoothstep, step, time,
   uniform, vec2, vec3,
 } from 'three/tsl'
 import { fractal } from './noise'
-import { PHONE, STAGE, octaves, off } from './device'
+import { HD, PHONE, STAGE, octaves, off } from './device'
+import { lend, sunAt } from './shade'
+import { flowAt } from './relief'
 import { LAGOONS, SHOAL, SHOALS, SPLASH, shoal } from './world'
-import { CHANGE, MOON, SHADE, SUN, SUNLIGHT, SUNNY, hue, level, stepHour, sunDir, tone } from './hour'
+import { CHANGE, MISTY, MOON, SHADE, SUN, SUNLIGHT, SUNNY, hue, level, stepHour, sunDir, tone } from './hour'
 import { MIST, SHOWER, WIDE } from './weather'
 import { BREAK, REACH, breaker } from './barrel'
 import { RUSH } from './rush'
@@ -124,7 +126,7 @@ const GREY = tone([0.2, 0.31, 0.4], [0.1, 0.065, 0.125])
 
 /** The mist (`MIST` in `weather.ts`): how thick, what colour, and how high it lies. The
  *  garden on the crag is over the top of it. */
-const uMist = uniform(0)
+const uMist = MISTY
 const MIST_COL = tone([0.5, 0.56, 0.6], [0.23, 0.12, 0.17], [0.024, 0.038, 0.07])
 const MIST_TOP = 11
 /** Metres of it to lose most of a thing in, at its thickest. */
@@ -710,6 +712,7 @@ export function Scenery({ sea }: {
 
   const sheet = useRef<THREE.Mesh>(null)
   const sun = useRef<THREE.DirectionalLight>(null)
+  useLayoutEffect(() => { if (HD && sun.current) lend(sun.current) }, [])
   const fill = useRef<THREE.AmbientLight>(null)
   useFrame(({ camera }, delta) => {
     stepHour(delta, STAGE.open)
@@ -761,11 +764,12 @@ export function Scenery({ sea }: {
           origin, so sorted by distance the sky went first, and worked out its
           clouds for every pixel the sea then covered. Last, only the pixels
           that are sky run it. */}
-      <mesh material={dome} renderOrder={2} visible={!off('dome')}>
+      <mesh userData={{ sheer: true }} material={dome} renderOrder={2} visible={!off('dome')}>
         <sphereGeometry args={[520, 32, 24]} />
       </mesh>
 
-      <mesh ref={sheet} geometry={surface} material={water} renderOrder={1} visible={!off('water')} />
+      {MIRROR && <primitive object={MIRROR.target} />}
+      <mesh ref={sheet} userData={{ sheer: true }} geometry={surface} material={water} renderOrder={1} visible={!off('water')} />
     </>
   )
 }
@@ -826,6 +830,46 @@ function under(col: Vec3, shal: Float, ice: Float, view: Vec3): Vec3 {
   })() as unknown as Vec3
 }
 
+/**
+ * High definition's, over the water's own colour: the shadows on it, the foam that goes round
+ * an isle with the current, and everything that stands on the sea upside down in it.
+ *
+ * The current is a map (`bakeFlow` in `carve.ts`), and the foam is moved along by it in two
+ * copies, each let go of and begun again while the other is on show, or in a minute it would
+ * have been pulled into string.
+ *
+ * The reflection is the world drawn again from under the water. It is flat, and the sea in a
+ * swell is not: the more of a roller there is, the less of it, and the sky instead. The chop
+ * is what breaks it up, less the further off it is.
+ */
+export const MIRROR = HD ? reflector({ resolutionScale: 0.5, bounces: false }) : null
+if (MIRROR) MIRROR.target.rotateX(-Math.PI / 2)
+function mirrored(water: Vec3, { n, crest, foam, shal, bounce, fresnel }: { n: Vec3; crest: Float; foam: Float; shal: Float; bounce: Vec3; fresnel: Float }): Vec3 {
+  const at = positionWorld.xz as unknown as Vec2
+  const { way, white } = flowAt(at)
+  const go = T.mul(0.23)
+  const lace = (from: number, seed: number) => {
+    const age = fract(go.add(from))
+    const p = at.sub(way.mul(age.sub(0.5)).mul(2.6))
+    const wide = fractal(vec3(p.x.mul(0.8), float(seed), p.y.mul(0.8)), 2), fine = fractal(vec3(p.x.mul(2.3), float(seed + 3.3), p.y.mul(2.3)), 2)
+    const line = oneMinus(smoothstep(0.02, 0.15, abs(wide.add(fine.mul(0.35)))))
+    return line.mul(smoothstep(-0.25, 0.2, fine)).mul(oneMinus(abs(age.sub(0.5)).mul(2)))
+  }
+  const lit = sunAt()
+  const shaded = mix(vec3(0.5, 0.52, 0.72), vec3(1), lit)
+  let col: Vec3 = water.mul(shaded) as unknown as Vec3
+  col = mix(col, FOAM.mul(shaded), lace(0, 1.3).add(lace(0.5, 7.9)).mul(white.pow(1.4)).mul(0.85).clamp(0, 0.9))
+
+  const away = length(at.sub(cameraPosition.xz))
+  const m = MIRROR!
+  m.uvNode = (m.uvNode as unknown as Vec2).add(vec2(n.x, n.z.mul(1.6)).mul(float(0.55).div(away.mul(0.09).add(1)))) as never
+  const still = oneMinus(smoothstep(0.08, 0.4, crest)).mul(oneMinus(smoothstep(160, 320, away)))
+  // Never much brighter than the sky is, or a cloud is a lamp in it.
+  const seen = mix(sky(bounce, { lit: false }), min((m as unknown as THREE.Node<'vec4'>).rgb, vec3(1.1)).mul(vec3(0.86, 0.95, 1)), still.mul(0.92))
+  const much = smoothstep(0.06, 0.72, fresnel).mul(0.72).mul(oneMinus(shal.mul(0.12))).mul(oneMinus(smoothstep(0.3, 0.7, foam)))
+  return mix(col, seen, much) as unknown as Vec3
+}
+
 function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far, view }: {
   view: Vec3; n: Vec3; crest: Float; shal: Float; ice: Float; foam: Float; bounce: Vec3; fresnel: Float; horizon: Vec3; far: Float
 }): Vec3 {
@@ -844,7 +888,7 @@ function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far,
   col = mix(col, mix(LAGOON, SHORE_WATER, edge(0.8, bay)), edge(0.28, bay))
   col = under(col, bay, ice, view)
   col = mix(col, mix(ICE_WATER_DEEP, ICE_WATER, edge(0.7, ice, 0.03)), edge(0.25, ice, 0.03))
-  col = mix(col, sky(bounce, { lit: false }), edge(0.48, fresnel, 0.03).mul(0.8))
+  col = HD ? mirrored(col, { n, crest, foam, shal: bay, bounce, fresnel }) : mix(col, sky(bounce, { lit: false }), edge(0.48, fresnel, 0.03).mul(0.8))
 
   const near = smoothstep(45, 15, length(positionWorld.xz.sub(cameraPosition.xz)))
   // Read where the lines are and nowhere past them; 1 is no line.

@@ -116,6 +116,10 @@ const en = {
   hourDay: 'Day',
   hourSunset: 'Sunset',
   hourNight: 'Night',
+  // High definition loads the world again, which the label has no room to say.
+  detail: 'Detail',
+  detailStandard: 'Standard',
+  detailHigh: 'High definition',
   // The menu's other world setting. One word that has to cover a flying saucer
   // and a sailing boat, in three languages — "craft" does it in English and the
   // other two are Seb's to confirm.
@@ -200,6 +204,9 @@ const fr: Strings = {
   hourDay: 'Jour',
   hourSunset: 'Coucher du soleil',
   hourNight: 'Nuit',
+  detail: 'Détail',
+  detailStandard: 'Standard',
+  detailHigh: 'Haute définition',
   model: 'Engin',
   modelSaucer: 'Soucoupe',
   modelBoat: 'Bateau',
@@ -279,6 +286,9 @@ const nl: Strings = {
   hourDay: 'Dag',
   hourSunset: 'Zonsondergang',
   hourNight: 'Nacht',
+  detail: 'Detail',
+  detailStandard: 'Standaard',
+  detailHigh: 'Hoge definitie',
   model: 'Vaartuig',
   modelSaucer: 'Schotel',
   modelBoat: 'Boot',

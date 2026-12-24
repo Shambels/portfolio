@@ -10506,3 +10506,54 @@ tune, by ear; whether four minutes is the right evening; the FR and NL of `hour`
       each gait each foot comes down (`strikes`), and `afoot` counts them as the phase
       passes (`SHIP.falls`), so a sound is a foot landing: sand, grass, boards and stone.
 - [x] The prints are where that foot landed, and as far apart as his steps are.
+
+## High definition (24 December 2026)
+
+Seb: a mode with everything on, off by default, in the world's menu. It is "Detail" there
+(`src/hd.ts`), remembered (`pinchs.hd`), and `?hd=1` and `?hd=0` whatever is remembered.
+**Without it the world is the one it was, to the pixel**: eight views, day on a computer and
+night on a phone, frozen, against the commit before.
+
+- [x] **Choosing it loads the page again.** Every material is built once, and these are other
+      materials. He is put back where he was, on foot or on the board. The sound goes off, as it
+      does on every load.
+- [x] **Displacement**: the crag's cliffs are carved up to 0.75 m deep by a relief baked in a
+      worker (`carve.ts`), and never where the ground can be walked on, or he would stand on air.
+      Boulders and palm trunks as well. The home isle has next to nothing too steep to walk,
+      so it has outcrops instead, and both isles have stacks in the shallows. They are walls
+      (`PROP_SETS`), to the boat too, and clear of the run-out, the slalom, the fire's view and
+      the lagoon's mouth.
+- [x] **Cut-outs** (`leaves.ts`, `flora.ts`): one sheet painted at load. The palms are
+      `palm.py`'s by the same numbers, so every tree is where it was. New: broad leaves, banana,
+      grass, and vines down the cliffs, off the garden's rim and up the trunks.
+- [x] **Procedural**: rock, moss, sand, turf, bark, and grain in whatever the pen draws in a
+      brown, by its colour (`grainOf` in `pen.ts`).
+- [x] **Soft shadows** (`shade.ts`): 3072 square over 84 m, following what he looks at, as long
+      as the painted ones and from their direction rather than the sun's sixteen degrees. The
+      painted ones past it.
+- [x] **Ambient occlusion**, toward violet and not black; **light in the air** walked through
+      the shadow map (`shafts.ts`); **glow** off half the frame's width, and off the lamps, the
+      fire and the windows, which only had a colour before (`gleam`).
+- [x] **Reflection**: everything on the sea, in it, less the more of a roller there is.
+      **Flow**: a map an isle of which way the water goes, which carries the foam; and the fall
+      is ropes of water.
+- [x] **Particles** (`Mists.tsx`): spray off the fall and the stacks, mist in the bay and the
+      trees, a halo round every lamp. On WebGL2 as well: nothing is kept between frames.
+- [x] Toadstools that glow from dusk.
+- [x] `three` asks a material's colour for its shadow. Ours has the shadows in it, which is a
+      map read while it is drawn: `shadows` in `shade.ts` keeps it out. And r3f turns the
+      renderer's shadows off by its own `shadows` prop, whatever `gl` has set.
+
+Canvas chunk 475 kB gz of 600 (459) without it, and 11 kB more with it, in two chunks of their own.
+A phone that asks for it gets the computer's world.
+
+The glow is guarded against a pixel that is not a number (`sound` in `PostFine.tsx`): one is
+enough to turn the frame black, by way of the blur. That is probably the odd black frame noted
+above, too. `Post.tsx` has no such guard and was left alone.
+
+Looked at in WebGL2 in software; WebGPU compiled and ran without an error and could not be
+looked at. **Seb's:** the frame rate, which only real hardware can say (`?debug&hd=1`): the
+world is drawn three times a frame there, five and a half million triangles at the lagoon. The pixel ratio
+goes down to 0.75 if it has to. If that is not enough, the levers in order are the reflection
+(`resolutionScale` in `Scenery.tsx`), the shaft's `STEPS`, the shadow map's `SIZE`. And the
+FR and NL of `detail`, `detailStandard`, `detailHigh`.
