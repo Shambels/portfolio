@@ -10426,6 +10426,8 @@ place, and so did a wave made of the same characters; the stage has no ground at
       own (`open`), Sqrubs' score a label, Pianow's lanes a colour for the day.
 - [x] **Case studies are as they were**: `.pinned` keeps "the deep" and the dark plates.
 - [x] **The map gives way** in a small window: 7.5rem, then gone (under 72rem or 40rem tall).
+- [x] **The footer is a card** there, as it lands on the sea and the sand, and **the mark in
+      the top left stays** however far down the page is (`.brand`).
 - [x] **No loader on `/work`.** With one, as the front page has, Back came back to the top
       and not to the card. The build prints the sea into the page and the browser leaves it.
 

@@ -484,7 +484,7 @@ button.leave {
    menu, because cyan on a cyan sky is not a mark (`tools/logo.py`). Tops
    line up with the menu's. */
 .brand {
-  position: absolute;
+  position: fixed; /* where the menu is, in the other corner, however far down */
   z-index: 3;
   top: 0.85rem;
   left: clamp(1.25rem, 5vw, 3rem);
@@ -505,7 +505,6 @@ button.leave {
 }
 
 .world .brand {
-  position: fixed;
   padding: 0.22rem 0.4rem;
   border: 1px solid #ffffff2e;
   background: #0b0c0f8c;
@@ -4685,6 +4684,18 @@ html:has(.shore) {
   bottom: 0;
   left: 0;
   margin: 0;
+}
+
+/* The foot is on the sand, where nothing can be read: a card like the rest. */
+html:has(.shore) .foot {
+  width: fit-content;
+  max-width: calc(100% - 2.5rem);
+  scroll-margin-block-end: 1.25rem;
+  margin: 0 auto calc(var(--lh) * 1.5);
+  padding: 1.1rem 1.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--glass-2);
 }
 
 /* At night the cards and the map are the sky's indigo rather than the ink. */
