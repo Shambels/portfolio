@@ -593,8 +593,6 @@ function Island({ at, kit }: { at: Place; kit: Kit }) {
 
     built.herds.forEach((herd, k) => {
       const mesh = meshes.current[k]!
-      const ink = inks.current[k]
-      if (ink && ink.instanceMatrix !== mesh.instanceMatrix) ink.instanceMatrix = mesh.instanceMatrix
       herd.of.forEach((a, i) => {
         _o.scale.setScalar(1)
         _o.rotation.set(0, a.yaw, 0, 'YXZ')
@@ -669,8 +667,10 @@ function Island({ at, kit }: { at: Place; kit: Kit }) {
         <group key={herd.kind}>
           <instancedMesh ref={(m) => { meshes.current[k] = m; if (m && herd.kind === 'sheep' && !m.instanceColor) paint(m) }}
             args={[herd.geometry, herd.kind === 'fish' ? kit.under : kit.live, herd.of.length]} boundingSphere={mid} renderOrder={herd.kind === 'fish' ? 3 : 0} userData={{ soon: true }} />
+          {/* Its animals' own matrices, and from the start: once it has been drawn it
+              keeps to the ones it was drawn with. */}
           {!NO_INK.has(herd.kind) && (
-            <instancedMesh ref={(m) => { inks.current[k] = m }} args={[herd.line, kit.ink, herd.of.length]} boundingSphere={mid} userData={{ soon: true }} />
+            <instancedMesh ref={(m) => { inks.current[k] = m; if (m) m.instanceMatrix = meshes.current[k]!.instanceMatrix }} args={[herd.line, kit.ink, herd.of.length]} boundingSphere={mid} userData={{ soon: true }} />
           )}
         </group>
       ))}

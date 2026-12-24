@@ -10399,10 +10399,13 @@ Measured in a software renderer: the counts are exact, the times are ratios.
       for 247, and 69 on the way to Memojo for 121.
 
 Before and after are the same picture, frozen under reduced motion, from ten places on
-both tiers, but for one thing. Found by it and **not fixed**: the animals' own outlines
-are drawn at the world's origin and not on them, a black bird standing in the sea at
-0, 0, and no line round the crabs. `Wildlife.tsx` gives the outline its animals' matrices
-after it has first been drawn, which is too late. `Life.tsx` does the same with the
-buoys and the slalom's marks.
+both tiers, but for one thing, which it found:
+
+- [x] **The animals wear their own outlines** (`Wildlife.tsx`). They were drawn at the
+      world's origin, a black bird standing in the sea at 0, 0, and there was no line
+      round the crabs, the flamingos or the penguins. The outline was given its animals'
+      matrices when he first came near, and by then it had been drawn once, behind the
+      curtain, and keeps to what it was drawn with. It has them from the start now.
+      The buoys, the crates and the slalom's marks were always right.
 
 Seb's: all of it on the iPhone, and WebGPU, which the test machine does not draw.
