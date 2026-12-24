@@ -6,7 +6,7 @@ import { Ink } from './Ink'
 import { fractal } from './noise'
 import { CLAY, DARK, PI, Pen, WOOD, kitOf } from './pen'
 import { SPY } from './spy'
-import { STAIR, STEP, stairAt, stairClimbEnd, stairDoorS, stairLength, stairPath } from './stairs'
+import { STAIR, STEP, stairAt, stairClimbEnd, stairDoorS, stairPath } from './stairs'
 
 /**
  * The passage, drawn.
@@ -31,27 +31,29 @@ const REACH = 7.5
  *  reads as a hole in the depth buffer rather than as rock. */
 const DEEP = 0.16
 
-/** The tunnel's section, as (across, up) in metres — a flat floor, two low
- *  walls and an arch, which is what a passage cut by hand is. */
+/** The tunnel's section, as (across, up) in metres: a flat floor, two walls and an
+ *  arch, which is what a passage cut by hand is. */
+const ARCH = 9
 const SECTION: [number, number][] = (() => {
   const h = STAIR.half
   const H = STAIR.head
-  return [
-    [-h, 0],
-    [-h, 0.52 * H],
-    [-0.86 * h, 0.86 * H],
-    [-0.42 * h, H],
-    [0.42 * h, H],
-    [0.86 * h, 0.86 * H],
-    [h, 0.52 * H],
-    [h, 0],
-  ]
+  const foot = 0.46 * H
+  const out: [number, number][] = [[-h, 0], [-h, foot * 0.5]]
+  for (let k = 0; k <= ARCH; k++) {
+    const a = Math.PI * (1 - k / ARCH)
+    // Squarer than a circle, so there is head room at the sides.
+    out.push([Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.7 * h, foot + Math.sin(a) ** 0.7 * (H - foot)])
+  }
+  out.push([h, foot * 0.5], [h, 0])
+  return out
 })()
+/** Hewn: how far out of true the wall is at a point of it. Outward only, so that
+ *  nothing `stairs.check.ts` measured comes in. */
+const rough = (s: number, k: number) =>
+  0.13 * (1 + Math.sin(s * 1.9 + k * 2.3) * Math.sin(s * 0.83 - k * 1.7))
 
 function shell() {
-  // The climbing part only. The balcony is out in the open air at the top and
-  // gets a slab instead — a stone tube sticking two metres out of a cliff is
-  // not a thing, and a ledge is.
+  // The climbing part only: the porch is on the sand and the doorstep in the garden.
   const from = stairDoorS()
   const end = stairClimbEnd()
   const path = stairPath().filter((r) => r.s >= from - 1e-6 && r.s <= end + 1e-6)
@@ -68,7 +70,12 @@ function shell() {
     )
     const ax = Math.sin(rung.yaw)
     const az = Math.cos(rung.yaw)
-    for (const [u, v] of SECTION) {
+    for (let k = 0; k < cols; k++) {
+      const [u0, v0] = SECTION[k]!
+      // Not at the floor, nor at either doorway, which the ground is cut to.
+      const o = k === 0 || k === cols - 1 ? 0 : rough(rung.s, k) * Math.min((rung.s - from) / 1.5, (end - rung.s) / 1.5, 1)
+      const u = u0 + Math.sign(u0) * o * (Math.abs(u0) / STAIR.half)
+      const v = v0 + o * Math.max(v0 / STAIR.head - 0.45, 0)
       pos[p++] = rung.x + az * u
       pos[p++] = rung.y + v
       pos[p++] = rung.z - ax * u
@@ -109,8 +116,9 @@ function treads() {
   const n = Math.max(1, Math.round((STAIR.y1 - STAIR.mouthY) / STEP.rise))
   const pos: number[] = []
   const lit: number[] = []
+  const top: number[] = []
   const idx: number[] = []
-  const h = STAIR.half * 0.94
+  const h = STAIR.half
   let v = 0
   for (let k = 0; k < n; k++) {
     const s0 = from + ((len - from) * k) / n
@@ -119,70 +127,26 @@ function treads() {
     const nextMid = stairAt((s1 + Math.min(len, s1 + (s1 - s0))) / 2)
     const daylight = DEEP + (1 - DEEP) * Math.max(
       Math.exp(-(s0 - from) / REACH), Math.exp(-(len - s0) / REACH))
-    for (const [s, y] of [[s0, mid.y], [s1, mid.y], [s1, nextMid.y]] as const) {
+    // The going, and then the riser up to the next, with corners of their own: a step is
+    // two flat things with an edge between them.
+    const corner = (s: number, y: number, tread: number) => {
       const r = stairAt(s)
-      const ax = Math.sin(r.yaw)
-      const az = Math.cos(r.yaw)
-      pos.push(r.x + az * h, y, r.z - ax * h)
-      pos.push(r.x - az * h, y, r.z + ax * h)
+      const ax = Math.sin(r.yaw), az = Math.cos(r.yaw)
+      pos.push(r.x + az * h, y, r.z - ax * h, r.x - az * h, y, r.z + ax * h)
       lit.push(daylight, daylight)
+      top.push(tread, tread)
     }
-    // the going, then the riser up to the next tread
-    idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2)
-    idx.push(v + 2, v + 3, v + 4, v + 3, v + 5, v + 4)
-    v += 6
+    corner(s0, mid.y, 1)
+    corner(s1, mid.y, 1)
+    corner(s1, mid.y, 0)
+    corner(s1, nextMid.y, 0)
+    for (const o of [v, v + 4]) idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2)
+    v += 8
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3))
   g.setAttribute('lit', new THREE.BufferAttribute(new Float32Array(lit), 1))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  return g
-}
-
-/**
- * The ledge at the top: the last stretch of rail, in the open, with something
- * under it to stand on.
- *
- * A slab and a lip, 3.2 m across, cut off level. It is the only piece of this
- * island that sticks out of the height field rather than being carved into it,
- * and it is here because a door that opens onto a 66-degree flank is a door a
- * man steps out of and cannot get back to.
- */
-function ledge() {
-  const from = stairClimbEnd()
-  const to = stairLength()
-  const w = STAIR.half * 1.45
-  const drop = 0.42
-  const pos: number[] = []
-  const lit: number[] = []
-  const idx: number[] = []
-  const M = 14
-  for (let k = 0; k <= M; k++) {
-    const p = stairAt(from + ((to - from) * k) / M)
-    const ax = Math.sin(p.yaw)
-    const az = Math.cos(p.yaw)
-    // top pair, then the pair under it, so the slab has a thickness
-    pos.push(p.x + az * w, p.y - 0.02, p.z - ax * w)
-    pos.push(p.x - az * w, p.y - 0.02, p.z + ax * w)
-    pos.push(p.x + az * w, p.y - drop, p.z - ax * w)
-    pos.push(p.x - az * w, p.y - drop, p.z + ax * w)
-    for (let i = 0; i < 4; i++) lit.push(1)
-  }
-  for (let k = 0; k < M; k++) {
-    const a = k * 4
-    const b = a + 4
-    idx.push(a, b, a + 1, a + 1, b, b + 1)           // the top
-    idx.push(a + 2, a + 3, b + 2, a + 3, b + 3, b + 2) // the underside
-    idx.push(a, a + 2, b, b, a + 2, b + 2)           // one edge
-    idx.push(a + 1, b + 1, a + 3, a + 3, b + 1, b + 3) // and the other
-  }
-  // and the end of it, so it is not a hollow tube seen from the sea
-  const e = M * 4
-  idx.push(e, e + 1, e + 2, e + 1, e + 3, e + 2)
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3))
-  g.setAttribute('lit', new THREE.BufferAttribute(new Float32Array(lit), 1))
+  g.setAttribute('tread', new THREE.BufferAttribute(new Float32Array(top), 1))
   g.setIndex(idx)
   g.computeVertexNormals()
   return g
@@ -195,8 +159,10 @@ const CUT_LIT = vec3(0.30, 0.30, 0.32)
 
 const T = time.mul(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1)
 const GLOWS = level(0.45, 1.25)
+/** What comes in at the doors. */
+const DAYLIGHT = level(1, 0.6, 0.1)
 
-/** The telescope at the foot of the path (`spy.ts`): brass, on a tripod, with a stool
+/** The telescope past the foot of the path (`spy.ts`): brass, on a tripod, with a stool
  *  somebody has left by it. */
 function Telescope() {
   const kit = kitOf()
@@ -226,7 +192,7 @@ function Telescope() {
 }
 
 export function Stair() {
-  const { walls, floor, deck, rock } = useMemo(() => {
+  const { walls, floor, rock } = useMemo(() => {
     const rock = new THREE.MeshStandardNodeMaterial({ roughness: 0.96, side: THREE.BackSide })
     // A narrow cast at a library boundary, the kind CLAUDE.md allows: three's
     // `attribute` widens its node type to `string` here, and everything
@@ -248,25 +214,31 @@ export function Stair() {
     const cell = p.mul(4.2)
     const lot = fract(sin(dot(down(cell), vec3(12.98, 78.23, 37.71))).mul(43758.5))
     const speck = step(0.93, lot).mul(oneMinus(smoothstep(0.1, 0.3, fract(cell).sub(0.5).length()))).mul(sin(T.mul(1.1).add(lot.mul(90))).mul(0.4).add(0.6))
-    rock.emissiveNode = CUT_LIT.mul(day.mul(day)).mul(0.22)
+    rock.emissiveNode = CUT_LIT.mul(day.mul(day)).mul(0.22).mul(DAYLIGHT)
       .add(vec3(0.05, 0.85, 0.72).mul(threads.mul(breath).mul(0.6).add(speck.mul(1.5))).mul(deep).mul(GLOWS))
     const walls = shell()
     const floor = treads()
-    const deck = ledge()
-    return { walls, floor, deck, rock }
+    return { walls, floor, rock }
   }, [])
 
   const stone = useMemo(() => {
-    const m = rock.clone() as THREE.MeshStandardNodeMaterial
-    m.side = THREE.FrontSide
+    // Paler than the walls, which is what feet do to it, and it takes a little of what
+    // glows over it: a stair is looked at to be climbed.
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.96, side: THREE.DoubleSide })
+    // Both sides, or `Ink` outlines it, and an open sheet's outline is a black one over it.
+    const day = float(attribute('lit', 'float') as never)
+    const deep = oneMinus(smoothstep(0.25, 0.75, day))
+    const worn = mix(vec3(0.2, 0.2, 0.235), vec3(0.5, 0.47, 0.45), day).mul(fractal(positionWorld.mul(2.3), 2).mul(0.3).add(1))
+      .mul(float(attribute('tread', 'float') as never).mul(0.62).add(0.38))
+    m.colorNode = worn
+    m.emissiveNode = worn.mul(day.mul(day)).mul(0.2).mul(DAYLIGHT).add(vec3(0.008, 0.05, 0.047).mul(deep).mul(GLOWS))
     return m
-  }, [rock])
+  }, [])
 
   return (
     <group>
       <mesh geometry={walls} material={rock} />
       <mesh geometry={floor} material={stone} />
-      <mesh geometry={deck} material={stone} />
       <Telescope />
     </group>
   )

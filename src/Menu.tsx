@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 import { LOCALES, SOURCE_LOCALE, STRINGS, canonicalPath, localeOf, withLocale } from './i18n'
+import { type Hour, pickHour, useHour } from './theme'
 import { type Sea, type ShipModel, useWorld } from './WorldGate'
 
 /**
  * The site's only top chrome, on every route: one square in the top right, and
  * everything the header used to carry behind it — home, the work index, the
- * three languages, and the world's three settings when there is a world.
+ * three languages, and the world's settings when there is a world.
  *
  * `<details>`, not a button and a piece of state. The disclosure is the
  * platform's, so it opens, closes, and takes the keyboard with JavaScript off —
@@ -21,6 +22,7 @@ import { type Sea, type ShipModel, useWorld } from './WorldGate'
  */
 export function Menu() {
   const { active: world, sound, toggleSound, model, setModel, sea, setSea } = useWorld()
+  const hour = useHour()
   const location = useLocation()
   const pathname = canonicalPath(location.pathname)
   const lang = localeOf(pathname) ?? SOURCE_LOCALE
@@ -89,7 +91,7 @@ export function Menu() {
           )}
         </p>
 
-        {/* The world's three settings. A native `<select>` rather than a pair of
+        {/* The world's settings. A native `<select>` rather than a pair of
             radios or a second toggle: two options today, and a list that grows
             costs nothing here, while the keyboard, the screen reader and the
             phone's own picker all come with it.
@@ -128,6 +130,22 @@ export function Menu() {
             >
               <option value="calm">{t.seaCalm}</option>
               <option value="agitated">{t.seaAgitated}</option>
+            </select>
+
+            {/* Day and dark are the switch in the top bar as well. Which kind of dark is
+                only the world's (`theme.ts`). */}
+            <p className="label" id="menu-hour">
+              {t.hour}
+            </p>
+            <select
+              className="craft"
+              aria-labelledby="menu-hour"
+              value={hour}
+              onChange={(e) => pickHour(e.target.value as Hour)}
+            >
+              <option value="day">{t.hourDay}</option>
+              <option value="sunset">{t.hourSunset}</option>
+              <option value="night">{t.hourNight}</option>
             </select>
 
             <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>

@@ -156,9 +156,10 @@ console.log(`beach: ok — ${(worstDeep * 100).toFixed(1)} cm into the sand at w
       z = step.z
     }
     const stopped = Math.hypot(x - ax, z - az)
-    assert.ok(stopped > 3.9 && stopped < 5.0,
+    const wall = crag.strand!.r - crag.strand!.rad
+    assert.ok(Math.abs(stopped - wall) < 0.6,
       `a man walked up the strand stops ${stopped.toFixed(2)} m from the axis, ` +
-      'and the back wall with the doorway in it is at 4.3')
+      `and the back wall with the doorway in it is at ${wall.toFixed(1)}`)
   }
   console.log(`climb: ok — palm-isle's steepest is ${steepest.toFixed(1)} deg, ` +
     `the limit is ${((Math.atan(MAX_CLIMB) * 180) / Math.PI).toFixed(0)}, nothing on it refused`)

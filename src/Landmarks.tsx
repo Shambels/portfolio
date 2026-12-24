@@ -441,6 +441,8 @@ function makeHolo() {
       color: 0x000000, transparent: true, blending: THREE.AdditiveBlending,
       // One pass: light on light comes to the same whichever is first.
       depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+      // Light, so it is not hidden by the mist and does not have its colour added to it.
+      fog: false,
     }))
     ;(m as unknown as { emissiveNode: THREE.Node }).emissiveNode = emissive
     return m

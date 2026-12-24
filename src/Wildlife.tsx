@@ -15,6 +15,7 @@ import { foliage, library } from './Isle'
 import { useGLTF } from './gltf'
 import { fractal } from './noise'
 import { swell } from './Scenery'
+import { MIST } from './weather'
 import { HOLD, railDistance, RIDING } from './tablo'
 import palmUrl from './models/palm.glb?url'
 import { BLOOM, CLAY, DARK, DRIFT, LEAF, LINED, LINEN, OLIVE, PALE, PI, Pen, WOOD, _c, _m, _s, _v, kitOf, lined, type Kit } from './pen'
@@ -1055,7 +1056,7 @@ function Aurora() {
     const dx = BERG_AT.pos[0] - camera.position.x
     const dz = BERG_AT.pos[2] - camera.position.z
     const d = Math.hypot(dx, dz)
-    uAurora.value = dusk() * (1 - THREE.MathUtils.smoothstep(d, 75, 140)) * 0.52
+    uAurora.value = dusk() * (1 - THREE.MathUtils.smoothstep(d, 75, 140)) * 0.52 * (1 - MIST.here)
     m.visible = uAurora.value > 0.01
     // Past the home isle, which is behind the berg from most of the way round. On the
     // berg itself it stays where it was.

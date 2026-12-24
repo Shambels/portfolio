@@ -1,12 +1,12 @@
 import { ground } from './isles.ts'
 
 /**
- * The secret of the crag: at the foot of the path that comes down round the outside
- * of it from the balcony, somebody has set up a telescope. Whoever stops at it looks
+ * The secret of the crag: on the shoulder, past the foot of the path that comes down
+ * round the outside of it from the garden, somebody has set up a telescope. Whoever stops at it looks
  * through it, and it goes from island to island. As arithmetic; `spy.check.ts` makes
  * sure there is something to see. `Ship.tsx` puts the camera to it.
  */
-const x = -183.4, z = 104.3
+const x = -178, z = 97.5
 export const SPY = { x, z, y: ground(x, z), /** The eyepiece over the ground. */ up: 1.5 }
 const NEAR = 1.25
 const LEFT = 2.2

@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react'
  * Their choice is remembered. With JavaScript off there is nobody to write it,
  * and the site is the dark one it always was.
  *
- * The world is in it too: the dark is its sunset (`hour.ts`).
+ * The world is in it too: the dark is its sunset, and then its night (`hour.ts`).
  */
 export type Theme = 'dark' | 'light'
 
@@ -25,11 +25,43 @@ export const themeNow = (): Theme => (document.documentElement.dataset.theme ===
 /** Calls back whenever it changes, whoever changed it. */
 export function onTheme(fn: () => void): () => void {
   const eye = new MutationObserver(fn)
-  eye.observe(document.documentElement, { attributeFilter: ['data-theme'] })
+  eye.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-night'] })
   return () => eye.disconnect()
 }
 
 export const useTheme = (): Theme => useSyncExternalStore(onTheme, themeNow, () => 'dark')
+
+/**
+ * The world's hour, which is the theme and one thing more: in the dark it is sunset,
+ * and `data-night` on `<html>` is that it has got past it. Left alone the night falls
+ * by itself after a while (`hour.ts`); picked in the menu, either stays, and is
+ * remembered.
+ */
+export type Hour = 'day' | 'sunset' | 'night'
+const NIGHT_KEY = 'pinchs.night'
+export const hourNow = (): Hour => (themeNow() === 'light' ? 'day' : 'night' in document.documentElement.dataset ? 'night' : 'sunset')
+export const useHour = (): Hour => useSyncExternalStore(onTheme, hourNow, () => 'sunset')
+let picked: boolean | null | undefined
+/** Which of the two he picked, if he has. Asked every frame, so read once. */
+export function nightPicked(): boolean | null {
+  if (picked !== undefined) return picked
+  try {
+    const v = localStorage.getItem(NIGHT_KEY)
+    return (picked = v === '1' ? true : v === '0' ? false : null)
+  } catch { return (picked = null) }
+}
+export function setNight(on: boolean): void {
+  if (on) document.documentElement.dataset.night = ''
+  else delete document.documentElement.dataset.night
+}
+export function pickHour(h: Hour): void {
+  if (h !== 'day') {
+    picked = h === 'night'
+    try { localStorage.setItem(NIGHT_KEY, h === 'night' ? '1' : '0') } catch { /* for this visit */ }
+    setNight(h === 'night')
+  }
+  if ((h === 'day') !== (themeNow() === 'light')) void switchTheme()
+}
 
 let turns = 0
 

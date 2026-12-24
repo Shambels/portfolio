@@ -1,6 +1,6 @@
 /**
  * The cave and the stair: a way up the inside of the crag isle's spire, from a
- * hidden strand under the waterfall to a ledge on the flank near the top.
+ * hidden strand under the waterfall to a garden let into its side near the top.
  *
  * Plural, and that is not a style choice: `Stair.tsx` is the component beside
  * it, macOS cannot tell one from the other, and TypeScript refuses the pair
@@ -64,31 +64,29 @@ export const STAIR = {
 
   /** The mouth: metres from the spire's axis along the fall's own bearing,
    *  which is the back wall of the strand's alcove. */
-  mouthR: 4.05,
+  mouthR: 5.05,
   /** The strand's sand, and the floor of the passage off it. */
   mouthY: 0.62,
 
-  /** How high it goes and how far round. Less than a full turn, deliberately:
-   *  see `cap`. */
-  y1: 17.4,
-  turns: 0.9,
+  /** How high it goes, which is the garden's floor (`isles.ts`), and how far round:
+   *  less than a full turn, deliberately (`cap`), and what puts the way out in the
+   *  garden's back wall. */
+  y1: 15.6,
+  turns: 0.79,
   /** -1 is clockwise seen from above, chosen so the first quarter turn bears
    *  into the thick of the crescent rather than out along the cliff. */
   hand: -1,
 
   /**
-   * The passage. Widened once already, from 1.15 and 2.35, and for a reason
-   * that had nothing to do with whether the rider fitted: he fitted easily.
-   * A doorway is aimed at, and a 2.3 m doorway at the back of an alcove is a
-   * thing you line up for. This is 2.9 m across and 2.75 high, which is a gate
-   * rather than a door, and `reach` below is what actually made walking in
-   * easy — the width is so that what you walk into looks like what caught you.
+   * The passage: 4.4 m across and 3.6 high. Widened twice, from 2.3 and then 2.9.
+   * A doorway is aimed at, and this is a gate; and inside, there is room to see the
+   * rock and what lives on it, with the camera behind him and not in the wall.
    */
-  half: 1.45,
-  head: 2.75,
+  half: 2.2,
+  head: 3.6,
 
   /** How much rock has to stand over the ceiling. Asserted, not hoped. */
-  roof: 2.6,
+  roof: 1.4,
 
   /**
    * The furthest from the axis the passage is allowed to wander.
@@ -106,77 +104,31 @@ export const STAIR = {
    * fifteen metres up, and the check found a metre and a half of window onto
    * the beach.
    */
-  cap: 4.8,
+  cap: 5.2,
 
   /**
-   * The throat: how far in the passage dives before it begins to spiral.
-   *
-   * Arithmetic and not decoration. The alcove's inner edge stands 4.3 m from
-   * the axis and its blend reaches in to 3.75. A passage whose outer wall is
-   * inside that hollow is a passage with a window onto the beach, and the wall
-   * is `half` out from the centreline — so the centreline has to be under 2.6
-   * before it can turn. Found by the cover check, twice.
+   * The throat: how far in the passage dives before it begins to spiral. Its outer
+   * wall has to be behind the alcove's before it can turn, or it has a window onto
+   * the beach; and its inner one has to stay this side of the axis.
    */
-  throat: 2.5,
+  throat: 2.7,
 
-  /** How much of each end is portal: where there is deliberately no rock
-   *  overhead, because that is what a doorway is. The exit's is wider than the
-   *  mouth's — it turns out to meet the flank rather than punching through a
-   *  wall. */
+  /** How much of each end is portal, where there is deliberately no rock overhead,
+   *  because that is what a doorway is. The top's is longer: it turns out of the
+   *  spiral to meet the garden's wall square on. */
   inset: 0.05,
+  out: 0.1,
+  /** The furthest in the passage goes, and where it is as it comes round behind the
+   *  garden: the garden's wall is outside it. */
+  neck: 2.6,
 
-  /**
-   * How far the passage runs out of the flank at the top, level, before it
-   * ends — a balcony.
-   *
-   * Not decoration. The flank at the exit stands at 66 degrees and the face
-   * below it at 80, and a man who may not climb what he cannot climb (see
-   * `MAX_CLIMB` in `beach.ts`) can step out of a door onto that and never get
-   * back to it. So the stair ends somewhere a person can stand and turn round.
-   * The rail simply keeps going at the height it arrived at; the rock stops
-   * where it stops, and the last two metres of it are a ledge in the open air.
-   */
-  balcony: 2.6,
+  /** How far the rail runs on out of the top, level, over the garden's floor: a
+   *  doorstep, so that stepping off it is stepping onto what he sees. */
+  doorstep: 1.6,
 
-  /**
-   * And the same at the bottom: how far the rail runs out of the doorway onto
-   * the sand before it ends.
-   *
-   * The mirror of the balcony, and for the mirror of its reason. The doorway
-   * itself is a quarter of a metre inside a wall, so a man stopped by that
-   * wall and let onto the rail at the doorway is a man who jumps a quarter of
-   * a metre — and a trigger generous enough to catch him walking in off the
-   * square was a trigger that jumped him a whole one. With a porch, the rail
-   * already reaches the sand he is standing on and there is nothing to jump.
-   */
+  /** And at the bottom, out of the doorway onto the sand. The rail already reaches
+   *  what he is standing on, so there is nothing to jump. */
   porch: 1.5,
-
-  /**
-   * And then down the outside.
-   *
-   * The balcony was a stop, and a stop is not an exit: the flank it hangs over
-   * stands at 66 degrees and the face below that at 80, so a man who stepped
-   * off it could not walk down and could never climb back. A dead end with a
-   * view is a defensible thing to build and it is not what was asked for.
-   *
-   * So the rail keeps going. Out of the lookout and down the outside of the
-   * crag on a cut path, at the same grade as the stair inside, until the flank
-   * itself is gentle enough to walk on — and there it hands him back to the
-   * island. `foot` is the height it goes down to; `descent` is how far round
-   * the spire it spends getting there.
-   *
-   * It is **cut into the rock and not laid on it**, which is the whole reason
-   * it lives in `isles.ts` as `terrace` rather than here as more rail. A path
-   * solved to follow this flank wanders: `radiusAtHeight` answers the first
-   * crossing on each bearing and the crag term makes that jump from 4.6 m to
-   * 13 m and back within a quarter turn, so the path lurched in and out of the
-   * mountain and came out at nine degrees over ninety-seven metres. A shelf
-   * cut at a chosen grade is a shelf; a line laid on a cliff is a scribble.
-   *
-   * So the descent is ground, and he walks down it the way he walks down
-   * anything. `foot` is only kept here as what the check measures against.
-   */
-  foot: 7.6,
 
   /**
    * How close to a door, in metres of XZ, counts as being at it.
@@ -194,6 +146,7 @@ export const STAIR = {
    * the rail rather than short of the end of it.
    */
   reach: 2.6,
+  reachUp: 1.5,
 }
 
 /* -------------------------------------------------------------------------
@@ -268,10 +221,11 @@ const EXIT_R = radiusAtHeight(phiAt(1), STAIR.y1)
  */
 function radiusFor(t: number, y: number): number {
   const phi = phiAt(t)
-  const skin = Math.min(radiusAtHeight(phi, y + STAIR.head + STAIR.roof) - STAIR.half, STAIR.cap)
+  const cap = mix(STAIR.cap, STAIR.neck, S(0.68, 0.84, t))
+  const skin = Math.max(Math.min(radiusAtHeight(phi, y + STAIR.head + STAIR.roof) - STAIR.half, cap), STAIR.neck)
   let r = mix(STAIR.mouthR, STAIR.throat, S(0, STAIR.inset, t))
   r = mix(r, skin, S(STAIR.inset, 0.25, t))
-  return mix(r, EXIT_R, S(1 - STAIR.inset * 1.4, 1, t))
+  return mix(r, EXIT_R, S(1 - STAIR.out, 1, t))
 }
 
 export type Rung = {
@@ -309,6 +263,34 @@ export type Rung = {
  * not pay for a staircase it never draws.
  */
 const N = 320
+
+/**
+ * The kinks out of the plan. The radius is solved bearing by bearing and handed from
+ * one rule to the next, which leaves corners in it of half a metre's radius, and a
+ * passage four metres wide taken round one folds through itself. Averaged with its
+ * neighbours, `SOFT` times over, with the two doorways left where they are.
+ */
+const SOFT = 700
+function soften(pts: Rung[]) {
+  const x = pts.map((p) => p.x), z = pts.map((p) => p.z)
+  for (let k = 0; k < SOFT; k++) {
+    let wx = x[0]!, wz = z[0]!
+    for (let i = 1; i < x.length - 1; i++) {
+      const nx = (wx + 2 * x[i]! + x[i + 1]!) / 4, nz = (wz + 2 * z[i]! + z[i + 1]!) / 4
+      wx = x[i]!; wz = z[i]!
+      x[i] = nx; z[i] = nz
+    }
+  }
+  // Going on round from the first, or the bearing would jump where it wraps.
+  pts.forEach((p, i) => {
+    const phi = Math.atan2(z[i]! - AXIS.z, x[i]! - AXIS.x)
+    p.phi += Math.atan2(Math.sin(phi - p.phi), Math.cos(phi - p.phi))
+    p.x = x[i]!
+    p.z = z[i]!
+    p.r = Math.hypot(p.x - AXIS.x, p.z - AXIS.z)
+  })
+}
+
 let PATH: Rung[] | null = null
 /** How many samples of porch stand before the doorway, and the arc lengths of
  *  the two places the rock starts and stops. Set when the path is built. */
@@ -333,11 +315,15 @@ export function stairPath(): Rung[] {
       const r = radiusFor(t, ys[i]!)
       const x = AXIS.x + Math.cos(phi) * r
       const z = AXIS.z + Math.sin(phi) * r
-      if (i) flat += Math.hypot(x - px, z - pz)
-      flats.push(flat)
       pts.push({ t, s: 0, x, y: ys[i]!, z, phi, r, yaw: 0 })
-      px = x
-      pz = z
+    }
+    soften(pts)
+    for (let i = 0; i <= N; i++) {
+      const p = pts[i]!
+      if (i) flat += Math.hypot(p.x - px, p.z - pz)
+      flats.push(flat)
+      px = p.x
+      pz = p.z
     }
     const total = flats[N]! || 1
     ys = flats.map((f) => STAIR.mouthY + climb * (f / total))
@@ -348,7 +334,7 @@ export function stairPath(): Rung[] {
   // what it is — which is exactly what it did.
   for (let i = 0; i <= N; i++) pts[i]!.y = ys[i]!
 
-  // ...and then the balcony: `STAIR.balcony` metres of level going, curving
+  // ...and then the doorstep: `STAIR.doorstep` metres of level going, curving
   // from the passage's own direction round to straight out of the flank, so
   // there is no corner to turn on the spot at.
   {
@@ -371,8 +357,8 @@ export function stairPath(): Rung[] {
       const dl = Math.hypot(dx, dz) || 1
       dx /= dl
       dz /= dl
-      x += (dx * STAIR.balcony) / M
-      z += (dz * STAIR.balcony) / M
+      x += (dx * STAIR.doorstep) / M
+      z += (dz * STAIR.doorstep) / M
       pts.push({ t: 1, s: 0, x, y: last.y, z, phi: Math.atan2(z - AXIS.z, x - AXIS.x), r: Math.hypot(x - AXIS.x, z - AXIS.z), yaw: 0 })
     }
   }
@@ -431,7 +417,7 @@ export function stairPath(): Rung[] {
   return PATH
 }
 
-/** How long the whole rail is, balcony included, in metres of going. */
+/** How long the whole rail is, doorstep included, in metres of going. */
 export const stairLength = () => { const p = stairPath(); return p[p.length - 1]!.s }
 
 /** Where the climbing stops, which is also where the rock stops. */
@@ -472,11 +458,11 @@ export function stairAt(s: number): Rung {
 export const stairMouth = () => stairAt(0)
 /** The doorway itself: where the rail goes into the rock. */
 export const stairDoor = () => stairAt(stairDoorS())
-/** The outer end of the balcony: where he steps off, and where the door test
+/** The outer end of the doorstep: where he steps off, and where the door test
  *  answers at the top. */
 export const stairExit = () => stairAt(stairLength())
 /** Where the rail leaves the rock — the hole in the flank, which is at the
- *  *inner* end of the balcony and not at the rail's end. */
+ *  *inner* end of the doorstep and not at the rail's end. */
 export const stairPortal = () => stairAt(stairClimbEnd())
 
 /**
@@ -498,7 +484,7 @@ export const STAIR_LATERAL = STAIR.half - MAN.shoulders / 2 - 0.08
  * The arc length of the point on the rail nearest an XZ — what a man stepping
  * onto it should be given, rather than the end of it.
  *
- * The porch and the balcony exist so that the rail reaches the ground he is
+ * The porch and the doorstep exist so that the rail reaches the ground he is
  * standing on; this is what stops him being teleported along it anyway. 352
  * samples once, at the moment he walks through a door.
  */
@@ -508,7 +494,7 @@ export function stairNearest(x: number, z: number, y?: number): number {
   let bestD = Infinity
   for (const r of p) {
     // Height counts double when it is given, and it has to be given from the
-    // beach: the balcony passes almost overhead of the strand seventeen metres
+    // beach: the doorstep is not far off being over the strand, fifteen metres
     // up, and a search in XZ alone put a man walking up the sand at the top of
     // the stairs. Found by walking in on eleven bearings.
     const dy = y === undefined ? 0 : (r.y - y) * 2
@@ -535,7 +521,8 @@ export function atDoor(x: number, z: number, yaw: number, y: number): 'mouth' | 
   // by any reading — and a test against the porch's tip refused him.
   const s = stairNearest(x, z, y)
   const p = stairAt(s)
-  if (Math.hypot(x - p.x, z - p.z) > STAIR.reach) return null
+  // Closer at the top, where there is a garden to walk about in and no cliff to climb.
+  if (Math.hypot(x - p.x, z - p.z) > (s < stairClimbEnd() / 2 ? STAIR.reach : STAIR.reachUp)) return null
   // Under it or over it is not at it.
   if (Math.abs(p.y - y) > 1.8) return null
   // And BEYOND the end of it is not at it either — measured along the rail's
@@ -565,30 +552,18 @@ export function atDoor(x: number, z: number, yaw: number, y: number): 'mouth' | 
   // alcove counts, because sideways along the back of the alcove is what a
   // person does when they are looking for the way in.
   if (Math.cos(yaw - out) >= 0.2) return null
-  // And only at the two open ends — the porch on the sand and the ledge at the
+  // And only at the two open ends — the porch on the sand and the step at the
   // top. The rest of the rail is inside a mountain.
   if (s <= stairDoorS() + 0.1) return 'mouth'
   if (s >= stairClimbEnd() - 0.1) return 'exit'
   return null
 }
 
-/**
- * Where a man who walks off the end of the balcony is put: a stride along the
- * terrace the isle cuts away from it, rather than straight out past its end.
- *
- * Out past its end is still f = 0 on the shelf, and f = 0 is the shelf's own
- * starting face — so stepping "forward" off a ledge that points radially
- * outward was a ten-metre fall onto the second metre of the path.
- */
+/** Where a man who walks off the end of the doorstep is put: a stride further on,
+ *  in the garden. */
 export function stairStepOff(): { x: number; z: number } {
-  const T = ISLE.terrace
   const p = stairExit()
-  if (!T) return { x: p.x + Math.sin(p.yaw), z: p.z + Math.cos(p.yaw) }
-  const phi = T.from + T.hand * (0.6 / T.r0)
-  // ...and on the shelf's own line at that point, which has already moved out
-  // a little from where the balcony left off.
-  const r = T.r0 + (T.r1 - T.r0) * (0.6 / T.r0 / (T.turns * Math.PI * 2))
-  return { x: AXIS.x + Math.cos(phi) * r, z: AXIS.z + Math.sin(phi) * r }
+  return { x: p.x + Math.sin(p.yaw) * 0.6, z: p.z + Math.cos(p.yaw) * 0.6 }
 }
 
 /** The ground the isle would report at a point — exported so the check and the

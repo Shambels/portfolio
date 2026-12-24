@@ -2,8 +2,8 @@ import { Suspense, useMemo } from 'react'
 import { useGLTF } from './gltf'
 import * as THREE from 'three/webgpu'
 import {
-  clamp, mix, normalWorld, oneMinus, positionGeometry, positionLocal, positionWorld,
-  sin, smoothstep, time, vec3, vertexStage,
+  clamp, max, mix, normalWorld, oneMinus, positionGeometry, positionLocal, positionWorld,
+  sin, smoothstep, step, time, vec3, vertexStage,
 } from 'three/tsl'
 import { fractal } from './noise'
 import { HUT_AT, HUT_CLEAR } from './hut'
@@ -78,9 +78,22 @@ function ringsFor(isle: IsleData) {
   return out
 }
 
+/** The two round things cut out of the crag, which stand on edges a grid this coarse
+ *  would saw teeth in: the garden's floor and the strand's. A corner that comes down
+ *  near one of those edges is put on it, top or bottom. */
+function edges(isle: IsleData) {
+  if (!isle.lagoon) return []
+  const b = isle.lagoon.bearing, off = isle.spire?.off ?? 0
+  const at = (phi: number, r: number, rad: number, blend: number) =>
+    ({ x: Math.cos(phi) * r - Math.cos(b) * off, z: Math.sin(phi) * r - Math.sin(b) * off, rad, blend })
+  const { garden: g, strand: s } = isle
+  return [...(g ? [at(b + g.phi, g.r, g.rad, g.blend)] : []), ...(s ? [at(b, s.r, s.rad, s.blend)] : [])]
+}
+
 /** The isle as a mesh: `isleHeight` on that grid, and nothing else. */
 function terrain(isle: IsleData) {
   const RINGS = ringsFor(isle)
+  const cut = edges(isle)
   const g = new THREE.BufferGeometry()
   const pos = new Float32Array((RINGS.length * SEGMENTS + 1) * 3)
   let p = 0
@@ -93,8 +106,16 @@ function terrain(isle: IsleData) {
     for (let k = 0; k < SEGMENTS; k++) {
       const theta = (k / SEGMENTS) * Math.PI * 2
       const r = RINGS[i]! * isleShore(isle, theta)
-      const x = Math.cos(theta) * r
-      const z = Math.sin(theta) * r
+      let x = Math.cos(theta) * r
+      let z = Math.sin(theta) * r
+      for (const c of cut) {
+        const d = Math.hypot(x - c.x, z - c.z), o = d - c.rad
+        if (o < -0.5 || o > c.blend + 0.5) continue
+        const to = c.rad + (o < c.blend / 2 ? -0.02 : c.blend + 0.02)
+        x = c.x + ((x - c.x) * to) / d
+        z = c.z + ((z - c.z) * to) / d
+        break
+      }
       pos[p++] = x
       pos[p++] = isleHeight(isle, isle.pos[0] + x, isle.pos[1] + z)
       pos[p++] = z
@@ -143,7 +164,7 @@ const CRAG = vec3(0.22, 0.2, 0.29)
  * cliff looks like, and which matters here because the trigger that takes you
  * through it reaches wider still. A hole that looked smaller than the thing
  * that caught you would read as a bug in the other direction. */
-const PORTAL = STAIR.half + 0.8
+const PORTAL = STAIR.half + 0.6
 
 const BARK = vec3(0.42, 0.33, 0.24)
 const BARK_DARK = vec3(0.2, 0.15, 0.11)
@@ -220,9 +241,10 @@ function materials(doors: boolean) {
   col = mix(col, CRAG, band(11, y.add(brush.mul(0.6)), 0.08).mul(band(0.3, slope, 0.02)))
   land.colorNode = toon(col, { spot: spot() })
 
+  // Over its floor and not under it: outside each is ground he walks on.
   const hole = (d: { x: number; y: number; z: number }) =>
-    smoothstep(PORTAL - 0.35, PORTAL,
-      positionWorld.distance(vec3(d.x, d.y + PORTAL * 0.35, d.z)))
+    max(smoothstep(PORTAL - 0.35, PORTAL,
+      positionWorld.distance(vec3(d.x, d.y + PORTAL * 0.35, d.z))), step(positionWorld.y, d.y + 0.07))
   // Only where there is a door: a ground with holes in it is a dearer one.
   if (doors) {
     land.opacityNode = hole(stairDoor()).mul(hole(stairPortal()))

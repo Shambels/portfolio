@@ -90,6 +90,10 @@ export const FLASH = { age: 99, ufo: false }
  *  sets it to 0, `Life.tsx` plays it and winds it on. */
 export const PARTY = { age: 99 }
 
+/** Every island he has been to, by slug, this visit or another: the passport, which
+ *  is `MiniMap.tsx`'s to fill in, for whatever in the world goes by it. */
+export const SEEN = new Set<string>()
+
 export const LANDMARKS: Landmark[] = PROJECTS[SOURCE_LOCALE].map((p) => ({
   slug: p.slug,
   landmark: p.landmark,

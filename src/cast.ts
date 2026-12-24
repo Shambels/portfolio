@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { attribute, texture } from 'three/tsl'
 import { FLOATS, LIFT } from './berg'
-import { SUN } from './hour'
+import { SUNWARD as SUN } from './hour'
 import { ISLES, RIM_MAX, isleHeight } from './isles'
 import { GROUND } from './plateau'
 import { ISLAND_SPREAD, LANDMARKS } from './world'

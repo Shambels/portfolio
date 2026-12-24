@@ -7,11 +7,13 @@ import { Isle } from './Isle'
 import { ISLES } from './isles'
 import { Landmarks } from './Landmarks'
 import { Particles } from './Particles'
-import { Sound } from './Sound'
+import { Buzz, Sound } from './Sound'
+import { Spring } from './Spring'
 import { Life } from './Life'
 import { Cabin } from './Cabin'
 import { Glimmer } from './Glimmer'
 import { Rain } from './Rain'
+import { Night } from './Night'
 import { Offing } from './Offing'
 import { Break, Slow } from './Break'
 import { Wildlife } from './Wildlife'
@@ -158,22 +160,28 @@ export default function Scene({
       <Life />
       <group visible={!off('isle')}>
         <Cabin />
+        {/* The garden at the top of the crag. Not in `Isle`: it says what is stood on,
+            and `Ship` has to have been first. */}
+        <Spring />
       </group>
       {/* What lives on the project islands. It reads him too. */}
       <group visible={!off('islands')}>
         <Wildlife />
       </group>
-      {/* The boat under sail, the lighthouse, the pelicans. */}
+      {/* The boat under sail, the lighthouse, the bell buoy, the pelicans. */}
       <Offing />
       {/* The big wave, out to the west. */}
       <Break />
       {/* Shade under what moves, and the lamps on the water: after what puts them there. */}
       <Glimmer />
-      {/* The shower that goes over now and then. */}
+      {/* The constellations, and the light in his wake. */}
+      <Night />
+      {/* The shower that goes over now and then, and the mist. */}
       <Rain />
       <Opening model={model} onFiles={onFiles} onOpen={onOpen} />
       {/* Reads the ship too, and rides this frame loop rather than one of its own. */}
       <Sound on={sound && active} />
+      <Buzz />
       {/* The chain on a computer, a plain render on a phone (`POST`). */}
       {POST ? <Post /> : <Direct />}
       {/* Lowers the pixel ratio when the frame rate falls; holds otherwise. */}

@@ -2,21 +2,24 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
 import { abs, dot, normalView, normalize, oneMinus, positionView, smoothstep, uniform, uv, vec3 } from 'three/tsl'
+import { GATES, GATE_GAP } from './alive'
 import { LIGHTS, type Light } from './cast'
 import { STAGE } from './device'
 import { dusk, tone } from './hour'
 import { Ink } from './Ink'
-import { FLOCK, LIGHT, makeBoat, makePass, pelican, sail, stepPass, type Pass } from './passing'
+import { BELL, FLOCK, LIGHT, makeBoat, makePass, pelican, sail, stepPass, toll, type Pass } from './passing'
 import { CLAY, DARK, LINEN, PI, Pen, WOOD, kitOf } from './pen'
 import { PROP_SETS, hull2d, makeSet } from './plateau'
 import { swell } from './Scenery'
 import { SHIP } from './Ship'
-import { VIEW, overWater } from './world'
+import { MIST } from './weather'
+import { COURSE, VIEW, overWater } from './world'
 
 /**
  * What is a long way off (`passing.ts`): the boat under sail, the pelicans, and a
- * lighthouse on its rock in the north-east, whose light comes round at dusk. A
- * boat and a saucer can go and look at either; they are solid.
+ * lighthouse on its rock in the north-east, whose light comes round at dusk, and in
+ * mist at any hour. And a bell buoy, in among the islands. A boat and a saucer can go
+ * and look at any of them; they are solid.
  */
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -24,7 +27,7 @@ const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const ring = (r: number, k = 1, n = 9) => hull2d(Array.from({ length: n }, (_, i) => ({ x: Math.cos((i / n) * PI * 2) * r, z: Math.sin((i / n) * PI * 2) * r * k })))
 
 export function Offing() {
-  return <><Sloop /><Lighthouse /><Pelicans /></>
+  return <><Sloop /><Lighthouse /><Bell /><Pelicans /></>
 }
 
 /** A flat sail, cut from its corners and as thick as cloth. */
@@ -91,7 +94,7 @@ function Sloop() {
 /** Dull glass by day, and lit. */
 const lit = () => {
   const m = new THREE.MeshBasicNodeMaterial()
-  m.colorNode = tone([0.5, 0.47, 0.4], [2.4, 1.5, 0.6])
+  m.colorNode = tone([0.5, 0.47, 0.4], [2.4, 1.5, 0.6], [2.4, 1.5, 0.6])
   return m
 }
 
@@ -146,9 +149,11 @@ function Lighthouse() {
     return () => { PROP_SETS.delete('light') }
   }, [])
   useFrame(({ camera, clock }) => {
-    const late = dusk()
+    const thick = MIST.here
+    const late = Math.max(dusk(), thick)
     const g = beams.current!, s = star.current!
-    made.uLate.value = late
+    // Mist is what a beam is seen by.
+    made.uLate.value = late * (1 + thick * 1.6)
     g.visible = s.visible = late > 0.02
     if (!g.visible) return
     const a = REDUCED ? 0.7 : (clock.elapsedTime / PERIOD) * PI * 2
@@ -158,7 +163,7 @@ function Lighthouse() {
     const on = REDUCED ? 0 : Math.max(0, Math.abs(Math.cos(to - a)) - 0.93) / 0.07
     made.uFlash.value = late * (0.25 + on * on)
     s.quaternion.copy(camera.quaternion)
-    s.scale.setScalar(5 + on * 13)
+    s.scale.setScalar((5 + on * 13) * (1 + thick * 1.1))
   })
   return (
     <group position={[LIGHT.x, 0, LIGHT.z]}>
@@ -169,6 +174,65 @@ function Lighthouse() {
         <mesh geometry={made.cone} material={made.light} frustumCulled={false} renderOrder={3} rotation={[0, PI, 0]} />
       </group>
       <mesh ref={star} position={[0, made.y, 0]} material={made.flash} renderOrder={3} userData={{ soon: true }} visible={false}><planeGeometry args={[1, 1]} /></mesh>
+    </group>
+  )
+}
+
+const LAMP_AT = 2.95
+/** The buoy: a float, a cage, the bell hung in it, and a lamp that blinks when there is
+ *  need of one. */
+function Bell() {
+  const kit = kitOf()
+  const all = useRef<THREE.Group>(null)
+  const clap = useRef<THREE.Group>(null)
+  const lamp = useRef<Light>({ x: BELL.x, y: LAMP_AT, z: BELL.z, r: 0, s: 0.5 })
+  const made = useMemo(() => {
+    const p = new Pen(), bell = new Pen()
+    p.post(CLAY, 0.95, 1.1, 0.75, 14, 0, -0.35, 0).post('#f1ead9', 1.1, 1.02, 0.12, 14, 0, 0.4, 0).post(DARK, 0.95, 0.9, 0.08, 14, 0, 0.52, 0)
+    for (let k = 0; k < 4; k++) {
+      const a = k * 1.571 + 0.785
+      p.post(CLAY, 0.05, 0.045, 2.1, 5, Math.cos(a) * 0.68, 0.55, Math.sin(a) * 0.68, { rx: -Math.sin(a) * 0.23, rz: Math.cos(a) * 0.23 })
+    }
+    for (const [y, r] of [[1.35, 0.52], [2.55, 0.28]] as const) p.put(new THREE.TorusGeometry(r, 0.032, 4, 12).rotateX(PI / 2), CLAY, 0, y, 0)
+    p.post(DARK, 0.27, 0.27, 0.06, 10, 0, 2.58, 0).post(DARK, 0.16, 0.05, 0.12, 8, 0, 3.12, 0)
+    for (let k = 0; k < 3; k++) p.post(DARK, 0.018, 0.018, 0.5, 3, Math.cos(k * 2.09) * 0.13, 2.62, Math.sin(k * 2.09) * 0.13)
+    bell.post('#b8904a', 0.31, 0.17, 0.36, 12, 0, -0.52, 0).post('#c9a35c', 0.34, 0.31, 0.06, 12, 0, -0.56, 0).ball('#b8904a', 0.17, 0, -0.17, 0, { s: [1, 0.7, 1] }).post(DARK, 0.03, 0.03, 0.2, 4, 0, -0.1, 0).ball(DARK, 0.065, 0, -0.6, 0)
+    const glass = new Pen().post('#ffffff', 0.095, 0.095, 0.34, 8, 0, 2.7, 0).done()!
+    const uOn = uniform(0)
+    const bulb = new THREE.MeshBasicNodeMaterial({ fog: false })
+    bulb.colorNode = vec3(0.45, 0.12, 0.1).mul(oneMinus(uOn).mul(0.6).add(0.4)).add(vec3(2.6, 0.45, 0.2).mul(uOn))
+    return { body: p.done()!, bell: bell.done()!, glass, bulb, uOn }
+  }, [])
+  useMemo(() => { LIGHTS.push(lamp.current) }, [])
+  useEffect(() => {
+    PROP_SETS.set('bell', makeSet('bell', BELL.x, BELL.z, 0, [], [ring(BELL.r)], null, 'metal'))
+    if (import.meta.env.DEV && COURSE) for (let i = 0; i < GATES; i++) console.assert(Math.hypot(COURSE.x + COURSE.ux * i * GATE_GAP - BELL.x, COURSE.z + COURSE.uz * i * GATE_GAP - BELL.z) > 14, 'passing.ts: the bell buoy is in the slalom')
+    return () => { PROP_SETS.delete('bell') }
+  }, [])
+  useFrame(({ clock }) => {
+    const g = all.current
+    if (!g) return
+    const t = REDUCED ? 0 : clock.elapsedTime
+    // Two short, and a wait.
+    const beat = t % 5
+    const need = Math.max(dusk(), MIST.here)
+    made.uOn.value = need * (REDUCED ? 0.7 : beat < 0.45 || (beat > 0.9 && beat < 1.35) ? 1 : 0)
+    lamp.current.s = 0.02 + 0.5 * made.uOn.value
+    if (Math.hypot(SHIP.pos.x - BELL.x, SHIP.pos.z - BELL.z) > 180) return
+    const s = swell(BELL.x, BELL.z, t)
+    const over = toll(t)
+    g.position.set(BELL.x, s.y - s.cy, BELL.z)
+    g.rotation.set(over.rx + s.rz * 0.4, 0, over.rz - s.rx * 0.4)
+    // It hangs, so it stays behind.
+    clap.current?.rotation.set(-over.rx * 1.7, 0, -over.rz * 1.7)
+  })
+  return (
+    <group ref={all} position={[BELL.x, 0, BELL.z]}>
+      <Ink>
+        <mesh geometry={made.body} material={kit.live} />
+        <group ref={clap} position={[0, 2.4, 0]}><mesh geometry={made.bell} material={kit.live} /></group>
+      </Ink>
+      <mesh geometry={made.glass} material={made.bulb} />
     </group>
   )
 }

@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict'
 import { MAX_CLIMB, scarp } from './beach.ts'
 import { ISLES } from './isles.ts'
-import { MAN, STAIR, STEP, atDoor, stairAt, stairClimbEnd, stairDoor, stairDoorS, stairExit, stairGround, stairLength, stairMouth, stairNearest, stairPath, stairPortal, stairStepOff } from './stairs.ts'
+import { AXIS, MAN, BEARING, STAIR, STEP, atDoor, stairAt, stairClimbEnd, stairDoor, stairDoorS, stairExit, stairGround, stairLength, stairMouth, stairNearest, stairPath, stairPortal, stairStepOff } from './stairs.ts'
 
 const len = stairLength()
 /** Where the climbing stops and the balcony starts. Almost every assert below
@@ -65,39 +65,36 @@ const exit = stairExit()
     `the portal floor is ${portal.y.toFixed(2)} m and the flank is ${g.toFixed(2)}`)
 }
 
-// The terrace starts where the balcony ends. Two numbers in two files —
-// `STAIR.turns`, `hand` and `balcony` here, `terrace.from` and `r0` in
-// `isles.ts` — and this is what stops them drifting apart, because `isles.ts`
-// cannot import this file to work them out for itself.
+// The rail runs out over the garden's floor and level with it, and the way down
+// starts at the garden's rim: `isles.ts` cannot import this file to work either out.
 {
   const isle = ISLES.find((i) => i.id === STAIR.isle)!
+  const G = isle.garden!
   const T = isle.terrace!
-  const b = isle.lagoon!.bearing
-  const ax = isle.pos[0] - Math.cos(b) * (isle.spire?.off ?? 0)
-  const az = isle.pos[1] - Math.sin(b) * (isle.spire?.off ?? 0)
-  const a = Math.atan2(exit.z - az, exit.x - ax)
-  const d = Math.atan2(Math.sin(a - T.from), Math.cos(a - T.from))
-  const r = Math.hypot(exit.x - ax, exit.z - az)
-  assert.ok(Math.abs(d) * r < 0.06,
-    `the terrace starts ${(Math.abs(d) * r).toFixed(2)} m round from the end of the balcony`)
-  assert.ok(Math.abs(r - T.r0) < 0.06,
-    `the terrace starts at ${T.r0} m and the balcony ends at ${r.toFixed(2)}`)
-  assert.ok(Math.abs(exit.y - T.y0) < 0.02,
-    `the terrace starts at ${T.y0} m and the balcony ends at ${exit.y.toFixed(2)}`)
+  assert.equal(G.y, STAIR.y1, 'the stair and the garden are not at one height')
+  for (let k = 1; k <= 10; k++) {
+    const p = stairAt(climb + ((len - climb) * k) / 10)
+    assert.ok(Math.abs(stairGround(p.x, p.z) - p.y) < 0.02, 'the doorstep is not on the garden')
+  }
+  const off = stairStepOff()
+  assert.ok(Math.abs(stairGround(off.x, off.z) - exit.y) < 0.02, 'he steps off it onto something else')
+  const rim = (Math.atan2(Math.sin(T.from - BEARING - G.phi), Math.cos(T.from - BEARING - G.phi)))
+  const d = Math.hypot(Math.cos(rim) * T.r0 - G.r, Math.sin(rim) * T.r0)
+  assert.ok(Math.abs(d - G.rad) < 0.2, `the path starts ${(d - G.rad).toFixed(2)} m off the garden's rim`)
+  assert.equal(T.y0, G.y)
 }
 
-// And the whole point of it: he is not stuck up there. Walked off the end of
-// the ledge and downhill from wherever that leaves him, he has to get off the
+// And the whole point of it: he is not stuck up there. From the top of
+// the path, downhill from wherever that leaves him, he has to get off the
 // crag — which is the bug this pass was opened by, in the form it was
 // reported: "stuck at the top".
 {
   const step = 0.12
-  const off = stairStepOff()
-  let x = off.x
-  let z = off.z
+  const T = ISLES.find((i) => i.id === STAIR.isle)!.terrace!
+  let x = AXIS.x + Math.cos(T.from + 0.1) * T.r0
+  let z = AXIS.z + Math.sin(T.from + 0.1) * T.r0
   let lowest = stairGround(x, z)
-  assert.ok(Math.abs(lowest - exit.y) < 0.5,
-    `stepping off the ledge is a ${Math.abs(lowest - exit.y).toFixed(2)} m drop onto the terrace`)
+  assert.ok(Math.abs(lowest - exit.y) < 1, 'the path does not start at the garden')
   let moved = 0
   for (let n = 0; n < 3000; n++) {
     const e = 0.4
@@ -115,21 +112,8 @@ const exit = stairExit()
     if (lowest < 4) break
   }
   assert.ok(lowest < 4,
-    `a man who walks downhill off the ledge gets stuck at ${lowest.toFixed(1)} m ` +
+    `a man who walks down from the garden gets stuck at ${lowest.toFixed(1)} m ` +
     `after ${moved.toFixed(0)} m of walking`)
-}
-
-// The balcony: level, and clear of the flank it sticks out of. A ledge that
-// ends inside the hill is a door onto a wall.
-{
-  assert.ok(Math.abs(exit.y - portal.y) < 1e-6,
-    `the balcony climbs ${(exit.y - portal.y).toFixed(3)} m`)
-  assert.ok(len - climb > 1.6, `the balcony is ${(len - climb).toFixed(2)} m of ledge`)
-  // ...and the ledge itself stands over the terrace it hands him to, rather
-  // than sitting on it: a balcony flush with the ground is not a balcony.
-  const under = stairGround(exit.x - Math.sin(exit.yaw) * 1.2, exit.z - Math.cos(exit.yaw) * 1.2)
-  assert.ok(under < exit.y - 1.0,
-    `the balcony is ${(exit.y - under).toFixed(2)} m over the flank behind it`)
 }
 
 // It climbs the whole way, at one grade, and that grade is a stair's.
@@ -151,6 +135,17 @@ const exit = stairExit()
     `the grade is not constant: ${shallowest.toFixed(1)} to ${steepest.toFixed(1)} deg`)
 }
 
+// And it goes round nothing tighter than it is wide, or its inner wall folds through
+// itself.
+{
+  let tightest = Infinity
+  for (let s = door + 0.5; s < climb - 0.5; s += 0.1) {
+    const a = stairAt(s - 0.35).yaw, b = stairAt(s + 0.35).yaw
+    tightest = Math.min(tightest, 0.7 / Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))))
+  }
+  assert.ok(tightest > STAIR.half + 0.2, `it turns in ${tightest.toFixed(2)} m and is ${STAIR.half} either side`)
+}
+
 // The treads come out of the climb and the going has to be a going.
 {
   const treads = Math.round((STAIR.y1 - STAIR.mouthY) / STEP.rise)
@@ -162,7 +157,7 @@ const exit = stairExit()
 /* ------------------------------------------------------------ it fits a man */
 
 assert.ok(STAIR.head >= MAN.height + 0.4, 'not enough headroom for the rider')
-assert.ok(STAIR.half * 2 >= MAN.shoulders * 2.2, 'the passage is too narrow')
+assert.ok(STAIR.half * 2 >= 4, 'the passage is too narrow')
 {
   // Head clearance on the diagonal a climber's head actually takes: going up a
   // thirty-degree ramp, the ceiling comes down to meet you.
@@ -200,7 +195,7 @@ function cover(s: number): number {
   // turns out to meet the flank. Both are holes in the surface on purpose;
   // everything between them has to be roofed.
   const from = STAIR.inset
-  const to = 1 - STAIR.inset * 1.4
+  const to = 1 - STAIR.out
   let worst = Infinity
   let where = 0
   for (let k = 0; k <= 400; k++) {
@@ -217,7 +212,7 @@ function cover(s: number): number {
   // can have a metre over its ceiling and still hang out of a cliff below it.
   let worst = Infinity
   for (let k = 0; k <= 400; k++) {
-    const t = STAIR.inset + (k / 400) * (1 - STAIR.inset * 2.4)
+    const t = STAIR.inset + (k / 400) * (1 - STAIR.inset - STAIR.out)
     const p = stairAt(cut(t))
     const nx = -Math.cos(p.yaw)
     const nz = Math.sin(p.yaw)
@@ -397,6 +392,6 @@ void MAX_CLIMB
 console.log(
   `stair: ok — ${(climb - door).toFixed(1)} m of going for ${(STAIR.y1 - STAIR.mouthY).toFixed(1)} m of climb, ` +
   `${Math.round((STAIR.y1 - STAIR.mouthY) / STEP.rise)} treads, ` +
-  `${door.toFixed(1)} m of porch and ${(len - climb).toFixed(1)} m of balcony, ` +
-  `${(len / 2.7).toFixed(1)} s from the sand to the ledge`,
+  `${door.toFixed(1)} m of porch and ${(len - climb).toFixed(1)} m of doorstep, ` +
+  `${(len / 2.7).toFixed(1)} s from the sand to the garden`,
 )

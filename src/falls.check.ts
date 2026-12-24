@@ -10,22 +10,23 @@
 import assert from 'node:assert/strict'
 import { FALL, FALL_BEARING, AXIS, fallAt, fallBlocks, fallFoot, fallFootWidth, fallLip, fallTop } from './falls.ts'
 import { ISLES, isleHeight } from './isles.ts'
-import { stairDoor, stairExit } from './stairs.ts'
+import { STAIR, stairDoor } from './stairs.ts'
 
 const isle = ISLES.find((i) => i.id === FALL.isle)!
 const g = (x: number, z: number) => isleHeight(isle, x, z)
 const door = stairDoor()
-const pad = stairExit()
+const G = isle.garden!
+const middle = { x: AXIS.x + Math.cos(FALL_BEARING + G.phi) * G.r, z: AXIS.z + Math.sin(FALL_BEARING + G.phi) * G.r }
 
 /* ------------------------------------------------------------- it hangs off */
 
-// The near edge of the lip is the pad's own corner, so the water comes off the
-// landing and not off some ledge beside it.
+// The near edge of the lip is on the garden's rim and level with it, so the
+// water comes off the spring and not off some ledge beside it.
 {
   const p = fallLip(0)
-  assert.ok(Math.hypot(p.x - pad.x, p.z - pad.z) < 0.05,
-    `the lip starts ${Math.hypot(p.x - pad.x, p.z - pad.z).toFixed(2)} m from the pad`)
-  assert.ok(Math.abs(p.y - pad.y) < 1e-9, 'the lip is not at the pad\'s height')
+  const off = Math.abs(Math.hypot(p.x - middle.x, p.z - middle.z) - G.rad)
+  assert.ok(off < 0.25, `the lip starts ${off.toFixed(2)} m off the garden's rim`)
+  assert.ok(Math.abs(p.y - G.y) < 1e-9, 'the lip is not at the garden\'s height')
 }
 
 // And the rest of it is on the rim: within a stride of the pad the lip has
@@ -95,9 +96,9 @@ const pad = stairExit()
   // or a curtain that covers a point and not an opening passes this.
   const targets = [
     { dx: 0, dy: 1.1 },
-    { dx: -1.0, dy: 0.9 },
-    { dx: 1.0, dy: 0.9 },
-    { dx: 0, dy: 2.0 },
+    { dx: -STAIR.half * 0.8, dy: 0.9 },
+    { dx: STAIR.half * 0.8, dy: 0.9 },
+    { dx: 0, dy: STAIR.head * 0.8 },
   ]
   for (let off = -80; off <= 80; off += 4) {
     for (const dist of [12, 16, 22, 30, 45]) {
@@ -125,7 +126,7 @@ const pad = stairExit()
   assert.ok(clear > 40, `only ${clear} lines of sight reach the doorway at all — the test is not testing`)
   assert.equal(seen, 0,
     `${seen} of ${clear} lines of sight see the doorway past the fall: ${misses.join('; ')}`)
-  console.log(`fall: ok — ${(fallTop() - FALL.base).toFixed(1)} m from the landing pad, ` +
+  console.log(`fall: ok — ${(fallTop() - FALL.base).toFixed(1)} m from the garden, ` +
     `${fallFootWidth().toFixed(1)} m of foot, ` +
     `${clear} clear lines of sight to the doorway and every one of them cut`)
 }

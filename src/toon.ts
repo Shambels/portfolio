@@ -32,12 +32,12 @@ type Vec3 = THREE.Node<'vec3'>
 type Float = THREE.Node<'float'>
 
 /** Fill, in shadow: the ambient's 2.1 × #8fa9c9 / π, pulled toward violet. */
-const SHADE = tone(FILL.day, FILL.dusk)
+const SHADE = tone(FILL.day, FILL.dusk, FILL.night)
 /** What full sun adds on top of the fill: 3.0 × #ffcb92 / π. */
-const SUNLIGHT = tone(KEY.day, KEY.dusk).mul(SUNNY)
+const SUNLIGHT = tone(KEY.day, KEY.dusk, KEY.night).mul(SUNNY)
 /** A lantern's, on what is right under it: nothing by day. */
-const LAMPLIGHT = tone([0, 0, 0], [1.15, 0.5, 0.15])
-const RIM = tone([1.0, 0.62, 0.32], [1.1, 0.4, 0.17])
+const LAMPLIGHT = tone([0, 0, 0], [1.15, 0.5, 0.15], [1.25, 0.56, 0.17])
+const RIM = tone([1.0, 0.62, 0.32], [1.1, 0.4, 0.17], [0.17, 0.27, 0.42])
 
 /** A hard step at `edge` that is `w` wide either side — a band edge, drawn. */
 export const band = (edge: number, x: Float, w = 0.04): Float => smoothstep(edge - w, edge + w, x)

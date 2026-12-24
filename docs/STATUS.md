@@ -10438,3 +10438,63 @@ every check, both themes, a phone, reduced motion, no script, a card opened and 
 seen it; the clouds and the palm are the first thing to stop); Safari and Firefox; whether
 the camera should float; and the jump from a cut-out to the dark plate when a card opens.
 `public/og/*.jpg` still show the dark plates, and `tools/og.py` would now photograph these.
+
+## The crag is roomier, and there is a garden at the top (24 December 2026)
+
+- [x] The passage is 4.4 m across and 3.6 high (2.9 and 2.75), the strand's alcove
+      wider with it (`strand.rad` 3.1), and the plan is averaged (`soften` in
+      `stairs.ts`), because it had corners of half a metre's radius that a passage this
+      wide folds through. `stairs.check.ts` holds it to turning in more than it is wide.
+- [x] **A change to the crag's look**: the spire is stouter under the same 23 m
+      summit (`spread` 0.36, `sharp` 1), or there is not the rock for it.
+- [x] It comes out at 15.6 m (17.4) into a garden, not onto a balcony: `garden` in
+      `isles.ts`, `src/garden.ts`, `src/Spring.tsx`. A spring that runs over the edge and
+      is the waterfall; a bench to the open sea and the big wave; two lanterns, a tree;
+      and eight flat stones, one an island, lit once it has been visited, that ring when
+      they are stood on. The path down starts from its rim.
+- [x] The camera comes in behind him up there (`roomBehind`), or he would step out of the
+      stair and be looked for from over the summit.
+- [x] The telescope is on the shoulder past the foot of the path, 12 m up, and has all
+      eight islands in sight (it was seven).
+- [x] The stair's steps were black: an open sheet, outlined by `Ink` from underneath.
+      They are stone now, paler than the walls.
+- [x] The two doors cut the ground over their floor and not under it, and the grid is put
+      on the edges of the garden and the strand (`edges` in `Isle.tsx`).
+
+## There is a night (24 December 2026)
+
+- [x] A third hour. In the dark it is sunset for four minutes and then night falls, over
+      45 s (`EVENING`, `FALLS` in `hour.ts`); the menu's "Time of day" picks one and it
+      stays, remembered (`pinchs.night`). The switch in the top bar is still day and dark.
+- [x] `tone(day, dusk, night)`: left out, the night is what is left of the dusk. Whatever
+      is lit by itself has to give one. Still one uniform a colour.
+- [x] The moon is out past the islands from where he starts, with its road on the water.
+      The light changes from the sun's to the moon's while there is none (`CHANGE`).
+- [x] A constellation over each island (`stars.ts`, `Night.tsx`), one draw call: bright
+      and not joined up until it has been visited. Plankton in his wake, a ribbon on the
+      water. Shadows on the land stay the sun's: they are painted once.
+
+## Mist, a bell and a horn (24 December 2026)
+
+- [x] A bank of it every five to seven minutes, for 80 s, never with the shower
+      (`stepMist` in `weather.ts`). `scene.fogNode` (`mist` in `Scenery.tsx`), so it is in
+      every shader that takes fog, always: a layer 11 m deep that the crag's garden is over
+      the top of. What is additive has `fog: false`.
+- [x] The lighthouse is lit in it at any hour and blows its horn. A bell buoy in the middle
+      of the islands (`BELL` in `passing.ts`), rung by the sea.
+
+## The islands play a tune (24 December 2026)
+
+- [x] Eight bars in eight parts, one an island: silent until the first is visited, whole
+      when they all have been (`music.ts` is the notes and its check, `band.ts` plays
+      them). A part is louder on its own island; all of it is quiet round Pianow, whose keys
+      are his to play. Under the one Sound switch.
+- [x] A phone that can is made to buzz for landings, the rail, keys and knocks (`buzz.ts`):
+      Android only, there is no such thing in Safari. Not under reduced motion.
+
+Canvas chunk 459 kB gz of 600. Looked at in WebGL2 in software only. The odd black frame
+there is that machine's: the code before this has it as often.
+
+Seb's: the frame rate on a Mac and a phone, which has the mist in every shader now; the
+tune, by ear; whether four minutes is the right evening; the FR and NL of `hour`,
+`hourDay`, `hourSunset`, `hourNight`. Development: `__mist(t)`, as `__rain(t)`.

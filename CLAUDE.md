@@ -37,7 +37,7 @@ and `plateau` — and all of them pass. **As of the fourth project there is no
 went to the throwaway copy in the container on a real `npm install`, and
 `npm run build` with them. The check script runs ten since the hologram:
 `sudoku` is the tenth, `easel` the eleventh, `sqrubs` the twelfth, `berg` the thirteenth, `tablo` the fourteenth `pianow` the fifteenth, `rag` the sixteenth, `waves` the seventeenth and `body` the eighteenth, `alive` the
-nineteenth and `habitat` the twentieth. `react-router typegen` and `oxlint` are *not* safe:
+nineteenth and `habitat` the twentieth, and since then `garden`, `stars`, `music` and `buzz` among others: the list is `check` in `package.json`. `react-router typegen` and `oxlint` are *not* safe:
 both ship native bindings built for macOS arm64, so they fail outright from
 Claude's Linux VM and `tsc` runs against whatever types typegen last wrote.
 Anything that needs a real install, a real build, typegen or the linter, Claude
@@ -363,8 +363,8 @@ src/JsonLd.tsx          and what it is, in schema.org's words: the person and th
 src/routes/locale.tsx   :lang layout — validates the locale, chrome, hreflang
 src/Menu.tsx            the top chrome — a <details> in the top right of the
                         `.topbar` row: home, work, the three languages, and the
-                        world's three settings: which craft you steer, how rough
-                        its sea is, and its sound. Two other things stand in that
+                        world's settings: which craft you steer, how rough
+                        its sea is, the time of day, and its sound. Two other things stand in that
                         row, both rendered by `locale.tsx`: the switch between
                         night and day, and the cross that closes a case study
                         the world opened (its arrow is in the other corner)
@@ -380,8 +380,10 @@ src/theme.ts            night and day: `data-theme` on <html>, written in the he
                         Switching moves the hour: `--day` goes 0 to 1 in CSS, by
                         way of dawn, and the sky, the page and the sea read it
 src/hour.ts             the same in the world: golden hour by day, the last of the
-                        sunset in the dark. Where the sun is, and `tone()`, which
-                        is what a colour that has to follow it is asked for with
+                        sunset in the dark, and night after four minutes of that or
+                        when the menu says so. Where the sun and the moon are, and
+                        `tone(day, dusk, night)`, which is what a colour that has to
+                        follow them is asked for with
 src/sheet.ts            the characters the beach is drawn with: a sheet of them
                         for night, dawn and day, mixed by the hour — shared by
                         the sea and what stands round it
@@ -497,8 +499,19 @@ src/Scene.tsx           the <Canvas> and everything in it
 src/cast.ts             the shadows on the land and the lamps' pools: painted once
                         into a map, before the curtain goes up
 src/weather.ts          the shower that goes over now and then: when, where, how hard,
-                        and the rainbow — pure, with `weather.check.ts` beside it
+                        and the rainbow; and the mist — pure, with `weather.check.ts` beside it
+src/stars.ts            the constellations, one an island, and each island's colour —
+                        pure, with `stars.check.ts` beside it
+src/Night.tsx           and hung over them, and the light in his wake
+src/garden.ts           the garden at the top of the crag's stair: what is in it and
+                        where — pure, with `garden.check.ts` beside it
+src/Spring.tsx          and it drawn (not `Garden.tsx`: macOS)
+src/music.ts            the tune the islands make, a part each once visited — pure,
+                        with `music.check.ts` beside it — and `band.ts`, which plays it
+src/buzz.ts             what of it a phone feels — pure, `buzz.check.ts` beside it
 src/Rain.tsx            and drawn: the cloud on its legs, the drops, the bow
+src/stairs.ts           the crag's passage and stair, as a rail — pure, with its check;
+                        `Stair.tsx` draws it and `falls.ts` hides its door
 src/spy.ts              the telescope on the crag: where, what is in sight, and going from
                         one to the next — pure, with `spy.check.ts` beside it
 src/barrel.ts           the big wave: sixteen metres of it, how it peels both ways, the
@@ -508,8 +521,8 @@ src/Break.tsx           and drawn, off the same functions, on the CPU; `Slow`, w
                         holds the clock to `PACE`; and the streaks going past him
 src/rush.ts             how fast it looks from in there: the uniforms the wave, the
                         streaks and `Post`'s blur all read
-src/passing.ts          what goes by a long way off: the boat under sail and the
-                        pelicans — pure, with `passing.check.ts` beside it
+src/passing.ts          what goes by a long way off: the boat under sail, the
+                        pelicans, and the bell buoy — pure, with `passing.check.ts` beside it
 src/Offing.tsx          and drawn, with the lighthouse on its rock
 src/Glimmer.tsx         the shade under what moves, and the lamps on the water
 src/Scenery.tsx         sky, sun, ocean, clouds — all TSL, no assets

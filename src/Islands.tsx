@@ -48,7 +48,7 @@ const DAMP = vec3(0.62, 0.51, 0.35)
 const SNOW = vec3(1.08, 1.1, 1.14)
 /** Ice is as bright as the sky in it, so it goes further down with the light than
  *  the fill alone would take it. */
-const GLASS = tone([1, 1, 1], [0.62, 0.55, 0.72])
+const GLASS = tone([1, 1, 1], [0.62, 0.55, 0.72], [0.3, 0.32, 0.4])
 const ICE_HI = vec3(0.34, 0.88, 1.2)
 const ICE_LO = vec3(0.14, 0.66, 0.98)
 const ICE_DEEP = vec3(0.08, 0.42, 0.62)

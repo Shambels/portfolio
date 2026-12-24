@@ -1,3 +1,4 @@
+import { BENCH, GARDEN, gardenToWorld } from './garden.ts'
 import { HUT, HUT_AT, hutGround, hutToWorld } from './hut.ts'
 
 /**
@@ -5,7 +6,7 @@ import { HUT, HUT_AT, hutGround, hutToWorld } from './hut.ts'
  * on it, his board beside him, and gets up when he is asked to go anywhere.
  * `Ship.tsx` puts him there and bends him, and takes the camera slowly round.
  *
- * The cabin's are here, and its fire; the islands' are added by `world.ts`, which is
+ * The cabin's are here, its fire's, and the crag's; the islands' are added by `world.ts`, which is
  * what knows where the islands are.
  */
 
@@ -22,6 +23,9 @@ export type Seat = {
   fore?: number
   /** How far round the camera may go, either way from in front of him. */
   round: number
+  /** Where the camera looks instead, for a seat with something to look at: its bearing
+   *  from his. It stays there, give or take `round`. */
+  view?: number
   /** His feet are off the ground. */
   hung?: boolean
 }
@@ -49,6 +53,11 @@ export const SEATS: Seat[] = [
   }),
   // The bench on the porch, at the end of it nearer the door.
   { ...at(1.1, HUT.front + 0.36, 0), h: 0.47, side: -0.8, round: 0.8 },
+  // The one in the garden on the crag, looking out past him to the west.
+  (() => {
+    const [x, z] = gardenToWorld(BENCH.x, BENCH.z)
+    return { x, z, yaw: GARDEN.yaw, h: BENCH.h, side: 0.85, round: 0.1, view: -0.98 }
+  })(),
 ]
 
 const NEAR = 1.35 // metres from it

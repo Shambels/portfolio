@@ -51,7 +51,7 @@ const FACE = tone([0.012, 0.3, 0.4], [0.024, 0.07, 0.13])
 /** With the light coming through the top of it. */
 const GLASS = tone([0.07, 0.62, 0.58], [0.05, 0.2, 0.235])
 const WHITE = tone([0.9, 0.96, 0.99], [0.46, 0.39, 0.6])
-const GLOW = tone([0.2, 0.42, 0.24], [0.85, 0.24, 0.09])
+const GLOW = tone([0.2, 0.42, 0.24], [0.85, 0.24, 0.09], [0.02, 0.34, 0.36])
 
 function water() {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true })

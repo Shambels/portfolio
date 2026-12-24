@@ -1,13 +1,14 @@
 import { FLOATS } from './berg'
 import { habitat } from './habitat'
+import { BELL, LIGHT, toll } from './passing'
 import { CAMP } from './seat'
 import { ISLES, LANDMARKS, isleShore, landmarkYaw, shoreOf } from './world'
 
 /**
  * What a place sounds like, under everything `Sound.tsx` plays about what he does:
  * the palms, and the crickets at dusk; wind that finds its way round the iceberg;
- * the hammock's ropes; Pianow's bamboo chimes; rain when there is some; and the
- * echo in the stair. Synthesised like the rest, off `Sound`'s own noise, and as
+ * the hammock's ropes; Pianow's bamboo chimes; rain when there is some; the bell on its
+ * buoy, and the lighthouse's horn when there is mist; and the echo in the stair. Synthesised like the rest, off `Sound`'s own noise, and as
  * quiet as the thing itself.
  */
 
@@ -24,6 +25,8 @@ export type Air = {
   rain: number
   /** The reef break: how much of it is coming down, and whether it is over him. */
   roar: number; tube: boolean
+  /** How thick the mist is round him. */
+  mist: number
 }
 
 const ZERO = 1e-4
@@ -131,6 +134,26 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
     return env
   })
 
+  // The bell on the buoy: struck bronze, a hum under it and the rest over, none of them
+  // quite where they should be. The mist takes the top off it and carries what is left.
+  const buoy = spot([BELL.x, BELL.z])
+  const dull = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 3800 })
+  dull.connect(buoy.g)
+  const bronze = [[0.5, 0.5, 3.4], [1, 1, 2.6], [1.19, 0.55, 1.9], [1.51, 0.4, 1.3], [2.02, 0.5, 1.0], [2.76, 0.22, 0.5]].map(([k, g, long]) => {
+    const env = new GainNode(ctx, { gain: 0 })
+    osc('sine', 349 * k!).connect(env)
+    env.connect(dull)
+    return { env, g: g!, long: long! }
+  })
+  // And the lighthouse's horn, which is only blown in mist: two low notes a long way off.
+  const horn = new GainNode(ctx, { gain: 0 })
+  const far = new GainNode(ctx, { gain: 0 })
+  const brass = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 330, Q: 0.8 })
+  const reeds = [osc('sawtooth', 87), osc('sawtooth', 87.6)]
+  for (const o of reeds) o.connect(brass)
+  brass.connect(horn).connect(far).connect(master)
+  let blow = 0
+
   const hall = new ConvolverNode(ctx, { buffer: stairwell(ctx) })
   const send = new GainNode(ctx, { gain: 0 })
   master.connect(send)
@@ -202,6 +225,30 @@ export function ambience(ctx: AudioContext, noise: AudioNode, master: AudioNode)
     if (hear(fire, a, t, 0.5, 14)) while (fire.next < t + ahead) {
       knock(crack.g.gain, fire.next, 0.002, 0.02 + Math.random() * 0.04, 0.15 + Math.random() ** 3 * 0.9)
       fire.next += Math.random() < 0.3 ? 0.05 + Math.random() * 0.1 : 0.3 + Math.random() * 1.1
+    }
+    // Rung by the sea and by nothing else: when it comes back through upright, and as
+    // hard as it does. It is read off the clock the buoy is drawn by, near enough.
+    to(dull.frequency, 3800 - 2500 * a.mist, t, 0.5)
+    if (hear(buoy, a, t, a.inside ? 0.05 : 0.34 + 0.3 * a.mist, 48 + 95 * a.mist)) while (buoy.next < t + ahead) {
+      const e = 0.05, was = toll(buoy.next - e), is = toll(buoy.next)
+      if (was.rx * is.rx < 0 || was.rz * is.rz < 0) {
+        const hard = Math.min(Math.hypot(is.rx - was.rx, is.rz - was.rz) / e / 0.2, 1)
+        for (const b of bronze) knock(b.env.gain, buoy.next, 0.003, b.long, 0.3 * b.g * (0.3 + 0.7 * hard))
+        buoy.next += 0.6
+      } else buoy.next += e
+    }
+    to(far.gain, a.inside ? 0.02 : 0.2 * a.mist * (0.45 + 0.55 * near(Math.hypot(a.x - LIGHT.x, a.z - LIGHT.z), 30, 320)), t, 0.6)
+    if (a.mist < 0.25) blow = Math.max(blow, t + 1.5)
+    else if (blow < t + ahead) {
+      const s = Math.max(blow, t)
+      for (const [at, hz, long] of [[0, 87, 2.3], [2.5, 73.4, 1.5]] as const) {
+        reeds.forEach((o, i) => o.frequency.setValueAtTime(hz * (1 + i * 0.007), s + at))
+        horn.gain.setValueAtTime(0, s + at)
+        horn.gain.linearRampToValueAtTime(1, s + at + 0.25)
+        horn.gain.setValueAtTime(1, s + at + long - 0.35)
+        horn.gain.linearRampToValueAtTime(0, s + at + long)
+      }
+      blow = s + 17
     }
     if (hear(chimes, a, t, 0.6, 24)) while (chimes.next < t + ahead) {
       // A gust runs along a few of them, and then nothing.

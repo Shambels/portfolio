@@ -1,14 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { PHONE, STAGE } from './device'
 import { SHIP } from './Ship'
 import { seaRoll } from './Scenery'
-import { HITS, ISLES, VIEW, LANDMARKS, isleShore, overWater, type Landmark } from './world'
+import { HITS, ISLES, SEEN, VIEW, LANDMARKS, isleShore, overWater, type Landmark } from './world'
 import type { Hit } from './plateau'
 import { RIDING } from './tablo'
 import { HELD, KEYS, hz } from './pianow'
 import { ambience } from './ambience'
 import { dusk } from './hour'
-import { SHOWER } from './weather'
+import { band } from './band'
+import { feel, makeBuzz } from './buzz'
+import type { Part } from './music'
+import { inGarden } from './garden'
+import { MIST, SHOWER } from './weather'
 import { splash } from './splash'
 import { local, waveAt } from './barrel'
 
@@ -699,6 +704,8 @@ type Rig = {
   grind: GainNode
   /** The place he is in (`ambience.ts`). */
   air: ReturnType<typeof ambience>
+  /** What the islands play (`music.ts`, `band.ts`). */
+  tune: ReturnType<typeof band>
   /** Pianow's strings, and which key was held last frame. */
   strings: Str[]
   held: number
@@ -750,7 +757,7 @@ function build(): Rig {
   buzz.connect(grind)
   grind.connect(bus)
 
-  return { ctx, master, sea, surf, wind, gale, hum, tone, voices, knocks, grind, air: ambience(ctx, noise, master), strings: piano(ctx, bus), held: -1 }
+  return { ctx, master, sea, surf, wind, gale, hum, tone, voices, knocks, grind, air: ambience(ctx, noise, master), tune: band(ctx, noise, master), strings: piano(ctx, bus), held: -1 }
 }
 
 /**
@@ -769,6 +776,9 @@ function roar(x: number, z: number, t: number): number {
   const d = Math.hypot(Math.abs(l) - Math.max(w.b, 0), s)
   return w.on * (w.b > 0 ? 1 : 0.35) / (1 + (d / 38) ** 2)
 }
+
+/** Whose part is whose. */
+const OF = new Map(LANDMARKS.map((l) => [l.landmark as Part, l]))
 
 export function Sound({ on }: { on: boolean }) {
   const rig = useRef<Rig | null>(null)
@@ -851,7 +861,18 @@ export function Sound({ on }: { on: boolean }) {
       if (h.kind === 'key' && h.note !== undefined) r.strings[h.note]?.strike(t + i * KNOCK_GAP, h.force)
     }
 
-    r.air({ x, z, pace: k, yaw: VIEW.yaw, inside: SHIP.inside, dusk: dusk(), rain: SHOWER.here * (SHIP.inside ? 0.2 : 1), roar: roar(x, z, state.clock.elapsedTime), tube: SHIP.tube }, t, LOOKAHEAD)
+    r.air({ x, z, pace: k, yaw: VIEW.yaw, inside: SHIP.inside, dusk: dusk(), rain: SHOWER.here * (SHIP.inside ? 0.2 : 1), roar: roar(x, z, state.clock.elapsedTime), tube: SHIP.tube, mist: MIST.here }, t, LOOKAHEAD)
+
+    // The tune: a part for every island he has been to. Off to one side of whatever else
+    // there is to hear, and out of the way of Pianow's keys, which are his to play. In the
+    // garden on the crag there is nothing else, and it is the place to listen to it.
+    const piano = OF.get('keys')
+    const playing = piano ? fade(Math.hypot(x - piano.pos[0], z - piano.pos[2]), piano.radius, piano.radius * 2) : 0
+    r.tune({
+      has: (p) => { const l = OF.get(p); return !!l && SEEN.has(l.slug) },
+      near: (p) => { const l = OF.get(p); return l ? fade(Math.hypot(x - l.pos[0], z - l.pos[2]), l.radius, l.radius * FAR) : 0 },
+      much: (SHIP.inside ? 0.35 : SHIP.tube ? 0 : inGarden(x, z, y) ? 1.35 : 0.8) * (1 - 0.8 * playing) * (1 - 0.35 * MIST.here),
+    }, t, LOOKAHEAD)
 
     for (const v of r.voices) {
       const near = fade(Math.hypot(x - v.l.pos[0], z - v.l.pos[2]), v.l.radius, v.l.radius * FAR)
@@ -868,5 +889,17 @@ export function Sound({ on }: { on: boolean }) {
     }
   })
 
+  return null
+}
+
+/** What of it is felt (`buzz.ts`), on a phone that can. Beside the sound and not in it:
+ *  it is there with the sound off. Not for whoever asked for less motion. */
+export function Buzz() {
+  const b = useRef(makeBuzz())
+  useFrame((_, delta) => {
+    if (!PHONE || REDUCED || !STAGE.open || !('vibrate' in navigator)) return
+    const ms = feel(b.current, Math.min(delta, 0.05), HITS, SHIP.slam, RIDING.on)
+    if (ms) navigator.vibrate(ms)
+  })
   return null
 }

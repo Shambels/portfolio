@@ -29,6 +29,15 @@ export function sail(b: Boat, dt: number): void {
 /** Where the lighthouse stands, and how wide its rock is. */
 export const LIGHT = { x: 188, z: -128, r: 6.2, h: 15 }
 
+/** The bell buoy, in the open water in the middle of the islands: what there is to go by
+ *  when there is nothing to see. */
+export const BELL = { x: 3, z: -44, r: 1.15 }
+/** How far over it is at `t`, one way and the other: the sea has hold of it, and its bell
+ *  goes whenever it comes back through the middle fast enough. */
+export function toll(t: number): { rx: number; rz: number } {
+  return { rx: Math.sin(t * 0.93) * 0.13 + Math.sin(t * 0.41 + 1) * 0.07, rz: Math.sin(t * 0.77 + 2) * 0.12 }
+}
+
 // ---------------------------------------------------------------- pelicans
 
 export const FLOCK = 4

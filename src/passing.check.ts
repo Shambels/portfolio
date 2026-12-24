@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { ISLES, RIM_MAX } from './isles.ts'
-import { FLOCK, LIGHT, SAIL, makeBoat, makePass, pelican, sail, stepPass } from './passing.ts'
+import { BELL, FLOCK, LIGHT, SAIL, makeBoat, makePass, pelican, sail, stepPass } from './passing.ts'
 
 const dir = new URL('./content/projects/', import.meta.url)
 const lands = [
@@ -35,6 +35,8 @@ assert.ok(round > Math.PI * 2, 'right round')
 assert.ok(least > 10, `she clears every coast by ${least.toFixed(1)}`)
 assert.ok(light > 10)
 assert.ok(clear(LIGHT.x, LIGHT.z) > 60)
+
+assert.ok(clear(BELL.x, BELL.z) > 18, `the bell buoy is ${clear(BELL.x, BELL.z).toFixed(0)} off a coast`)
 
 // The pelicans cross in front of him, and never over land.
 // The same dice every time, or once in a while a quarter of an hour is a quiet one.

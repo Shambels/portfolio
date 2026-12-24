@@ -102,9 +102,7 @@ export type Isle = {
    * Which also means he walks down it with the legs he already has, and
    * nothing in `Ship.tsx` knows it is there.
    *
-   * `from` is the bearing it starts on and it is the stair's own exit bearing,
-   * which is a number written down twice: `stairs.check.ts` asserts the two
-   * agree, and that the balcony's end lands on the shelf rather than beside it.
+   * `from` is the bearing it starts on, which is the garden's far edge.
    */
   terrace?: {
     from: number
@@ -118,11 +116,8 @@ export type Isle = {
     blend: number
     /** The smallest radius from the spire's axis it is allowed to touch.
      *
-     *  Not tidiness — it is what makes this term stable. `stairs.ts` solves the
-     *  stair's exit from the flank's own height, and a shelf cut whose inner
-     *  edge reached the doorway moved the doorway, which moved the balcony,
-     *  which moved the shelf: four hand-iterations and the numbers were still
-     *  crawling. Held off the doorway, the two stop arguing. */
+     *  Not tidiness: it is what keeps the shelf's cut off the roof of the
+     *  passage, which goes round inside it. */
     inner: number
   }
 
@@ -133,6 +128,12 @@ export type Isle = {
    *  from the spire's axis along the fall's bearing, so it moves when the fall
    *  does. The cave's doorway is in that back wall: see `src/stair.ts`. */
   strand?: { r: number; rad: number; y: number; blend: number }
+
+  /** The garden at the top of the stair: a level disc let into the crag's side,
+   *  cut out of it at the back and built up at the front. `r` and `phi` are its
+   *  middle from the spire's axis, `phi` measured from the fall's bearing. What is
+   *  in it is `src/garden.ts`. */
+  garden?: { r: number; phi: number; rad: number; y: number; blend: number }
 }
 
 /**
@@ -186,7 +187,9 @@ export const ISLES: Isle[] = [
     // coast arrives — dug the other way, the ground was 0.76 m above the water
     // at its own waterline and `isles.check.ts` failed on the first bearing.
     ridge: CRAG_BEARING + Math.PI / 2,
-    spire: { share: 0.78, spread: 0.30, sharp: 1.45, off: 11 },
+    // Stouter than it was (0.30 and 1.45), under the same summit: a stair four
+    // metres wide wants more rock round it than one of three.
+    spire: { share: 0.78, spread: 0.36, sharp: 1, off: 11.3 },
     // 27 m of water across, 3.4 m deep, reached through a 9 m entrance.
     lagoon: {
       bearing: CRAG_BEARING,
@@ -200,41 +203,31 @@ export const ISLES: Isle[] = [
     },
     gorge: { width: 0.26, depth: 0.55, lip: 0.20, lipW: 0.04 },
     crag: { amp: 1.8, scale: 0.22, from: 8.5, to: 14.5 },
-    strand: { r: 7.0, rad: 2.7, y: 0.62, blend: 0.55 },
-    // The stair comes out at 17.4 m on the bearing 0.628 radians round from
-    // the fall — `STAIR.turns` and `STAIR.hand` in `src/stairs.ts` are what
-    // put it there, and `stairs.check.ts` asserts this agrees with them. From
-    // the lookout the shelf spends two thirds of a turn coming down to the
-    // shoulder, where the flank is gentle enough to walk off it.
+    strand: { r: 8.4, rad: 3.1, y: 0.62, blend: 0.55 },
+    // Where the stair comes out (`STAIR.turns`), clear of the strand under it, and
+    // far enough from the axis that the last of the passage is behind its wall.
+    garden: { r: 8.5, phi: 1.0, rad: 3.9, y: 15.6, blend: 0.6 },
+    // From the garden's far edge the shelf spends a third of a turn coming down to
+    // the shoulder, where the flank is gentle enough to walk off it.
     terrace: {
-      // The balcony's own outer end — a number derived from `STAIR.turns`,
-      // `STAIR.hand` and `STAIR.balcony` in `src/stairs.ts` and written down
-      // here because that file imports this one and not the other way round.
-      // `stairs.check.ts` asserts the two agree to a centimetre, so it cannot
-      // drift quietly.
-      from: CRAG_BEARING + 0.4463,
+      // Where the garden's rim is at `r0`. `stairs.check.ts` walks him from the one
+      // to the other.
+      from: CRAG_BEARING + 1.42,
       // ROUND THE THICK SIDE, which is the other way from the stair's own
-      // hand. The flank between 40 and 120 degrees off the fall is the one
-      // that spreads as it falls — 17 m of height at 6 m of radius and 5 m at
-      // 18 — and every other bearing is a face. Run the other way the shelf
-      // walked straight out over the lagoon within twenty degrees.
+      // hand. The flank there spreads as it falls, and every other bearing is a
+      // face. Run the other way the shelf walks straight out over the lagoon.
       hand: 1,
-      // 144 degrees of sweep, 17.4 m down to 6.0, at a mean 29 degrees — and
-      // the flank where it ends stands at 50, which is under `MAX_CLIMB`, so
-      // he can walk off the end of it onto the mountain instead of arriving at
-      // a second dead end. All four of those numbers were searched for rather
-      // than chosen: every shallower descent ended on ground too steep to
-      // leave, and every steeper one was a ramp rather than a path.
-      turns: 0.40,
-      y0: 17.4,
-      y1: 6.0,
-      // The balcony's own end, so he steps off the ledge onto the shelf and
-      // not into the gap between them.
-      r0: 7.109,
-      r1: 9.5,
+      // 122 degrees of sweep, 15.6 m down to 6.3, at a mean 24 degrees, and out
+      // onto ground under `MAX_CLIMB`. Searched for rather than chosen.
+      turns: 0.34,
+      y0: 15.6,
+      y1: 6.3,
+      r0: 9.6,
+      r1: 10.2,
       width: 1.7,
       blend: 1.0,
-      inner: 5.9,
+      // Clear of the passage, whose outer wall is at 5.
+      inner: 8,
     },
   },
 ]
@@ -503,6 +496,14 @@ export function isleHeight(i: Isle, x: number, z: number): number {
     }
   }
 
+  // And the garden the shelf sets off from, over both.
+  if (i.garden) {
+    const G = i.garden
+    const phi = i.lagoon!.bearing + G.phi
+    const d = Math.hypot(px - Math.cos(phi) * G.r, pz - Math.sin(phi) * G.r) - G.rad
+    if (d < G.blend) h = mix(G.y, h, S(0, G.blend, d))
+  }
+
   return h
 }
 
@@ -611,9 +612,14 @@ export function pushOut(i: Isle, p: { x: number; z: number }, clear = 0.35, step
     const gx = (isleHeight(i, p.x + e, p.z) - isleHeight(i, p.x - e, p.z)) / (2 * e)
     const gz = (isleHeight(i, p.x, p.z + e) - isleHeight(i, p.x, p.z - e)) / (2 * e)
     const g2 = gx * gx + gz * gz
-    // Dead flat and above water has no direction to be pushed in, and the only
-    // way to be there is to have been put there.
-    if (g2 < 1e-8) return
+    // Dead flat, there is nothing to go down: the garden on the crag, for a craft
+    // picked in the menu there. Outward, until there is.
+    if (g2 < 1e-8) {
+      const d = Math.hypot(p.x - i.pos[0], p.z - i.pos[1]) || 1
+      p.x += (p.x - i.pos[0]) / d
+      p.z += (p.z - i.pos[1]) / d
+      continue
+    }
     const t = Math.min(8, (h + clear) / g2)
     p.x -= gx * t
     p.z -= gz * t

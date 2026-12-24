@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BREAK } from './barrel'
 import { Link } from 'react-router'
 import { LABEL, PROJECTS } from './content'
-import { COURSE, ISLES, PARTY, VIEW, isleShore, lagoonDist } from './world'
+import { COURSE, ISLES, PARTY, VIEW, isleShore, lagoonDist, SEEN } from './world'
 import { GATES, GATE_GAP } from './alive'
 import { SOURCE_LOCALE, STRINGS, type Locale } from './i18n'
 
@@ -132,6 +132,8 @@ function remembered(): string[] {
 function usePassport(slug: string | null) {
   const [seen, setSeen] = useState(remembered)
   const [done, setDone] = useState(false)
+  // Before anything in the world asks, and again as each is stamped.
+  useEffect(() => { for (const s of seen) SEEN.add(s) }, [seen])
   useEffect(() => {
     if (!slug || seen.includes(slug) || !PROJECTS[SOURCE_LOCALE].some((p) => p.slug === slug)) return
     const next = [...seen, slug]

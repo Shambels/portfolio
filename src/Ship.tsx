@@ -27,6 +27,7 @@ import { ZOOMED } from './toon'
 import { BREAK, LASTS, OUT, PACE, RIDE_IN, breaker, danger, enter, inside, local as onWave, room, shape, stepRide, surf, waveAt, world as fromWave, type Shape, type Surf } from './barrel'
 import { ALONG, CORE, EYE, GONE_BY, RUSH } from './rush'
 import { LIGHT } from './passing'
+import { inGarden, roomBehind } from './garden'
 import { SEATS, makeSit, sitting, stepSit } from './seat'
 import { SLING, habitat } from './habitat'
 import { AIR_CLEAR, AIR_JUMP, AIR_PUSH, airLeft, pickTrick, stepTrick, tucked, turned, type Trick } from './trick'
@@ -464,13 +465,13 @@ function clearance(x: number, z: number, vx: number, vz: number) {
  */
 
 /** How far behind him the camera rides, in metres along the rail. Shorter than
- *  `CAM_OFFSET.z` by a lot: seven metres astern in a passage two and a half
- *  wide is a camera inside a wall, and the corridor is what frames him here. */
-const CAVE_BACK = 3.4
+ *  `CAM_OFFSET.z`: seven metres astern in a passage that turns this tightly is a
+ *  camera inside a wall, and the corridor is what frames him here. */
+const CAVE_BACK = 4.4
 
 /** And how high above the floor, against `CAM_OFFSET.y`'s 2.4 over open water.
- *  The ceiling is 2.35 up. */
-const CAVE_EYE = 1.45
+ *  The ceiling is `STAIR.head` up. */
+const CAVE_EYE = 1.75
 
 /** How much of the passage he may drift across, per second, per unit of
  *  sideways push. He is on a rail; this is the width of it. */
@@ -602,6 +603,8 @@ export const SHIP = {
   walking: false,
   /** Up the stair in the crag. */
   inside: false,
+  /** How hard he has just come down, fading. */
+  slam: 0,
   /** Under the lip of the reef break. */
   tube: false,
   /** Looking through the telescope, and at which island: '' between two, null not. */
@@ -623,7 +626,7 @@ const BOAT_LEAN = 1.2
 
 /** The board as `plateau.ts` sees it, filled once a frame — see `SIT`. */
 /** What stands in open water, which the boat can get to as well (`Offing.tsx`). */
-const AT_SEA = new Set(['light', 'sloop'])
+const AT_SEA = new Set(['light', 'sloop', 'bell'])
 const _board: Board = {
   x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, spin: 0, len: BOARD.len, r: BOARD.r, m: RIDER_MASS,
 }
@@ -1235,16 +1238,12 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
         g.position.x = here.x - fx * 1.1
         g.position.z = here.z - fz * 1.1
       } else if (want >= len && along > 0) {
-        // And off the end of the balcony onto the terrace, which is the thing
-        // that makes the top an exit rather than a dead end. The shelf starts
-        // at the ledge's own outer end and at its own height — `isles.ts` says
-        // so and `stairs.check.ts` asserts it — so this is a step onto ground
-        // and not a drop onto it.
+        // And off the doorstep into the garden, which is level with it.
         caveS.current = null
         caveLat.current = 0
         caveWait.current = 0.7
         // A cut and not a lerp: the camera is inside a mountain and the one it
-        // is handing to is seven metres astern of a man on a ledge. Whatever
+        // is handing to is seven metres astern of a man in a garden. Whatever
         // route it would take between those two runs through the rock.
         snap.current = true
         const off = stairStepOff()
@@ -2178,6 +2177,7 @@ const RISE = 10
     SHIP.vel.copy(vel.current)
     SHIP.inside = caveS.current !== null
     SHIP.tube = RIDE.tube > 0.5
+    SHIP.slam = RIDE.slam
     SHIP.walking = walks && afoot > 0.9 && !arcing.current && hop.current <= 0 && caveS.current === null
     // Pianow's keys. The one under the board goes down and stays down while
     // he is on it; arriving on one strikes it — riding onto it as hard as he
@@ -2265,7 +2265,7 @@ const RISE = 10
     if (q.at >= 0 && !q.up && !REDUCED) {
       const seat = SEATS[q.at]!
       satFor.current += dt * q.k
-      const to = seat.yaw + Math.PI + seat.round * Math.sin(satFor.current * 0.13 + 0.5)
+      const to = seat.yaw + (seat.view ?? Math.PI) + seat.round * Math.sin(satFor.current * 0.13 + 0.5)
       const err = Math.atan2(Math.sin(to - camYaw.current), Math.cos(to - camYaw.current))
       camYaw.current += THREE.MathUtils.clamp(err * 0.7, -0.5, 0.5) * dt * q.k
     } else satFor.current = 0
@@ -2273,7 +2273,7 @@ const RISE = 10
     // world +z, and `.x` is zero — see the note on it. The height is the same
     // number it always was, so the pitch and the horizon do not move.
     // Inside the stair the camera rides the rail too, because astern of a
-    // heading in a passage 2.3 m wide is inside a wall. `CAVE_BACK` metres
+    // heading in a passage that curves is inside a wall. `CAVE_BACK` metres
     // back along the going and `CAVE_EYE` up off the floor, which is the same
     // shot the follow camera makes outside — just measured along a corridor
     // instead of across open water.
@@ -2281,11 +2281,11 @@ const RISE = 10
     if (rail !== null) {
       const back = stairAt(Math.max(0, rail - CAVE_BACK))
       _cam.set(back.x, back.y + CAVE_EYE, back.z)
-    } else _cam.set(
-      g.position.x - Math.sin(camYaw.current) * CAM_OFFSET.z,
-      g.position.y + CAM_OFFSET.y,
-      g.position.z - Math.cos(camYaw.current) * CAM_OFFSET.z,
-    )
+    } else {
+      const { x, z } = g.position
+      const back = SHIP.walking && inGarden(x, z, groundY.current) ? roomBehind(x, z, camYaw.current, CAM_OFFSET.z, ground) : CAM_OFFSET.z
+      _cam.set(x - Math.sin(camYaw.current) * back, g.position.y + CAM_OFFSET.y, z - Math.cos(camYaw.current) * back)
+    }
     // Rise with the ship, or the ceiling puts it out of frame. `- hover` is the
     // hull's own altitude coming back out, and it is subtracted for every craft
     // rather than the saucer alone: without it the camera sat 2.4 over a boat
@@ -2475,7 +2475,7 @@ function Saucer({ visible }: { visible: boolean }) {
 
     const beam = glow(new THREE.MeshBasicNodeMaterial({
       color: new THREE.Color('#7dd3fc'), transparent: true,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false,
     }))
     // Brightest where it leaves the hull, fading toward the ground. The cone
     // is a unit long, apex at 0 and base at -1, and stretched to the ground
@@ -2547,7 +2547,7 @@ function Glow({ visible }: { visible: boolean }) {
     const geo = new THREE.PlaneGeometry(GLOW_R * 2, GLOW_R * 2, GLOW_N, GLOW_N).rotateX(-Math.PI / 2)
     const strength = uniform(1)
     const mat = glow(new THREE.MeshBasicNodeMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     }))
     const r = uv().sub(0.5).length().mul(2)

@@ -221,7 +221,7 @@ export function Cabin() {
   // Glass by day is the dark of a room; at dusk somebody has lit the lamp.
   const glass = useMemo(() => {
     const m = new THREE.MeshBasicNodeMaterial()
-    m.colorNode = tone([0.035, 0.06, 0.075], [2.1, 0.86, 0.24])
+    m.colorNode = tone([0.035, 0.06, 0.075], [2.1, 0.86, 0.24], [2.1, 0.86, 0.24])
     return m
   }, [])
   useEffect(() => {

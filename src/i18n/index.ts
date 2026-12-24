@@ -111,6 +111,11 @@ const en = {
   sea: 'Sea',
   seaCalm: 'Calm',
   seaAgitated: 'Agitated',
+  // The world's hour. Day and the other two are the site's theme.
+  hour: 'Time of day',
+  hourDay: 'Day',
+  hourSunset: 'Sunset',
+  hourNight: 'Night',
   // The menu's other world setting. One word that has to cover a flying saucer
   // and a sailing boat, in three languages — "craft" does it in English and the
   // other two are Seb's to confirm.
@@ -191,6 +196,10 @@ const fr: Strings = {
   sea: 'Mer',
   seaCalm: 'Calme',
   seaAgitated: 'Agitée',
+  hour: 'Heure',
+  hourDay: 'Jour',
+  hourSunset: 'Coucher du soleil',
+  hourNight: 'Nuit',
   model: 'Engin',
   modelSaucer: 'Soucoupe',
   modelBoat: 'Bateau',
@@ -266,6 +275,10 @@ const nl: Strings = {
   sea: 'Zee',
   seaCalm: 'Kalm',
   seaAgitated: 'Bewogen',
+  hour: 'Tijdstip',
+  hourDay: 'Dag',
+  hourSunset: 'Zonsondergang',
+  hourNight: 'Nacht',
   model: 'Vaartuig',
   modelSaucer: 'Schotel',
   modelBoat: 'Boot',

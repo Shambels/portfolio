@@ -1,15 +1,15 @@
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three/webgpu'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import {
-  Fn, If, abs, cameraPosition, clamp, cos, dot, float, floor, fract, length, max, mix, normalize, oneMinus, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, time,
+  Fn, If, abs, cameraPosition, clamp, cos, dot, exp, float, floor, fog, fract, length, max, min, mix, normalize, oneMinus, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, time,
   uniform, vec2, vec3,
 } from 'three/tsl'
 import { fractal } from './noise'
-import { PHONE, octaves, off } from './device'
+import { PHONE, STAGE, octaves, off } from './device'
 import { LAGOONS, SHOAL, SHOALS, SPLASH, shoal } from './world'
-import { SHADE, SUN, SUNLIGHT, SUNNY, hue, level, stepHour, sunDir, tone } from './hour'
-import { SHOWER, WIDE } from './weather'
+import { CHANGE, MOON, SHADE, SUN, SUNLIGHT, SUNNY, hue, level, stepHour, sunDir, tone } from './hour'
+import { MIST, SHOWER, WIDE } from './weather'
 import { BREAK, REACH, breaker } from './barrel'
 import { RUSH } from './rush'
 import type { Sea } from './WorldGate'
@@ -65,9 +65,9 @@ import type { Sea } from './WorldGate'
 //
 // The second of each pair is the site's dark: the front page's night sky, got back
 // through the tone mapping the same way. #171a3c overhead, #5d3154, #e2734a on the water.
-const ZENITH = tone([0.0198, 0.1071, 0.2628], [0.0228, 0.0248, 0.0672])
-const HAZE_COOL = tone([0.1847, 0.3781, 0.5229], [0.1188, 0.0478, 0.0999])
-const HAZE_WARM = tone([2.7722, 0.4451, 0.1588], [1.05, 0.165, 0.058])
+const ZENITH = tone([0.0198, 0.1071, 0.2628], [0.0228, 0.0248, 0.0672], [0.0052, 0.0095, 0.031])
+const HAZE_COOL = tone([0.1847, 0.3781, 0.5229], [0.1188, 0.0478, 0.0999], [0.0165, 0.034, 0.086])
+const HAZE_WARM = tone([2.7722, 0.4451, 0.1588], [1.05, 0.165, 0.058], [0.036, 0.082, 0.155])
 /** How much of the gold the anti-solar horizon keeps. 0 is where this started,
  *  and with the sun behind the camera it was a fog bank. High enough that what
  *  is left is a hair of extra heat to port rather than a side of the sky. */
@@ -85,25 +85,34 @@ const SKY_BREAK = 0.22
  * there anyway.
  */
 const SKY_TOP = 0.18621
-const SUN_TINT = tone([1.0, 0.624, 0.2623], [1.35, 0.36, 0.1])
+const SUN_TINT = tone([1.0, 0.624, 0.2623], [1.35, 0.36, 0.1], [0.02, 0.035, 0.07])
 /** The disc's edge, as a cosine: a sun that low is a bigger one. */
 const SUN_DISC = level(0.99955, 0.9985)
-const STARS = level(0, 1)
-const CLOUD_LIT = tone([1.0, 0.7454, 0.6038], [0.652, 0.1775, 0.1515])
+const STARS = level(0, 1, 1.7)
+/** How many cells of the sky have one, and how near the water they come: at dusk a few,
+ *  overhead; at night a sky of them. */
+const STARRY = level(0.985, 0.985, 0.955)
+const STARS_FROM = level(0.1, 0.1, 0.012)
+const STARS_TO = level(0.34, 0.34, 0.09)
+/** The moon and what it lights: nothing until the night, and up with it. */
+const MOONLIT = level(0, 0, 1)
+const moonDir = uniform(MOON) as unknown as THREE.Node<'vec3'>
+const CLOUD_LIT = tone([1.0, 0.7454, 0.6038], [0.652, 0.1775, 0.1515], [0.05, 0.078, 0.15])
 // Pink, not grey. A cumulus at this sun angle is lit from underneath, and the
 // shaded side of one takes the horizon's warmth rather than the zenith's blue.
-const CLOUD_DARK = tone([0.3278, 0.1714, 0.2384], [0.0626, 0.0373, 0.0811])
+const CLOUD_DARK = tone([0.3278, 0.1714, 0.2384], [0.0626, 0.0373, 0.0811], [0.0105, 0.0175, 0.044])
 // The same white the spray is made of, so a whitecap and the foam the ship
 // tears off the same water are not two different whites.
-const FOAM = tone([0.86, 0.93, 0.97], [0.405, 0.374, 0.6])
+// At night there is plankton in it, and it is what lights where the water breaks.
+const FOAM = tone([0.86, 0.93, 0.97], [0.405, 0.374, 0.6], [0.032, 0.15, 0.2])
 // And the shallows. Water over sand is not water over four hundred metres of
 // nothing: it is the sand, lit through a metre of sea. The isle is 70 m across
 // with a shelf all the way round it, which is what a lagoon is and what the
 // turquoise in every photograph of one actually is — so it is worth two
 // colours and a distance, and the three project islands get the same fringe at
 // their own scale for the same reason.
-const LAGOON = tone([0.09, 0.68, 0.62], [0.0314, 0.1366, 0.1687])
-const SHORE_WATER = tone([0.34, 0.86, 0.76], [0.0744, 0.2378, 0.2897])
+const LAGOON = tone([0.09, 0.68, 0.62], [0.0314, 0.1366, 0.1687], [0.009, 0.06, 0.098])
+const SHORE_WATER = tone([0.34, 0.86, 0.76], [0.0744, 0.2378, 0.2897], [0.02, 0.105, 0.155])
 
 // Invariant 6: nothing drifts, ripples or sparkles when motion is not wanted.
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -112,6 +121,24 @@ const T = time.mul(REDUCED ? 0 : 1)
 /** The shower, over the water: x, z, how hard in it, and how hard on him. */
 const uWet = uniform(new THREE.Vector4())
 const GREY = tone([0.2, 0.31, 0.4], [0.1, 0.065, 0.125])
+
+/** The mist (`MIST` in `weather.ts`): how thick, what colour, and how high it lies. The
+ *  garden on the crag is over the top of it. */
+const uMist = uniform(0)
+const MIST_COL = tone([0.5, 0.56, 0.6], [0.23, 0.12, 0.17], [0.024, 0.038, 0.07])
+const MIST_TOP = 11
+/** Metres of it to lose most of a thing in, at its thickest. */
+const MIST_SEE = 27
+const thick = (metres: THREE.Node<'float'>) => {
+  const k = metres.mul(uMist).div(MIST_SEE)
+  return oneMinus(exp(k.mul(k).negate()))
+}
+/** On everything there is (`scene.fogNode`): as much of the way to it as is in the layer. */
+function mist() {
+  const lo = min(cameraPosition.y, positionWorld.y), hi = max(cameraPosition.y, positionWorld.y)
+  const share = clamp(float(MIST_TOP).sub(lo).div(max(hi.sub(lo), 0.05)), 0, 1)
+  return fog(MIST_COL, thick(cameraPosition.distance(positionWorld).mul(share)))
+}
 
 type Vec3 = THREE.Node<'vec3'>
 type Vec2 = THREE.Node<'vec2'>
@@ -175,7 +202,12 @@ function sky(dir: Vec3, { lit = true } = {}): Vec3 {
   // And under a shower there is less of it.
   col = mix(col, GREY.mul(oneMinus(lift).mul(0.5).add(0.75)), uWet.w.mul(0.62))
 
-  if (!lit) return col
+  // The mist is a layer on the water, so looking up is looking out of it, and from
+  // over it the sky is clear.
+  const through = max(oneMinus(cameraPosition.y.div(MIST_TOP)), 0).mul(MIST_TOP).div(max(dir.y, 0.004))
+  const veil = thick(through)
+
+  if (!lit) return mix(col, MIST_COL, veil)
 
   // Stars, once it is dark enough for them, over the part of the sky that is: the
   // sky cut into cells, a few hundred of which have one, off centre in it.
@@ -183,12 +215,19 @@ function sky(dir: Vec3, { lit = true } = {}): Vec3 {
   const id = floor(cell)
   const lot = (k: number) => fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))).mul(43758.5453).mul(k))
   const off = length(fract(cell).sub(vec3(lot(1.7), lot(2.3), lot(3.1)).mul(0.5).add(0.25)))
-  const star = step(0.985, lot(1)).mul(oneMinus(smoothstep(0.05, 0.16, off))).mul(lot(5.3).mul(0.7).add(0.3))
-  col = col.add(vec3(0.9, 0.86, 1).mul(star).mul(smoothstep(0.1, 0.34, dir.y)).mul(STARS))
+  const star = step(STARRY, lot(1)).mul(oneMinus(smoothstep(0.05, 0.16, off))).mul(lot(5.3).mul(0.7).add(0.3))
+  col = col.add(vec3(0.9, 0.86, 1).mul(star).mul(smoothstep(STARS_FROM, STARS_TO, dir.y)).mul(STARS))
 
   const c = clouds(dir)
   col = mix(col, mix(CLOUD_DARK, CLOUD_LIT, c.shade.mul(pow(toSun, 0.5).mul(0.6).add(0.4))), c.cover)
-  return col.add(SUN_TINT.mul(smoothstep(SUN_DISC, SUN_DISC.add(oneMinus(SUN_DISC).mul(0.8)), toSun).mul(1.9)))
+  col = col.add(SUN_TINT.mul(smoothstep(SUN_DISC, SUN_DISC.add(oneMinus(SUN_DISC).mul(0.8)), toSun).mul(1.9)).mul(oneMinus(MOONLIT)))
+  // The moon: a disc with its seas on it, and a ring of light round it.
+  const toMoon = clamp(dot(dir, moonDir), 0, 1)
+  const seas = smoothstep(0.02, 0.09, fractal(dir.mul(46), 2)).mul(0.24)
+  const disc = smoothstep(0.99945, 0.99952, toMoon)
+  col = col.add(vec3(0.09, 0.15, 0.27).mul(pow(toMoon, 260).mul(0.8).add(pow(toMoon, 22).mul(0.22))).mul(MOONLIT))
+  col = mix(col, vec3(0.95, 0.93, 0.8).mul(oneMinus(seas)).mul(1.25), disc.mul(MOONLIT).mul(oneMinus(c.cover.mul(0.6))))
+  return mix(col, MIST_COL, veil)
 }
 
 /* ---------------------------------------------------------------------------
@@ -649,8 +688,8 @@ function waves(p: Vec2) {
  *  gives it back (`VIOLET` in `toon.ts`). */
 const VIOLET = [1.36, 0.87, 1.1] as const
 const plain = (c: readonly [number, number, number]) => [c[0] / VIOLET[0], c[1] / VIOLET[1], c[2] / VIOLET[2]] as const
-const KEY = hue(SUNLIGHT.day, SUNLIGHT.dusk)
-const FILL = hue(plain(SHADE.day), plain(SHADE.dusk))
+const KEY = hue(SUNLIGHT.day, SUNLIGHT.dusk, SUNLIGHT.night)
+const FILL = hue(plain(SHADE.day), plain(SHADE.dusk), plain(SHADE.night))
 
 export function Scenery({ sea }: {
   /** Which of the two seas the menu is on. The change ramps rather than
@@ -658,6 +697,9 @@ export function Scenery({ sea }: {
   sea: Sea
 }) {
   const { dome, water, surface } = useMaterials()
+  const scene = useThree((s) => s.scene)
+  // Before anything is built: it is in every shader that takes it.
+  useMemo(() => { (scene as unknown as { fogNode: THREE.Node }).fogNode = mist() as unknown as THREE.Node }, [scene])
   const target = sea === 'agitated' ? 1 : 0
   const k = useRef(target) // the world mounts on whichever sea it was left on
 
@@ -670,9 +712,10 @@ export function Scenery({ sea }: {
   const sun = useRef<THREE.DirectionalLight>(null)
   const fill = useRef<THREE.AmbientLight>(null)
   useFrame(({ camera }, delta) => {
-    stepHour(delta)
+    stepHour(delta, STAGE.open)
+    uMist.value = MIST.here
     // A frame behind `Rain`, which is after this one.
-    SUNNY.value = 1 - SHOWER.here * 0.5
+    SUNNY.value = (1 - SHOWER.here * 0.5) * CHANGE.k
     uWet.value.set(SHOWER.x, SHOWER.z, SHOWER.on, SHOWER.here)
     sun.current?.position.copy(SUN).multiplyScalar(80)
     sun.current?.color.setRGB(KEY.x, KEY.y, KEY.z).multiplyScalar(Math.PI * SUNNY.value)
@@ -741,9 +784,9 @@ export function Scenery({ sea }: {
  *   surface, near the camera only — the scribbled highlight of drawn water.
  * - **Foam is white or it is not.**
  */
-const DEEP = tone([0.008, 0.085, 0.18], [0.0122, 0.0252, 0.0511])
-const MID = tone([0.01, 0.2, 0.32], [0.02, 0.0484, 0.0957])
-const LIGHT = tone([0.03, 0.4, 0.5], [0.0351, 0.0942, 0.1534])
+const DEEP = tone([0.008, 0.085, 0.18], [0.0122, 0.0252, 0.0511], [0.0032, 0.0085, 0.0225])
+const MID = tone([0.01, 0.2, 0.32], [0.02, 0.0484, 0.0957], [0.0058, 0.0165, 0.043])
+const LIGHT = tone([0.03, 0.4, 0.5], [0.0351, 0.0942, 0.1534], [0.012, 0.036, 0.08])
 
 /**
  * What there is under a metre of clear water: sand in ripples, heads of coral in
@@ -829,7 +872,15 @@ function waterColour({ n, crest, shal, ice, foam, bounce, fresnel, horizon, far,
   col = mix(col, FOAM, pocks.mul(wet).mul(near).mul(0.55))
 
   col = mix(col, FOAM, edge(0.62, foam, 0.03))
-  col = col.add(SUN_TINT.mul(edge(0.9975, clamp(dot(bounce, sunDir), 0, 1), 0.0006).mul(1.6)))
+  col = col.add(SUN_TINT.mul(edge(0.9975, clamp(dot(bounce, sunDir), 0, 1), 0.0006).mul(1.6)).mul(oneMinus(MOONLIT)))
+  // And the moon's road: every face of the chop that is tilted to it, and none that is
+  // not. Read flatter than it is, or it would be a dot under the moon and not a road.
+  const across = normalize(vec2(bounce.x, bounce.z)).dot(normalize(vec2(moonDir.x, moonDir.z)))
+  const low = oneMinus(smoothstep(0.1, 0.3, abs(bounce.y.sub(0.14))))
+  // Broken up into bars, the way a sea does it.
+  const bars = sin(positionWorld.x.mul(moonDir.x).add(positionWorld.z.mul(moonDir.z)).mul(1.9).add(sin(positionWorld.x.mul(0.7).sub(positionWorld.z.mul(0.6))).mul(1.6)).add(T.mul(1.3)))
+  const road = edge(0.9988, across, 0.0006).mul(low).mul(smoothstep(-0.25, 0.1, bars.add(n.x.add(n.z).mul(3))))
+  col = col.add(vec3(0.24, 0.32, 0.42).mul(road).mul(MOONLIT).mul(oneMinus(foam.mul(0.7))))
   return mix(col, horizon, far)
 }
 

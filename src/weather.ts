@@ -2,8 +2,11 @@
  * The weather that passes: now and then a warm shower comes over the sea from
  * somewhere, goes over whoever is there, and leaves a rainbow. As arithmetic, so
  * that `weather.check.ts` can wait for one in node. `Rain.tsx` draws it, the water
- * takes its rings from it (`Scenery.tsx`) and `ambience.ts` its sound.
+ * takes its rings from it (`Scenery.tsx`) and `ambience.ts` its sound. And, less often,
+ * mist: there is the lighthouse to see by then, and a bell to hear.
  */
+
+// ----------------------------------------------------------------- the shower
 
 /** How wide it is, metres from the middle to where it stops raining. */
 export const WIDE = 34
@@ -60,4 +63,33 @@ export function stepShower(s: Shower, dt: number, x: number, z: number, rand: ()
     s.on = s.here = s.bow = 0
     s.t = -(BETWEEN[0] + rand() * (BETWEEN[1] - BETWEEN[0]))
   }
+}
+
+// ------------------------------------------------------------------- mist
+
+const MIST_FIRST = 210
+const MIST_EVERY = [260, 430] as const
+const MIST_LASTS = 80
+const MIST_COMES = 16 // seconds, and to go
+
+/** A bank of it, that comes up off the water everywhere at once, lies on it, and goes. */
+export type Mist = {
+  /** Seconds since it began; less than nothing, until the next. */
+  t: number
+  /** How thick. */
+  k: number
+  /** And how thick where he is: none in the crag, or in the pipe. */
+  here: number
+}
+export const makeMist = (): Mist => ({ t: -MIST_FIRST, k: 0, here: 0 })
+export const MIST = makeMist()
+
+/** `wait` is that there is something else in the sky, or he is in the middle of
+ *  something: it holds off. `shut` is that he is somewhere it does not get to. */
+export function stepMist(m: Mist, dt: number, wait: boolean, shut: boolean, rand: () => number): void {
+  if (m.t < 0) m.t = wait ? Math.min(m.t + dt, -1e-3) : m.t + dt
+  else m.t += dt
+  m.k = m.t < 0 ? 0 : ease(0, MIST_COMES, m.t) * (1 - ease(MIST_LASTS - MIST_COMES, MIST_LASTS, m.t))
+  m.here += ((shut ? 0 : m.k) - m.here) * (1 - Math.exp(-dt * 4))
+  if (m.t > MIST_LASTS) m.t = -(MIST_EVERY[0] + rand() * (MIST_EVERY[1] - MIST_EVERY[0]))
 }

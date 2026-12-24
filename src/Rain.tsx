@@ -6,13 +6,13 @@ import { PHONE, STAGE } from './device'
 import { SUN, dusk, tone } from './hour'
 import { fractal } from './noise'
 import { SHIP } from './Ship'
-import { SHOWER, WIDE, stepShower } from './weather'
+import { MIST, SHOWER, WIDE, stepMist, stepShower } from './weather'
 
 /**
  * The shower (`weather.ts`), seen. From far off a grey cloud on legs of rain, from
  * inside it streaks of it falling past, and afterwards the rainbow, which is where
  * one is: opposite the sun, whichever way he goes. None of it for a visitor who
- * asked for less motion.
+ * asked for less motion. The mist is stepped here too, and is `Scenery.tsx`'s to draw.
  */
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -129,9 +129,11 @@ export function Rain() {
   const near = useRef<THREE.Mesh>(null)
   const arc = useRef<THREE.Mesh>(null)
 
-  // Development: `__rain(t)` is a shower that many seconds in, over him.
+  // Development: `__rain(t)` is a shower that many seconds in, over him, and `__mist(t)`
+  // a bank of mist.
   useEffect(() => {
     if (!import.meta.env.DEV) return
+    ;(window as unknown as { __mist: (t: number) => void }).__mist = (t) => { MIST.t = t }
     ;(window as unknown as { __rain: (t: number) => void }).__rain = (t) => {
       SHOWER.t = -1e-9
       stepShower(SHOWER, 1e-6, SHIP.pos.x, SHIP.pos.z, () => 0.62)
@@ -142,6 +144,7 @@ export function Rain() {
   useFrame(({ camera }, delta) => {
     if (!made) return
     if (STAGE.open) stepShower(SHOWER, Math.min(delta, 0.05), SHIP.pos.x, SHIP.pos.z, Math.random)
+    if (STAGE.open) stepMist(MIST, Math.min(delta, 0.05), SHOWER.on > 0 || SHOWER.bow > 0 || SHIP.tube, SHIP.inside || SHIP.tube, Math.random)
     uOn.value = SHOWER.on
     uHere.value = SHIP.inside || SHIP.tube ? 0 : SHOWER.here
     uBow.value = SHOWER.bow * (1 - dusk())

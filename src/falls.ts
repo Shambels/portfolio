@@ -1,5 +1,5 @@
 /**
- * The waterfall: off the landing pad at the top of the stair, down the face
+ * The waterfall: off the rim of the garden at the top of the stair, down the face
  * above the hidden strand, into the bay.
  *
  * Plural, for the third time in this island's life and for the same reason:
@@ -29,7 +29,7 @@
  */
 
 import { ISLES, type Isle, isleHeight } from './isles.ts'
-import { radiusAtHeight, stairExit } from './stairs.ts'
+import { radiusAtHeight } from './stairs.ts'
 
 const S = (a: number, b: number, x: number) => {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1)
@@ -42,6 +42,10 @@ const DEG = Math.PI / 180
 export const FALL = {
   isle: 'crag-isle',
 
+  /** Where the water leaves the garden (`garden.ts`), over its rim: from the
+   *  fall's bearing, and out from the axis. */
+  from: { phi: 0.53, r: 7.75 },
+
   /**
    * How far round from the fall's own bearing the lip's far edge reaches,
    * against the near edge at the landing pad.
@@ -51,7 +55,7 @@ export const FALL = {
    * lip spans a little over forty degrees in all, and the curtain is widest
    * exactly where the door is.
    */
-  to: -13 * DEG,
+  to: -16 * DEG,
 
   /** How much of the lip's run is spent coming off the pad and onto the rim.
    *  Short: the water leaves the ledge and is on the rock within a fifth of
@@ -62,7 +66,7 @@ export const FALL = {
   /** How far out the curtain has drifted by the time it reaches the water.
    *  A fall is a parabola, so the drift goes as the square root of the drop —
    *  half of it is spent in the first quarter of the fall. */
-  reach: 3.2,
+  reach: 2.8,
 
   /**
    * How much wider the curtain is at the bottom than at the lip — and it
@@ -94,17 +98,9 @@ export const AXIS = {
   z: ISLE.pos[1] - Math.sin(BEARING) * (ISLE.spire?.off ?? 0),
 }
 
-/** The pad, which is also the lip's near edge: the stair's own last step. Worked
- *  out when it is first asked for and not when this file loads: it takes the
- *  whole stair, and that was a third of a second of a phone's start-up, for an
- *  island on the far side of the world. */
-let _pad: { phi: number; r: number; y: number } | undefined
-function pad() {
-  if (_pad) return _pad
-  const p = stairExit()
-  const a = wrap(Math.atan2(p.z - AXIS.z, p.x - AXIS.x) - BEARING)
-  return (_pad = { phi: a, r: Math.hypot(p.x - AXIS.x, p.z - AXIS.z), y: p.y })
-}
+/** The lip's near edge: the garden's rim, where its spring runs over. */
+const _pad = { ...FALL.from, y: ISLE.garden!.y }
+const pad = () => _pad
 
 /** The height of the lip, and how far it is from there to the water. */
 export const fallTop = () => pad().y

@@ -327,7 +327,7 @@ export function Shutter({ lens, print }: { lens: Lens; print: Print }) {
     const g = new THREE.ConeGeometry(Math.tan(Math.acos(lens.cos)) * CONE_LEN, CONE_LEN, 28, 1, true)
     const m = glow(new THREE.MeshBasicNodeMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.AdditiveBlending, fog: false,
     }))
     m.colorNode = color('#eaf4ff')
     // `uv().y` runs 0 at the base to 1 at the tip on a cone, which is 0 at the
