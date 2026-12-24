@@ -299,7 +299,7 @@ export function Life() {
   const leapers = useRef([0, 1, 2].map(() => ({ x: 0, z: 0, yaw: 0, v: 0, up: false })))
   const trail = useRef(makeTrail())
   const wet = useRef([false, false, false])
-  const paced = useRef(0)
+  const heard = useRef(0)
   const school = useRef(makeSchool())
   const flyers = useRef<THREE.InstancedMesh>(null!)
   const flyrings = useRef<THREE.InstancedMesh>(null!)
@@ -490,21 +490,20 @@ export function Life() {
       }
     }
 
-    // Footprints, on the isles' own sand.
+    // His feet: a sound for each as it comes down, which `Ship` counts off the clip he
+    // is drawn with, by what is under him; and on the isles' own sand, a print.
     const h = ground(pos.x, pos.z)
+    const down = SHIP.falls !== heard.current && (SHIP.walking || SHIP.inside)
+    heard.current = SHIP.falls
     const onBoards = SHIP.walking && hutDeck(pos.x, pos.z) > h
-    if (stepTrail(trail.current, dt, pos.x, pos.z, SHIP.walking && !onBoards && h > 0.06 && h < 1.9)) {
-      HITS.push({ kind: 'step', force: Math.min(speed / 7, 1) })
+    const sand = SHIP.walking && !onBoards && h > 0.06 && h < 1.9
+    if (down) {
+      const force = Math.min(speed / 7, 1)
+      HITS.push(SHIP.inside ? { kind: 'stone', force } : onBoards ? { kind: 'wood', force: 0.1 + force * 0.2 } : { kind: 'step', force: sand ? force : force * 0.5 })
     }
-    // Anywhere else he walks it is grass, or the cabin's boards, or the stair's stone.
-    else if (SHIP.inside || (SHIP.walking && (h < 0.06 || h >= 1.9)) || onBoards) {
-      paced.current += speed * dt
-      if (paced.current > 0.78) {
-        paced.current = 0
-        const force = Math.min(speed / 7, 1)
-        HITS.push(SHIP.inside ? { kind: 'stone', force } : onBoards ? { kind: 'wood', force: 0.1 + force * 0.2 } : { kind: 'step', force: force * 0.5 })
-      }
-    }
+    const way = Math.atan2(vel.x, vel.z), sw = Math.sin(way), cw = Math.cos(way)
+    stepTrail(trail.current, dt, down && sand
+      ? { x: pos.x + cw * SHIP.fall.x + sw * SHIP.fall.z, z: pos.z - sw * SHIP.fall.x + cw * SHIP.fall.z, yaw: way } : null)
     trail.current.all.forEach((t, i) => {
       const left = 1 - t.age / PRINT_LIFE
       kit.fade.setX(i, left > 0 ? Math.min(left * 1.6, 1) * 0.75 : 0)

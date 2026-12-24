@@ -271,39 +271,21 @@ export function stepFloats(all: Float[], dt: number, x: number, z: number, vx: n
 
 export const PRINTS_MAX = 72
 export const PRINT_LIFE = 14
-const STRIDE = 0.42
-const ACROSS = 0.11
-
 export type Print = { x: number; z: number; yaw: number; age: number }
-export type Trail = { all: Print[]; next: number; lx: number; lz: number; left: boolean }
+export type Trail = { all: Print[]; next: number }
 
 export const makeTrail = (): Trail => ({
   all: Array.from({ length: PRINTS_MAX }, () => ({ x: 0, z: 0, yaw: 0, age: PRINT_LIFE })),
-  next: 0, lx: 1e9, lz: 1e9, left: false,
+  next: 0,
 })
 
-/** True when a foot comes down. `sand` is whether what is under him takes one. */
-export function stepTrail(t: Trail, dt: number, x: number, z: number, sand: boolean): boolean {
+/** `foot` is where one has just come down on something that takes a print, and which
+ *  way it points; null on every other frame. */
+export function stepTrail(t: Trail, dt: number, foot: { x: number; z: number; yaw: number } | null): void {
   for (const p of t.all) p.age += dt
-  if (!sand) { t.lx = t.lz = 1e9; return false }
-  if (t.lx > 1e8) { t.lx = x; t.lz = z; return false }
-  const dx = x - t.lx
-  const dz = z - t.lz
-  const d = Math.hypot(dx, dz)
-  if (d < STRIDE) return false
-  t.lx = x
-  t.lz = z
-  if (d > STRIDE * 4) return false // put there, not walked
-  const yaw = Math.atan2(dx, dz)
-  t.left = !t.left
-  const s = t.left ? ACROSS : -ACROSS
-  const p = t.all[t.next]!
+  if (!foot) return
+  Object.assign(t.all[t.next]!, foot, { age: 0 })
   t.next = (t.next + 1) % PRINTS_MAX
-  p.x = x + Math.cos(yaw) * s
-  p.z = z - Math.sin(yaw) * s
-  p.yaw = yaw
-  p.age = 0
-  return true
 }
 
 // --------------------------------------------------------------- fireworks

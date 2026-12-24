@@ -603,6 +603,11 @@ export const SHIP = {
   walking: false,
   /** Up the stair in the crag. */
   inside: false,
+  /** How many times a foot of his has come down, on foot; and where the last one did,
+   *  from him: `x` to his side and `z` ahead. Counted off the clip (`afoot`), so what is
+   *  heard and what is printed is what is seen. */
+  falls: 0,
+  fall: { x: 0, z: 0 },
   /** How hard he has just come down, fading. */
   slam: 0,
   /** Under the lip of the reef break. */
@@ -3399,6 +3404,8 @@ type Clip = {
   z0: number     // where along z the hips start, board space: the stand-in's own spot
   down: Float32Array // per `CONTACT` step through the cycle, 1 with a foot on the ground
   duty: number   // and the share of the cycle that is
+  /** When in the cycle each foot comes down, and where it is then, a leg each. */
+  strikes: { at: number; x: number; z: number }[]
 }
 
 type Rig = {
@@ -3533,7 +3540,7 @@ function rigOf(scene: THREE.Object3D, animations: THREE.AnimationClip[]): Rig {
     const travel = b.z - a.z
     clips[name] = {
       dur: anim.duration, rot, pos, travel, speed: travel / anim.duration,
-      z0: _v.fromArray(pos.evaluate(0)).applyMatrix4(hipsFrom).z, down: new Float32Array(CONTACT), duty: 1,
+      z0: _v.fromArray(pos.evaluate(0)).applyMatrix4(hipsFrom).z, down: new Float32Array(CONTACT), duty: 1, strikes: [],
     }
   }
   const gaits = GAITS.map((n) => clips[n])
@@ -3573,11 +3580,26 @@ function rigOf(scene: THREE.Object3D, animations: THREE.AnimationClip[]): Rig {
     // lower of the two is within a few centimetres of its lowest.
     for (const c of gaits) {
       const low = new Float32Array(CONTACT)
+      const ankles = rig.legs.map(() => [] as THREE.Vector3[])
       for (let i = 0; i < CONTACT; i++) {
         sample(rig, c, (i / CONTACT) * c.dur, 1)
         pose(rig)
-        low[i] = Math.min(...rig.legs.map((l) => _v.setFromMatrixPosition(restOf(l.foot, scene, _mat)).y))
+        rig.legs.forEach((l, k) => ankles[k]!.push(new THREE.Vector3().setFromMatrixPosition(restOf(l.foot, scene, _mat))))
+        low[i] = Math.min(...ankles.map((a) => a[i]!.y))
       }
+      // And each foot's own footfall: the start of the longest it is down for.
+      c.strikes = ankles.map((a) => {
+        const floor = Math.min(...a.map((p) => p.y)) + 0.03
+        const on = (i: number) => a[(i + CONTACT) % CONTACT]!.y < floor
+        let at = 0, most = 0
+        for (let i = 0; i < CONTACT; i++) {
+          if (!on(i) || on(i - 1)) continue
+          let n = 1
+          while (n < CONTACT && on(i + n)) n++
+          if (n > most) { most = n; at = i }
+        }
+        return { at: at / CONTACT, x: a[at]!.x, z: a[at]!.z }
+      })
       const floor = Math.min(...low)
       let n = 0
       for (let i = 0; i < CONTACT; i++) n += c.down[i] = low[i] < floor + 0.03 ? 1 : 0
@@ -3867,6 +3889,8 @@ const LAND_FADE = 0.55
 const CADENCE = 1.4
 /** How finely `rigOf` reads each gait's footfalls round its cycle. */
 const CONTACT = 48
+/** Slower than this, units a second, his feet are not heard. */
+const SHUFFLE = 0.35
 const _pelvis = new THREE.Matrix4()
 function afoot(r: Rig, t: number, dt: number): void {
   const pace = RIDE.pace
@@ -3904,7 +3928,20 @@ function afoot(r: Rig, t: number, dt: number): void {
       const flying = left > 1e-3 ? Math.min((1 - duty) / left, planted) : planted
       rate = down * planted + (1 - down) * flying
     }
+    const was = r.phase
     r.phase = (r.phase + rate * dt) % 1
+    // A foot down, if the cycle has just gone past where one lands. Not for the shuffle
+    // that is mostly the idle.
+    if (pace > SHUFFLE) hi.strikes.forEach((b, i) => {
+      const a = lo === r.clips.idle ? b : lo.strikes[i]!
+      // Between the two gaits' own, the short way round.
+      const turn = b.at - a.at
+      const at = (a.at + (turn - Math.round(turn)) * k + 1) % 1
+      if ((at - was + 1) % 1 > (r.phase - was + 1) % 1 || r.phase === was) return
+      SHIP.falls++
+      SHIP.fall.x = a.x + (b.x - a.x) * k
+      SHIP.fall.z = a.z + (b.z - a.z) * k
+    })
   }
   // Standing still is the idle, and invariant 6 holds it on its first frame.
   const idle = r.clips.idle

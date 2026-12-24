@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  BURSTS, GATES, GATE_GAP, HOME_AFTER, buoyOf, layCourse, makeSlalom, reversed, stepSlalom, PRINT_LIFE, SETTLE_AFTER, SHOW, SPARKS, SPOOK, bird, dolphin, leaping, makeFlock,
+  BURSTS, GATES, GATE_GAP, HOME_AFTER, buoyOf, layCourse, makeSlalom, reversed, stepSlalom, PRINT_LIFE, PRINTS_MAX, SETTLE_AFTER, SHOW, SPARKS, SPOOK, bird, dolphin, leaping, makeFlock,
   makeFloat, makePod, makeTrail, spark, stepFloats, stepFlock, stepLeaper, stepPod, stepTrail, type Bird, glide, makeSchool, stepSchool,
 } from './alive.ts'
 
@@ -58,14 +58,11 @@ assert.ok(Math.abs(f.x - 2) < 0.05)
 // And not from over its head.
 assert.equal(stepFloats([f], dt, f.x, f.z, 6, 0, 0.6, false), 0)
 
-// Prints: one a stride, left and right of the line, gone in the end.
+// Prints: one a footfall, where it fell, gone in the end.
 const trail = makeTrail()
-let steps = 0
-let z = 0
-run(2, () => { z += 2.7 * dt; if (stepTrail(trail, dt, 0, z, true)) steps++ })
-assert.ok(steps >= 11 && steps <= 13, `${steps} steps`)
-assert.ok(trail.all[0]!.x * trail.all[1]!.x < 0)
-run(PRINT_LIFE, () => stepTrail(trail, dt, 0, z, false))
+for (let i = 0; i < PRINTS_MAX + 3; i++) stepTrail(trail, dt, { x: i % 2 ? 0.1 : -0.1, z: i, yaw: 0 })
+assert.ok(trail.next === 3 && trail.all[2]!.z === PRINTS_MAX + 2 && trail.all[3]!.z === 3, 'the oldest goes first')
+run(PRINT_LIFE, () => stepTrail(trail, dt, null))
 assert.ok(trail.all.every((p) => p.age >= PRINT_LIFE))
 
 // Every spark is out by the end of the show.

@@ -10498,3 +10498,11 @@ there is that machine's: the code before this has it as often.
 Seb's: the frame rate on a Mac and a phone, which has the mist in every shader now; the
 tune, by ear; whether four minutes is the right evening; the FR and NL of `hour`,
 `hourDay`, `hourSunset`, `hourNight`. Development: `__mist(t)`, as `__rain(t)`.
+
+## One step, one sound (24 December 2026)
+
+- [x] The steps were timed by distance, every 0.42 m on sand and 0.78 elsewhere, and a
+      run is a metre a step: over six sounds a second for 2.6 steps. `rigOf` finds where in
+      each gait each foot comes down (`strikes`), and `afoot` counts them as the phase
+      passes (`SHIP.falls`), so a sound is a foot landing: sand, grass, boards and stone.
+- [x] The prints are where that foot landed, and as far apart as his steps are.
