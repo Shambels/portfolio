@@ -10365,3 +10365,17 @@ sitting still.
 **Seb's to judge, on hardware:** the frame rate in the pipe (only software rendering has
 seen it), how much shake is too much, and how hard it is. The numbers: `PEEL`, `LASTS`, and
 the drift at the end of `stepRide`. FR and NL of `wipeout` are unreviewed.
+
+## Smooth among the islands (24 December 2026)
+
+Seb, on a phone: since the last additions it stutters now and then, mostly among the
+islands in the middle. Four things, a commit each, on every device unless it says so.
+Measured in a software renderer: the counts are exact, the times are ratios.
+
+- [x] **An island is outlined once** (`INKED` in `Ink.tsx`). The mark that says a mesh
+      has its outline was in its `userData`, and `Wildlife.tsx` writes that as a prop, so
+      each time the scene rendered again (a landmark opening or closing, the slalom's
+      clock, `?debug`'s readout) every island got another, for good. From the middle of
+      the islands a phone drew 363 thousand triangles, 926 after one lap of the eight and
+      1,480 after two. Now 290, however many laps. `?debug` read since the shadows went in
+      (23 December) is too high.

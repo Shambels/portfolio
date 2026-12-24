@@ -4,11 +4,16 @@ import * as THREE from 'three/webgpu'
 import { PHONE, STAGE } from './device'
 import { INK } from './toon'
 
+/** What has its outline. Not a mark in `userData`: a component that writes that as
+ *  a prop is handed a new one every time it renders, and its mesh was outlined
+ *  again each time, for as long as the world was open. */
+const INKED = new WeakSet<THREE.Object3D>()
+
 /** A mesh that can take an outline: lit, opaque, one-sided, not skinned or
  *  instanced, and not already inked. */
 function inkable(o: THREE.Object3D): o is THREE.Mesh {
   const m = o as THREE.Mesh
-  if (!m.isMesh || m.userData.inked || m.userData.ink) return false
+  if (!m.isMesh || INKED.has(m) || m.userData.ink) return false
   if ((m as unknown as THREE.SkinnedMesh).isSkinnedMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return false
   if (!m.geometry?.attributes.normal) return false
   // The board draws its own outline beside itself (`OUTLINE` in `Ship.tsx`).
@@ -44,7 +49,7 @@ export function Ink({ children }: { children: ReactNode }) {
       const edge = new THREE.Mesh(m.geometry, (m.material as THREE.Material).userData.ink as THREE.Material | undefined ?? INK)
       edge.userData.ink = true
       edge.raycast = () => {}
-      m.userData.inked = true
+      INKED.add(m)
       m.add(edge)
       edges.current.push(edge)
     }
