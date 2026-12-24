@@ -323,7 +323,14 @@ function sheep(p: Pen, wool: string, skin: string, under = wool) {
 
 // ------------------------------------------------------------------- drawn
 
-const HABITATS = LANDMARKS.map((l) => ({ l, rot: landmarkYaw(l), h: habitat(l) }))
+/** Everything on an island and in the water round it, which is what its instanced
+ *  meshes are culled by: three would go by where the instances stood on the first
+ *  frame, and they walk about. `mid` is in the world and `own` in the island's space. */
+const reachOf = (l: (typeof LANDMARKS)[number]) => l.radius * SPREAD * (l.landmark === FLOATS ? 2.5 : 1.25) + 6
+const HABITATS = LANDMARKS.map((l) => ({
+  l, rot: landmarkYaw(l), h: habitat(l),
+  mid: new THREE.Sphere(new THREE.Vector3(...l.pos), reachOf(l)), own: new THREE.Sphere(new THREE.Vector3(), reachOf(l)),
+}))
 type Place = (typeof HABITATS)[number]
 
 export function Wildlife() {
@@ -355,39 +362,41 @@ for (const at of HABITATS) for (const q of at.h.lamps) {
 
 // ---------------------------------------------------------------- the plants
 
-/** The home isle's palms, ferns and boulders, on the islands: all of one part in
- *  one draw, wherever they stand. */
+/** The home isle's palms, ferns and boulders, on the islands: all of one part on one
+ *  island in one draw, so that an island out of the frame is not drawn. */
 function Planted() {
   const { scene } = useGLTF(palmUrl)
   const parts = useMemo(() => {
     const lib = library(scene)
     const m = foliage()
-    const at: Record<string, THREE.Matrix4[]> = {}
-    for (const place of HABITATS) for (const i of place.h.items) {
-      if (!PLANTS.includes(i.kind)) continue
-      const [x, z] = toWorld(place, i.x, i.z)
-      _o.position.set(x, place.l.pos[1] + i.y - (i.kind === 'boulder' ? 0.12 * i.s : 0.02), z)
-      // A palm's yaw is its lean and is kept; a fern stands a little out of the
-      // ground in the file, and is bedded in.
-      if (i.kind === 'fern') _o.position.y -= 0.24 * i.s
-      _o.rotation.set(0, i.yaw + place.rot, 0)
-      _o.scale.setScalar(i.s)
-      _o.updateMatrix()
-      ;(at[i.kind] ??= []).push(_o.matrix.clone())
-    }
     const all: [string, THREE.Material, string][] = [
       ...[0, 1, 2].flatMap((v): [string, THREE.Material, string][] => [[`bark_palm${v}`, m.bark, `palm${v}`], [`frond_palm${v}`, m.frond, `palm${v}`]]),
       ['bush_fern', m.bush, 'fern'], ['rock_boulder', m.rock, 'boulder'],
     ]
-    return all.flatMap(([mesh, material, kind]) => {
-      const geometry = lib.get(mesh)
-      return geometry && at[kind] ? [{ mesh, geometry, material, at: at[kind] }] : []
+    return HABITATS.flatMap((place) => {
+      const at: Record<string, THREE.Matrix4[]> = {}
+      for (const i of place.h.items) {
+        if (!PLANTS.includes(i.kind)) continue
+        const [x, z] = toWorld(place, i.x, i.z)
+        _o.position.set(x, place.l.pos[1] + i.y - (i.kind === 'boulder' ? 0.12 * i.s : 0.02), z)
+        // A palm's yaw is its lean and is kept; a fern stands a little out of the
+        // ground in the file, and is bedded in.
+        if (i.kind === 'fern') _o.position.y -= 0.24 * i.s
+        _o.rotation.set(0, i.yaw + place.rot, 0)
+        _o.scale.setScalar(i.s)
+        _o.updateMatrix()
+        ;(at[i.kind] ??= []).push(_o.matrix.clone())
+      }
+      return all.flatMap(([mesh, material, kind]) => {
+        const geometry = lib.get(mesh)
+        return geometry && at[kind] ? [{ key: `${place.l.slug} ${mesh}`, geometry, material, at: at[kind] }] : []
+      })
     })
   }, [scene])
   return (
     <>
       {parts.map((p) => (
-        <instancedMesh key={p.mesh} userData={{ casts: true }} args={[p.geometry, p.material, p.at.length]} ref={(mesh) => {
+        <instancedMesh key={p.key} userData={{ casts: true }} args={[p.geometry, p.material, p.at.length]} ref={(mesh) => {
           if (!mesh) return
           p.at.forEach((m, k) => mesh.setMatrixAt(k, m))
           mesh.instanceMatrix.needsUpdate = true
@@ -415,7 +424,7 @@ const MOTES: Record<string, { n: number; color: string } | undefined> = {
 }
 
 function Island({ at, kit }: { at: Place; kit: Kit }) {
-  const { l, rot, h } = at
+  const { l, rot, h, mid, own } = at
   const ice = l.landmark === FLOATS
   const built = useMemo(() => {
     const still = new Pen()
@@ -643,12 +652,12 @@ function Island({ at, kit }: { at: Place; kit: Kit }) {
       </group>
       {built.lamps.map((lamp, k) => (
         <group key={lamp.kind}>
-          <instancedMesh ref={(m) => { lights.current[k] = m; if (m && !m.instanceColor) paint(m) }} args={[lamp.geometry, kit.lamp, lamp.of.length]} frustumCulled={false} />
+          <instancedMesh ref={(m) => { lights.current[k] = m; if (m && !m.instanceColor) paint(m) }} args={[lamp.geometry, kit.lamp, lamp.of.length]} boundingSphere={own} />
         </group>
       ))}
-      {!ice && <instancedMesh ref={flies} args={[bits.fly, kit.fly, FIREFLIES]} frustumCulled={false} visible={false} userData={{ soon: true }} />}
-      {mote && <instancedMesh ref={motes} args={[bits.flake, kit.live, mote.n]} frustumCulled={false} userData={{ soon: true }} />}
-      {built.flock.length > 0 && <instancedMesh ref={arcs} args={[bits.arc, kit.spark, built.flock.length * BOLTS * KINKS]} frustumCulled={false} userData={{ soon: true }} />}
+      {!ice && <instancedMesh ref={flies} args={[bits.fly, kit.fly, FIREFLIES]} boundingSphere={own} visible={false} userData={{ soon: true }} />}
+      {mote && <instancedMesh ref={motes} args={[bits.flake, kit.live, mote.n]} boundingSphere={own} userData={{ soon: true }} />}
+      {built.flock.length > 0 && <instancedMesh ref={arcs} args={[bits.arc, kit.spark, built.flock.length * BOLTS * KINKS]} boundingSphere={own} userData={{ soon: true }} />}
     </group>
   )
   return (
@@ -659,9 +668,9 @@ function Island({ at, kit }: { at: Place; kit: Kit }) {
       {built.herds.map((herd, k) => (
         <group key={herd.kind}>
           <instancedMesh ref={(m) => { meshes.current[k] = m; if (m && herd.kind === 'sheep' && !m.instanceColor) paint(m) }}
-            args={[herd.geometry, herd.kind === 'fish' ? kit.under : kit.live, herd.of.length]} frustumCulled={false} renderOrder={herd.kind === 'fish' ? 3 : 0} userData={{ soon: true }} />
+            args={[herd.geometry, herd.kind === 'fish' ? kit.under : kit.live, herd.of.length]} boundingSphere={mid} renderOrder={herd.kind === 'fish' ? 3 : 0} userData={{ soon: true }} />
           {!NO_INK.has(herd.kind) && (
-            <instancedMesh ref={(m) => { inks.current[k] = m }} args={[herd.line, kit.ink, herd.of.length]} frustumCulled={false} userData={{ soon: true }} />
+            <instancedMesh ref={(m) => { inks.current[k] = m }} args={[herd.line, kit.ink, herd.of.length]} boundingSphere={mid} userData={{ soon: true }} />
           )}
         </group>
       ))}

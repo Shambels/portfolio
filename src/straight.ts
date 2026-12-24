@@ -41,6 +41,12 @@ export function glow<M extends THREE.Material>(mat: M): M {
   return mat
 }
 
+/** Where an instance stands goes to the shader as an attribute, everywhere, which is
+ *  what three does past the size of a uniform buffer. Under it the buffer's length
+ *  and number are in the shader's text, so every kind of plant on every isle had a
+ *  shader of its own for the same bark. */
+;(THREE.NodeBuilder.prototype as unknown as { getUniformBufferLimit: () => number }).getUniformBufferLimit = () => 0
+
 /** Before the renderer's `init`, which is when WebGL2 decides on its own
  *  anti-aliasing, and by whether the canvas is what is drawn to. */
 export function straight(r: THREE.Renderer): void {
@@ -50,11 +56,6 @@ export function straight(r: THREE.Renderer): void {
     userData: { glow?: boolean; asIs?: boolean }
     setupOutput: (builder: THREE.NodeBuilder, output: THREE.Node) => THREE.Node
   }
-  // And where an instance stands goes to the shader as an attribute, which is
-  // what three does past the size of a uniform buffer. Under it the buffer's
-  // length and number are in the shader's text, so every kind of plant on every
-  // isle had a shader of its own for the same bark.
-  ;(THREE.NodeBuilder.prototype as unknown as { getUniformBufferLimit: () => number }).getUniformBufferLimit = () => 0
   const own = proto.setupOutput
   proto.setupOutput = function (builder, output) {
     const light = own.call(this, builder, output) as THREE.Node<'vec4'>

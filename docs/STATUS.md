@@ -10390,3 +10390,19 @@ Measured in a software renderer: the counts are exact, the times are ratios.
       moment. 86 are built to open for 52, and 3 on a tour of every island for 32.
       `standIns`, `useBuilt` and `useClose` are gone. Seb's: whether the wait on the
       iPhone is noticeably longer.
+- [x] **What is on an island out of the frame is not drawn** (`Wildlife.tsx`). Its
+      animals, lamps and blown bits are culled by the island they are on (`mid`, `own`),
+      and its palms, ferns and boulders are a draw an island and not one for all eight.
+      A tenth to a third fewer triangles on a phone from most places among them.
+- [x] **Instances are attributes on a computer too** (`straight.ts`), as they were on a
+      phone, or the line above would have been 56 more shaders there. 98 built to open
+      for 247, and 69 on the way to Memojo for 121.
+
+Before and after are the same picture, frozen under reduced motion, from ten places on
+both tiers, but for one thing. Found by it and **not fixed**: the animals' own outlines
+are drawn at the world's origin and not on them, a black bird standing in the sea at
+0, 0, and no line round the crabs. `Wildlife.tsx` gives the outline its animals' matrices
+after it has first been drawn, which is too late. `Life.tsx` does the same with the
+buoys and the slalom's marks.
+
+Seb's: all of it on the iPhone, and WebGPU, which the test machine does not draw.
