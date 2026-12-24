@@ -10379,3 +10379,8 @@ Measured in a software renderer: the counts are exact, the times are ratios.
       the islands a phone drew 363 thousand triangles, 926 after one lap of the eight and
       1,480 after two. Now 290, however many laps. `?debug` read since the shadows went in
       (23 December) is too high.
+- [x] **The big wave is only worked out where it can be seen** (`Break.tsx`). It is up
+      nearly half the time, and was filled in every frame from anywhere in the world,
+      behind him or not: 7.4 ms of the main thread for 3.1 without it. Out of the frame
+      it costs nothing now. In it, and more than 200 m off, a phone draws it with 40 ribs
+      for 110 (`FAR_RIBS`): 7.0 ms to 4.2. Not through the telescope.

@@ -13,13 +13,18 @@ import { SHIP } from './Ship'
  * The big wave, drawn (`barrel.ts`): one sheet that goes up its back, over its crest,
  * out along the lip, back in under it, down the wall and out over the flat, with the
  * white water that comes off it. Filled in here on the CPU off the same section the
- * ride goes round, and only while there is one to see. There is none for a visitor
- * who asked for less motion.
+ * ride goes round, and only while there is one to see: it is up nearly half the time,
+ * and costs more than the rest of a frame's arithmetic put together. There is none
+ * for a visitor who asked for less motion.
  */
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const SEEN = 620
 const RIBS = PHONE ? 110 : 168
+/** And on a phone, from `FAR` metres off, which is most of the world. Not through the
+ *  telescope. */
+const FAR_RIBS = 40
+const FAR = 200
 const PUFFS = PHONE ? 70 : 150
 const STREAKS = PHONE ? 90 : 170
 
@@ -84,16 +89,16 @@ function water() {
   return m
 }
 
-function sheet() {
+function sheet(ribs: number) {
   const g = new THREE.BufferGeometry()
-  const n = (RIBS + 1) * ROUND
+  const n = (ribs + 1) * ROUND
   for (const [name, size] of [['position', 3], ['how', 4]] as const) {
     const a = new THREE.BufferAttribute(new Float32Array(n * size), size)
     a.setUsage(THREE.DynamicDrawUsage)
     g.setAttribute(name, a)
   }
   const idx: number[] = []
-  for (let i = 0; i < RIBS; i++) for (let k = 0; k < ROUND - 1; k++) {
+  for (let i = 0; i < ribs; i++) for (let k = 0; k < ROUND - 1; k++) {
     const a = i * ROUND + k, b = a + ROUND
     idx.push(a, a + 1, b, a + 1, b + 1, b)
   }
@@ -141,6 +146,10 @@ const _c: Shape = { h: 0, r: 0, hollow: 0, over: 0, spent: 0 }
 const _p: Point = { s: 0, y: 0, skin: 0 }
 const _o = new THREE.Object3D()
 const _xz = { x: 0, z: 0 }
+const _view = new THREE.Frustum()
+const _pv = new THREE.Matrix4()
+/** All of it, spray and the long back of it included, wherever it has got to. */
+const _all = new THREE.Sphere(new THREE.Vector3(), Math.hypot(REACH, 60))
 const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0)
 const smooth = THREE.MathUtils.smoothstep
 /** A number a puff keeps, whichever frame it is asked. */
@@ -148,6 +157,7 @@ const lot = (i: number) => { const v = Math.sin(i * 127.1) * 43758.55; return v 
 
 export function Break() {
   const all = useRef<THREE.Group>(null)
+  const face = useRef<THREE.Mesh>(null)
   const puffs = useRef<THREE.InstancedMesh>(null)
   const lines = useRef<THREE.Mesh>(null)
   const made = useMemo(() => {
@@ -155,20 +165,31 @@ export function Break() {
     const white = new THREE.MeshBasicNodeMaterial()
     const lit = dot(normalWorld, normalize(sunDir.add(vec3(0, 0.9, 0))))
     white.colorNode = mix(WHITE.mul(0.66), WHITE, smoothstep(0.02, 0.12, lit))
-    return { sheet: sheet(), sea: water(), white, puff: new THREE.IcosahedronGeometry(1, 2), streaks: streaks() }
+    return { near: sheet(RIBS), far: PHONE ? sheet(FAR_RIBS) : null, sea: water(), white, puff: new THREE.IcosahedronGeometry(1, 2), streaks: streaks() }
   }, [])
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const g = all.current
     if (!g || !made) return
     if (lines.current) lines.current.visible = RUSH.value > 0.02
     const t = clock.elapsedTime
     const w = waveAt(t, _w)
-    g.visible = w.on > 0.01 && Math.hypot(SHIP.pos.x - BREAK.x, SHIP.pos.z - BREAK.z) < SEEN
+    const off = Math.hypot(SHIP.pos.x - BREAK.x, SHIP.pos.z - BREAK.z)
+    g.visible = w.on > 0.01 && off < SEEN
     if (!g.visible) return
-    const pos = made.sheet.attributes.position as THREE.BufferAttribute, how = made.sheet.attributes.how as THREE.BufferAttribute
+    // Nor while it is out of the frame. `Ship` has put the camera where it goes.
+    world(w, 0, 0, _xz)
+    _all.center.set(_xz.x, 0, _xz.z)
+    camera.updateMatrixWorld()
+    _view.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem)
+    g.visible = _view.intersectsSphere(_all)
+    if (!g.visible) return
+    const coarse = off > FAR && SHIP.spying === null ? made.far : null
+    const sheet = coarse ?? made.near, ribs = coarse ? FAR_RIBS : RIBS
+    face.current!.geometry = sheet
+    const pos = sheet.attributes.position as THREE.BufferAttribute, how = sheet.attributes.how as THREE.BufferAttribute
     const P = pos.array as Float32Array, H = how.array as Float32Array
-    for (let i = 0; i <= RIBS; i++) {
-      const l = -REACH + (i / RIBS) * REACH * 2
+    for (let i = 0; i <= ribs; i++) {
+      const l = -REACH + (i / ribs) * REACH * 2
       const c = shape(w, l, _c)
       const land = smooth(c.over, 0.75, 1) * (1 - c.spent)
       for (let k = 0; k < ROUND; k++) {
@@ -190,7 +211,7 @@ export function Break() {
       }
     }
     pos.needsUpdate = how.needsUpdate = true
-    made.sheet.computeVertexNormals()
+    sheet.computeVertexNormals()
 
     // What comes off it: up from where the lip lands, off the crest behind it on the
     // wind it makes, and all over the white water at the end of the pipe.
@@ -221,7 +242,7 @@ export function Break() {
   return (
     <>
       <group ref={all} visible={false} userData={{ soon: true }}>
-        <mesh geometry={made.sheet} material={made.sea} frustumCulled={false} renderOrder={2.5} />
+        <mesh ref={face} geometry={made.near} material={made.sea} frustumCulled={false} renderOrder={2.5} />
         <instancedMesh ref={puffs} args={[made.puff, made.white, PUFFS]} frustumCulled={false} />
       </group>
       <mesh ref={lines} geometry={made.streaks.geometry} material={made.streaks.material} visible={false} frustumCulled={false} renderOrder={7} userData={{ soon: true }} />
