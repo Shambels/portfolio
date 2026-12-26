@@ -1,6 +1,7 @@
 /**
- * High definition: the world with everything a good graphics card can do turned on, and
- * off until somebody asks for it in the menu ("Detail").
+ * High definition: the world with everything a good graphics card can do turned on. It is how
+ * a large screen gets it, and off on a small one, until somebody says otherwise in the menu
+ * ("Detail").
  *
  * What it adds is listed at the top of `Fine.tsx`. Nothing of it is in the world without it: the
  * materials are built once, and which ones is settled as the page loads (`HD` in
@@ -16,7 +17,21 @@ const PLACE = 'pinchs.place'
 export function hdPicked(): boolean {
   const asked = new URLSearchParams(window.location.search).get('hd')
   if (asked !== null) return asked !== '0'
-  try { return localStorage.getItem(KEY) === '1' } catch { return false }
+  try {
+    const said = localStorage.getItem(KEY)
+    if (said !== null) return said === '1'
+  } catch { /* nothing is remembered here: by the screen, then */ }
+  return large()
+}
+
+/** A laptop's screen or more, with a mouse or a trackpad to it: a tablet is as wide, and has a
+ *  phone's graphics. The screen and not the window, or it would be another world in half of one. */
+const large = () => window.screen.width >= 1280 && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+
+/** It cannot keep up here, at the fewest pixels it draws: the next visit is without it. Nothing
+ *  changes under him now, and what somebody chose for himself is left alone. */
+export function tooMuch(): void {
+  try { if (localStorage.getItem(KEY) === null) localStorage.setItem(KEY, '0') } catch { /* asked again next time */ }
 }
 
 export type Place = { x: number; z: number; yaw: number; ashore: boolean }

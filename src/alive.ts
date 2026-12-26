@@ -46,7 +46,11 @@ export function stepFlock(f: Flock, dt: number, x: number, z: number): boolean {
   return took
 }
 
-export type Bird = { x: number; y: number; z: number; yaw: number; flap: number; air: number }
+/** `flap` and `tip` are the arm's angle and the hand's over the level, `look` which way its head
+ *  is turned from the way it stands, and `roll` its bank. */
+export type Bird = { x: number; y: number; z: number; yaw: number; flap: number; tip: number; look: number; roll: number; air: number }
+/** A number for bird `i` in its `n`th while, and the same one every time. */
+const whim = (i: number, n: number) => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v) }
 
 /**
  * Bird `i` of a flock, as an offset from the flock's own spot: standing in a
@@ -69,12 +73,25 @@ export function bird(f: Flock, i: number, clock: number, out: Bird): Bird {
   out.z = gz + (fz - gz) * e
   // No higher than the camera can see: it looks a little down.
   out.y = e * (1.7 + (i % 3) * 0.5 + Math.sin(clock * 1.3 + i) * 0.3)
-  // Along the circle when up, any old way when down.
-  out.yaw = e > 0.05 ? Math.atan2(-Math.sin(th), Math.cos(th)) : a * 1.7
+  // Along the circle when up, any old way when down, and between them the short way round.
+  const flown = Math.atan2(-Math.sin(th), Math.cos(th)), stood = a * 1.7
+  const off = Math.atan2(Math.sin(flown - stood), Math.cos(flown - stood))
+  out.yaw = stood + off * Math.min(1, e * 4)
   out.air = e
-  // Wingtip height: beating hard on the way up, mostly gliding once there.
-  const beat = Math.sin(clock * (e < 0.9 ? 17 : 7) + i * 1.9)
-  out.flap = e < 0.02 ? -0.06 : beat * (e < 0.9 ? 0.42 : 0.2)
+  // Into the turn, on the way round.
+  out.roll = 0.32 * e * e
+  // Beating hard on the way up; once there a few beats now and then and a glide between. The
+  // hand comes after the arm, or it is a plank and not a wing.
+  const climbing = 1 - clamp((e - 0.75) * 4, 0, 1)
+  const some = clamp(Math.sin(clock * 0.55 + i * 2.1) * 2.5 - 0.3, 0, 1)
+  const much = climbing * 0.75 + (1 - climbing) * (0.03 + 0.4 * some)
+  const beat = clock * 13 + i * 1.9
+  out.flap = 0.14 + Math.sin(beat) * much
+  out.tip = -0.1 + Math.sin(beat - 0.85) * much * 1.2
+  // Standing, it looks one way and then another, a quick turn and a while.
+  const s = clock / 2.3 + i * 0.37, n = Math.floor(s)
+  const go = clamp((s - n) * 9, 0, 1)
+  out.look = (whim(i, n - 1) * (1 - go) + whim(i, n) * go - 0.5) * 2.2
   return out
 }
 

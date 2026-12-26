@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three/webgpu'
-import { attribute, positionGeometry, positionLocal, vec3 } from 'three/tsl'
+import { attribute, vec3 } from 'three/tsl'
 import { DIM } from './hour'
 import { hutDeck } from './hut'
 import { BREAK, REACH } from './barrel'
@@ -9,19 +9,20 @@ import { PRESS } from './pen'
 import { Ink } from './Ink'
 import { INSTANCE_INK } from './toon'
 import { SHIP } from './Ship'
+import { Gulls } from './Gulls'
 import { swell } from './Scenery'
 import { STAGE } from './device'
-import { COURSE, HITS, ISLES, LANDMARKS, PARTY, footing, ground, isleShore, overWater, shoreOf, spawn } from './world'
+import { COURSE, HITS, LANDMARKS, PARTY, footing, ground, overWater, spawn } from './world'
 import {
-  BURSTS, PRINTS_MAX, PRINT_LIFE, SHOW, SPARKS, bird, dolphin, leaping, makeFlock, makeFloat, makePod,
-  makeTrail, spark, stepLeaper, stepFloats, stepFlock, stepPod, stepTrail, type Bird, type Flock,
+  BURSTS, PRINTS_MAX, PRINT_LIFE, SHOW, SPARKS, dolphin, leaping, makeFloat, makePod,
+  makeTrail, spark, stepLeaper, stepFloats, stepPod, stepTrail,
   SCHOOL, glide, makeSchool, stepSchool,
   GATES, GATE_GAP, PENALTY, buoyOf, makeSlalom, stepSlalom, wanted,
 } from './alive'
 
 /**
- * The gulls, the dolphins, the buoys and crates, the footprints and the
- * fireworks. The arithmetic is `alive.ts`; this is the drawing of it.
+ * The dolphins, the buoys and crates, the footprints and the fireworks, and the
+ * gulls, which have a file of their own (`Gulls.tsx`). The arithmetic is `alive.ts`; this is the drawing of it.
  *
  * One component and one frame loop, mounted after `Ship` — it reads where he
  * is this frame — and before `Sound`, which plays what it pushes on `HITS`.
@@ -30,45 +31,10 @@ import {
 
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Past this a gull or a buoy is a pixel or two, and is not drawn. */
+/** Past this a buoy is a pixel or two, and is not drawn. */
 const SEEN = 90
 
 // ------------------------------------------------------------------- where
-
-/** A spot on the isle's beach, `turn` radians round from where he starts. */
-function beach(turn: number, u: number): [number, number] {
-  const i = ISLES[0]!
-  const theta = Math.atan2(-i.pos[1], -i.pos[0]) + turn
-  const r = isleShore(i, theta) * u
-  return [i.pos[0] + Math.cos(theta) * r, i.pos[1] + Math.sin(theta) * r]
-}
-
-/** And one on a project island, on the side he comes from. */
-function onIsland(shape: string, turn: number, u: number): [number, number] | null {
-  const l = LANDMARKS.find((x) => x.landmark === shape)
-  if (!l) return null
-  const theta = Math.atan2(-l.pos[2], -l.pos[0]) + turn
-  const r = shoreOf(l) * u
-  return [l.pos[0] + Math.cos(theta) * r, l.pos[2] + Math.sin(theta) * r]
-}
-
-function flocks(): Flock[] {
-  const at = [
-    beach(0.6, 0.86), beach(-0.55, 0.88),
-    onIsland('mine', 0.5, 0.95), onIsland('tablo', 0.8, 0.8), onIsland('board', -0.9, 0.75),
-    onIsland('easel', 0.9, 0.75), onIsland('keys', -0.8, 0.85),
-  ]
-  return at.flatMap((p) => (p ? [makeFlock(p[0], p[1])] : []))
-}
-
-const PER = 7
-/** Larger than a gull, or at twelve metres it is a fleck on the sand. */
-const GULL = 1.7
-/** And a few that are always up, wheeling over the isle. */
-function wheeling(): Flock {
-  const [x, z] = ISLES[0]!.pos
-  return { ...makeFlock(x, z), up: 1, flying: true }
-}
 
 /** Buoys and crates moored on the ways out from the spawn, in open water. */
 function moorings() {
@@ -138,27 +104,6 @@ function flyerShape() {
   }
   both([0, 0, -0.17], [0, 0.07, -0.29], [0, 0, -0.21], B)
   both([0, 0, -0.17], [0, 0, -0.21], [0, -0.1, -0.31], B)
-  return faceted(tris)
-}
-
-function gullShape() {
-  const W = '#fbfbf6', G = '#6f7c8c', K = '#1b1e24', Y = '#f09a18'
-  const nose = [0, 0.2, 0.2], tail = [0, 0.17, -0.24], up = [0, 0.27, 0], down = [0, 0.11, 0]
-  const l = [-0.08, 0.19, 0], r = [0.08, 0.19, 0]
-  const tris: [number[], number[], number[], string][] = [
-    [nose, up, l, W], [nose, r, up, W], [nose, l, down, W], [nose, down, r, W],
-    [tail, l, up, W], [tail, up, r, W], [tail, down, l, W], [tail, r, down, W],
-    [[0, 0.22, 0.29], [0.02, 0.2, 0.19], [-0.02, 0.2, 0.19], Y],
-    // Legs, so a standing one stands on something.
-    [[-0.03, 0.12, 0], [-0.045, 0, 0.02], [-0.015, 0, 0.02], Y],
-    [[0.03, 0.12, 0], [0.015, 0, 0.02], [0.045, 0, 0.02], Y],
-  ]
-  for (const s of [-1, 1]) {
-    const root = [0.06 * s, 0.22, 0.09], back = [0.06 * s, 0.21, -0.08]
-    const mid = [0.34 * s, 0.22, 0.04], midb = [0.3 * s, 0.22, -0.08]
-    const tip = [0.62 * s, 0.22, -0.1]
-    tris.push([root, mid, back, G], [back, mid, midb, G], [mid, tip, midb, K])
-  }
   return faceted(tris)
 }
 
@@ -242,12 +187,10 @@ const _m = new THREE.Matrix4()
 const _p = new THREE.Vector3()
 const _s = new THREE.Vector3()
 const _q = new THREE.Quaternion()
-const _e = new THREE.Euler()
 const _n = new THREE.Vector3()
 const _up = new THREE.Vector3(0, 1, 0)
 const _f = new THREE.Vector3()
 const _c = new THREE.Color()
-const _bird: Bird = { x: 0, y: 0, z: 0, yaw: 0, flap: 0, air: 0 }
 const _dol = { side: 0, along: 0, y: 0, pitch: 0 }
 const _spark = { x: 0, y: 0, z: 0, s: 0 }
 const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0)
@@ -259,16 +202,6 @@ const open = (x: number, z: number) =>
 
 export function Life() {
   const kit = useMemo(() => {
-    const birds = [...flocks(), wheeling()]
-    const count = birds.length * PER
-    const gull = gullShape()
-    const flap = new THREE.InstancedBufferAttribute(new Float32Array(count), 1)
-    flap.setUsage(THREE.DynamicDrawUsage)
-    gull.setAttribute('flap', flap)
-    const feathers = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide })
-    // The wings go up and down by how far out along them a vertex is.
-    feathers.positionNode = positionLocal.add(
-      vec3(0, 1, 0).mul(positionGeometry.x.abs().sub(0.06).max(0)).mul(attribute<'float'>('flap', 'float')).mul(1.4))
     const paint = new THREE.MeshStandardNodeMaterial({ vertexColors: true })
 
     const sand = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2).scale(0.1, 1, 0.18)
@@ -285,7 +218,7 @@ export function Life() {
     const fire = new THREE.MeshBasicNodeMaterial()
 
     return {
-      birds, gull, flap, feathers, paint, sand, fade, dent, ring, foam, star, fire,
+      paint, sand, fade, dent, ring, foam, star, fire,
       porpoise: dolphinShape(), flyer: flyerShape(), buoy: buoyShape(), crate: crateShape(), flag: flagShape(),
       // Unlit: a mark has to read yellow from the side the sun is not on.
       bright: new THREE.MeshBasicNodeMaterial({ vertexColors: true }),
@@ -303,7 +236,6 @@ export function Life() {
   const school = useRef(makeSchool())
   const flyers = useRef<THREE.InstancedMesh>(null!)
   const flyrings = useRef<THREE.InstancedMesh>(null!)
-  const gulls = useRef<THREE.InstancedMesh>(null!)
   const prints = useRef<THREE.InstancedMesh>(null!)
   const sparks = useRef<THREE.InstancedMesh>(null!)
   // The floats by kind, `[buoys, crates]`: each a body and its outline, sharing
@@ -326,32 +258,6 @@ export function Life() {
     const clock = REDUCED ? 0 : state.clock.elapsedTime
     const { pos, vel } = SHIP
     const speed = Math.hypot(vel.x, vel.z)
-
-    // Gulls. A visitor who asked for less motion has them standing still.
-    let n = 0
-    const last = kit.birds.length - 1
-    kit.birds.forEach((f, k) => {
-      const over = k === last
-      if (!REDUCED && !over && STAGE.open && stepFlock(f, dt, pos.x, pos.z)) HITS.push({ kind: 'gull', force: 0.7 })
-      const near = over ? !REDUCED : Math.hypot(pos.x - f.x, pos.z - f.z) < SEEN
-      for (let i = 0; i < PER; i++, n++) {
-        if (!near) { gulls.current.setMatrixAt(n, NOTHING); continue }
-        const b = bird(f, i, clock, _bird)
-        const x = f.x + b.x * (over ? 3.2 : 1)
-        const z = f.z + b.z * (over ? 3.2 : 1)
-        const y = footing(x, z)
-        // Standing on whatever is there, the sea included; flying from the
-        // height of where the flock stood.
-        const floor = over ? 9 : y > 0.02 ? y : swell(x, z, clock).y - 0.08
-        const stand = floor * (1 - b.air) + (over ? 9 : Math.max(footing(f.x, f.z), 0)) * b.air
-        _p.set(x, stand + b.y * (over ? 0.5 : 1), z)
-        _q.setFromEuler(_e.set(0, b.yaw, 0))
-        gulls.current.setMatrixAt(n, _m.compose(_p, _q, _s.setScalar(GULL)))
-        kit.flap.setX(n, b.flap)
-      }
-    })
-    gulls.current.instanceMatrix.needsUpdate = true
-    kit.flap.needsUpdate = true
 
     // Dolphins, alongside whatever he is in.
     const heading = speed > 0.1 ? Math.atan2(vel.x, vel.z) : 0
@@ -549,7 +455,7 @@ export function Life() {
 
   return (
     <>
-      <instancedMesh ref={gulls} args={[kit.gull, kit.feathers, kit.birds.length * PER]} frustumCulled={false} />
+      <Gulls />
       <instancedMesh ref={flyers} args={[kit.flyer, kit.paint, SCHOOL]} frustumCulled={false} visible={false} userData={{ soon: true }} />
       <instancedMesh ref={flyrings} args={[kit.ring, kit.foam, SCHOOL]} frustumCulled={false} visible={false} userData={{ soon: true }} />
       <instancedMesh ref={prints} args={[kit.sand, kit.dent, PRINTS_MAX]} frustumCulled={false} renderOrder={1} />

@@ -56,7 +56,7 @@ def main() -> None:
         page = context.new_page()
         # The parts of the frame that cost and that he is not: so that two frames
         # running are a sixtieth apart and not a tenth, even in software.
-        page.goto(f"{URL}/en/world?debug&off=post,water,dome,spray,landmarks,isle,islands,adapt")
+        page.goto(f"{URL}/en/world?debug&hd=0&off=post,water,dome,spray,landmarks,isle,islands,adapt")
         page.wait_for_function("() => window.__pose && window.__put", timeout=120_000)
         page.wait_for_selector(".curtain", state="detached", timeout=60_000)
         sand = page.evaluate(

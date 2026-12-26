@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { RATIO_STEPS, STAGE, off, pixelRatio } from './device'
+import { HD, RATIO_STEPS, STAGE, off, pixelRatio } from './device'
+import { tooMuch } from './hd'
 
 /**
  * The pixel ratio, following the frame rate.
@@ -32,6 +33,10 @@ const SLOW = 0.8 // of the refresh rate
 const DOWN_AFTER = 2 // seconds under it
 const UP_AFTER = 5 // seconds back at the refresh rate
 const TURNS = 4
+/** High definition at the fewest pixels and still under this, for this many seconds, is more than
+ *  the machine has (`tooMuch` in `hd.ts`). */
+const LEAST = 40
+const LEAST_FOR = 5
 
 /**
  * What it was last set to, for `Scene` to hand the canvas. r3f puts the canvas's
@@ -45,7 +50,7 @@ export function Resolution() {
   const get = useThree((s) => s.get)
   const s = useRef({
     down: 0, deepest: 0, start: 0, frames: 0, refresh: 0,
-    slow: 0, fast: 0, last: 0 as -1 | 0 | 1, turns: 0, done: false,
+    slow: 0, fast: 0, last: 0 as -1 | 0 | 1, turns: 0, done: false, poor: 0,
   })
 
   const set = (down: number) => {
@@ -79,6 +84,9 @@ export function Resolution() {
     st.refresh = Math.max(st.refresh, 60, Math.round(fps))
 
     if (fps < st.refresh * SLOW) { st.slow++; st.fast = 0 } else if (fps >= st.refresh * 0.95) { st.fast++; st.slow = 0 } else { st.slow = st.fast = 0 }
+
+    st.poor = HD && st.down >= RATIO_STEPS && fps < LEAST ? st.poor + 1 : 0
+    if (st.poor === LEAST_FOR) tooMuch()
 
     const move = (dir: -1 | 1) => {
       if (st.last && dir !== st.last && ++st.turns >= TURNS) {

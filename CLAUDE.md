@@ -376,8 +376,9 @@ src/theme.ts            night and day: `data-theme` on <html>, written in the he
                         stage is a panel of deep water ("the deep" in `index.css`)
                         Switching moves the hour: `--day` goes 0 to 1 in CSS, by
                         way of dawn, and the sky, the page and the sea read it
-src/hd.ts               high definition: whether it is on, and choosing it, which loads
-                        the page again. `HD` in `device.ts` is what everything else reads
+src/hd.ts               high definition: whether it is on (on a large screen it is, until
+                        the menu says not or it turned out too slow), and choosing it, which
+                        loads the page again. `HD` in `device.ts` is what everything else reads
 src/Fine.tsx            and what is only in it, with a list at its top of which file does
                         what: `carve.ts` (the baked reliefs and flow maps, pure, with
                         `carve.check.ts` beside it), `relief.ts`, `ground.ts`, `flora.ts`,
@@ -585,7 +586,9 @@ src/alive.ts            what else moves: gulls, dolphins, buoys and crates,
                         footprints, fireworks, and the slalom (`COURSE` in
                         `world.ts`) — pure, `alive.check.ts` beside it
                         (not `life.ts`: macOS cannot tell it from `Life.tsx`)
-src/Life.tsx            and all of it drawn, instanced where there are many.
+src/Gulls.tsx           the gulls drawn: one herring gull built in code and bent in the
+                        shader, between standing and flying
+src/Life.tsx            and the rest of it drawn, instanced where there are many.
                         The minimap's passport (`pinchs.visited`) sets the
                         fireworks off through `PARTY` in `world.ts`; the Memojo
                         print is saved through a `pinchs:print` window event

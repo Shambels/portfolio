@@ -9,13 +9,25 @@ const run = (secs: number, f: () => void) => { for (let t = 0; t < secs; t += dt
 
 // A flock stands, goes up once when he comes near, and lands after he has gone.
 const flock = makeFlock(0, 0)
-const b: Bird = { x: 0, y: 0, z: 0, yaw: 0, flap: 0, air: 0 }
+const b: Bird = { x: 0, y: 0, z: 0, yaw: 0, flap: 0, tip: 0, look: 0, roll: 0, air: 0 }
 assert.equal(bird(flock, 3, 1, b).y, 0)
 let cries = 0
 run(3, () => { if (stepFlock(flock, dt, SPOOK - 1, 0)) cries++ })
 assert.equal(cries, 1)
 assert.equal(flock.up, 1)
 assert.ok(bird(flock, 3, 4, b).y > 1)
+// No joint of it goes further than one does, and it never turns round between two frames.
+{
+  const g = makeFlock(0, 0)
+  let was = bird(g, 2, 0, b).yaw
+  for (let t = 0; t < 20; t += dt) {
+    stepFlock(g, dt, t < 8 ? 1 : 100, 0)
+    bird(g, 2, t, b)
+    assert.ok(Math.abs(b.flap) < 1.1 && Math.abs(b.tip) < 1.2 && Math.abs(b.look) < 1.2)
+    assert.ok(Math.abs(Math.atan2(Math.sin(b.yaw - was), Math.cos(b.yaw - was))) < 0.35, `turned ${(b.yaw - was).toFixed(2)} at ${t.toFixed(1)} s`)
+    was = b.yaw
+  }
+}
 run(SETTLE_AFTER + 6, () => { stepFlock(flock, dt, 100, 0) })
 assert.equal(flock.up, 0)
 

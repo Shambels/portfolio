@@ -10583,3 +10583,27 @@ underneath. The plate on `/work` and the case study's stage are still a drawer (
 
 **Seb's:** the feel of the gathering (`STILL`, `OPENS`, `RING` in `field.ts`), the notes by ear,
 the frame rate, and the FR and NL of `worldDescription`.
+
+## The gulls are birds, and high definition is the default on a large screen (26 December 2026)
+
+Seb: the gulls were simple shapes, and they are one of the first things anybody sees. **A change
+to the committed look**, with and without high definition.
+
+- [x] **A herring gull** (`src/Gulls.tsx`, out of `Life.tsx`): built in code, no model to
+      download. Chest and neck, a hooked bill with its red spot, a ringed eye, webbed feet, a
+      fanned tail, a grey back with its feathers on it, black wingtips with white in them. One in
+      seven is young and brown. Outlined, as the rest of the world is, which they were not.
+- [x] **Two shapes and not one with its wings moved.** Standing it is chest up with the wings
+      shut down its sides and the tips over the tail; flying it is level with its feet tucked in.
+      The wing bends at the wrist and the hand comes after the arm.
+- [x] **What they do** (`bird` in `alive.ts`): standing they look about, one or two sit, and on
+      the water they float; up, they bank into the turn, and beat for a while and then glide. They
+      used to turn round in one frame on the way up.
+- [x] A phone's have fewer sides. Only the flocks within 90 m are drawn, and lined within 45.
+- [x] **High definition by default** (`large` in `hd.ts`): a screen of 1280 or more with a mouse or
+      a trackpad. What the menu was set to comes first, and is still remembered. Tablets and
+      phones do not get it unless they ask.
+- [x] Where it was not asked for and cannot hold 40 frames a second at the fewest pixels it
+      draws, the next visit is without it (`tooMuch`). Nothing changes during the one he is on.
+
+**Seb's:** the frame rate again, which matters more now it is what most computers open with.
