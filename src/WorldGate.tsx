@@ -16,7 +16,6 @@ import memojoUrl from './models/memojo.glb?url'
 import sudokuUrl from './models/sudoku.glb?url'
 import tabloUrl from './models/tablo.glb?url'
 import pianowUrl from './models/pianow.glb?url'
-import ragUrl from './models/rag.glb?url'
 import { Curtain } from './Curtain'
 import { hdPicked, pickHd } from './hd'
 
@@ -41,7 +40,7 @@ const isPhone = () => {
  * Nothing is shown until the landmarks are in as well (`Opening`), so they are
  * asked for too, after. Only URLs: nothing is in this chunk but strings.
  */
-const LANDMARK_FILES = [mineUrl, easelUrl, boardUrl, memojoUrl, sudokuUrl, tabloUrl, pianowUrl, ragUrl]
+const LANDMARK_FILES = [mineUrl, easelUrl, boardUrl, memojoUrl, sudokuUrl, tabloUrl, pianowUrl]
 const fetchFiles = () => {
   for (const href of [isPhone() ? surferPhone : surferFull, surfboardUrl, palmUrl, ...LANDMARK_FILES]) {
     if (document.head.querySelector(`link[href="${href}"]`)) continue
@@ -346,6 +345,15 @@ export function WorldGate({ children }: { children: ReactNode }) {
       clearTimeout(id)
     }
   }, [model])
+  // What the lanterns had to say (`Lanterns.tsx`). "Je ne sais pas" is what the project
+  // answers, in the language it answers in.
+  const [asked, setAsked] = useState<{ name?: string; others?: number; none?: true } | null>(null)
+  useEffect(() => {
+    const heard = (e: Event) => setAsked((e as CustomEvent<typeof asked>).detail)
+    window.addEventListener('pinchs:asked', heard)
+    return () => window.removeEventListener('pinchs:asked', heard)
+  }, [])
+  const askedLine = asked && (asked.none ? '« Je ne sais pas »' : `${asked.name}${asked.others ? ` + ${asked.others}` : ''}`)
   // And how long he was in the barrel, from `Ship.tsx`.
   const [tube, setTube] = useState<{ time: number; fell: boolean; best: number; record: boolean } | null>(null)
   // And under it, for as long as the page is white.
@@ -481,9 +489,9 @@ export function WorldGate({ children }: { children: ReactNode }) {
 
       {active && (
         <>
-          {(slalomLine || tubeLine) && <p className="slalom" aria-hidden="true">{slalomLine || tubeLine}</p>}
+          {(slalomLine || tubeLine || askedLine) && <p className={slug ? 'slalom beside' : 'slalom'} aria-hidden="true">{slalomLine || tubeLine || askedLine}</p>}
           {/* Read out once, at the finish, and not ten times a second. */}
-          <p className="said" role="status">{slalom?.state === 'done' ? slalomLine : tubeLine ?? ''}</p>
+          <p className="said" role="status">{slalom?.state === 'done' ? slalomLine : tubeLine || askedLine || ''}</p>
         </>
       )}
 

@@ -51,7 +51,7 @@ export const SCORE: Record<Part, (b: number) => Note[]> = {
   tablo: (b) => [1, 3].flatMap((at) => [0, 1, 2].map((k) => ({ at: at + k * 0.02, n: up(chordOf(b), 57 + k * 4), long: 0.22, v: at === 3 ? 0.75 : 0.6 }))),
   // The piano: the tune.
   keys: (b) => TUNE[b % BARS]!.map(([at, n, long]) => ({ at, n, long, v: 0.8 })),
-  // The cabinet: a soft bell under it, where the tune is holding on to something.
+  // The lanterns: a soft bell under it, where the tune is holding on to something.
   rag: (b) => (b % 2 ? [{ at: 3, n: up(chordOf(b), 67), long: 1.5, v: 0.6 }, { at: 3.5, n: up(chordOf(b), 71), long: 1.5, v: 0.5 }] : [{ at: 3, n: up(chordOf(b), 64), long: 1.5, v: 0.55 }]),
 }
 export const PARTS = Object.keys(SCORE) as Part[]

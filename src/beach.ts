@@ -193,9 +193,7 @@ export const MAX_CLIMB = Math.tan((60 * Math.PI) / 180)
  * The tallest step he takes without jumping, on a project island — where the
  * floor has edges the isles do not. Sqrubs' and the Sudoku Solver's plinths,
  * 21 cm, go up it, and Pianow's case and white keys, 12 and 24; the black
- * keys, 30 over the whites, are a hop, and so is every one of RAG Lab's
- * drawers — 45 cm the lowest, 26 a column — so the cabinet stays a staircase
- * you jump.
+ * keys, 30 over the whites, are a hop.
  */
 export const STEP = 0.25
 
@@ -215,7 +213,7 @@ export const STEP = 0.25
  * `lift` is how far over the ground at `fx, fz` his soles are allowed to be
  * reckoned from: nothing on the isles, and on a project island a step's
  * height plus however high a hop has him — so he steps up onto a plinth, and
- * jumps onto a drawer he could not walk onto.
+ * jumps onto a ledge he could not walk onto.
  */
 export function scarp(
   fx: number, fz: number, tx: number, tz: number,

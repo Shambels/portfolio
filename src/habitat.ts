@@ -10,7 +10,7 @@ import { APPLIANCES, railDistance } from './tablo.ts'
  * own palms, ferns and boulders in two or three clumps, long grass round them and
  * open ground between. On top of that each has one quiet thing of its own, in
  * linen, driftwood and terracotta: a line of washing by the easel, two chairs in
- * the shade by the board, a hammock beside the filing cabinet. Lamps come on at
+ * the shade by the board, a hammock by the big lantern. Lamps come on at
  * dusk. The berg has its penguins, and somebody taking it easy.
  *
  * No three and no content, so `habitat.check.ts` runs it in node.
@@ -66,7 +66,7 @@ export function clear(shape: string, x: number, z: number, m = 0): boolean {
       && box(RAMPS.ramp!.x - 1.4, RAMPS.ramp!.x + 1.4, -20, 0.3)
     // And the ends, which are how a scale is ridden.
     case 'keys': return box(-6.6, 6.6, -3.3, 2.9)
-    case 'rag': return box(-7.9, 8.2, -3, 2.7)
+    case 'rag': return box(-2.7, 2.7, -2.3, 2.3)
     case 'tablo': return railDistance(x, z) > 1.1 + m && box(-1.6, 1.6, 1, 2.2)
       && APPLIANCES.every((a) => Math.hypot(x - a.x, z - a.z) > 1.7 + m)
     case FLOATS: return box(-3.5, 3.5, -3.7, 1.2) && box(-1.6, 1.6, 0, 9)

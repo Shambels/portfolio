@@ -168,15 +168,15 @@ console.log(`beach: ok — ${(worstDeep * 100).toFixed(1)} cm into the sand at w
 {
   // A project island's step: a plinth's 21 cm is a wall to a man reckoned
   // from the ground, and a step to one reckoned from his soles plus `STEP` —
-  // and RAG Lab's lowest drawer, 45, is not, until a hop is added in.
+  // and a ledge of 45 is not, until a hop is added in.
   const deck = (h: number) => (x: number) => (x > 0 ? h : 0)
   const plinth = deck(0.21)
   const at = (h: number, lift: number) => scarp(-0.02, 0, 0.02, 0, (x) => deck(h)(x), lift).x
   assert.equal(scarp(-0.02, 0, 0.02, 0, (x) => plinth(x)).x, -0.02, 'a plinth is climbable with no step')
   assert.equal(at(0.21, STEP_UP), 0.02, 'a plinth is not a step')
-  assert.equal(at(0.45, STEP_UP), -0.02, 'a drawer is a step')
-  assert.equal(at(0.45, STEP_UP + 0.3), 0.02, 'a hop does not get him onto a drawer')
-  console.log(`step: ok — ${STEP_UP} m up, a plinth stepped and a drawer jumped`)
+  assert.equal(at(0.45, STEP_UP), -0.02, 'a ledge is a step')
+  assert.equal(at(0.45, STEP_UP + 0.3), 0.02, 'a hop does not get him onto a ledge')
+  console.log(`step: ok — ${STEP_UP} m up, a plinth stepped and a ledge jumped`)
 }
 
 /* ---------------------------------------------------------------------------

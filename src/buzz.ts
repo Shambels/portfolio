@@ -13,7 +13,7 @@ import type { Hit } from './plateau.ts'
 /** Milliseconds for the hardest of each, and what is not here is not felt: the steps,
  *  the birds, the splashes of others. */
 const FELT: Partial<Record<Hit['kind'], number>> = {
-  key: 14, cite: 12, tile: 10, wood: 22, metal: 38, ice: 38, rail: 24, trip: 9, shutter: 16, zap: 18, drawer: 12, burst: 14, gate: 14, miss: 40,
+  key: 14, cite: 12, tile: 10, wood: 22, metal: 38, ice: 38, rail: 24, trip: 9, shutter: 16, zap: 18, burst: 14, gate: 14, miss: 40,
 }
 /** Between two of them at least, or it is a motor and not a tap. */
 const APART = 0.07

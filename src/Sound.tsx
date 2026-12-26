@@ -393,24 +393,8 @@ function water(ctx: AudioContext, out: AudioNode, into: boolean, level: number):
 }
 
 const KNOCKS: Record<Hit['kind'], (ctx: AudioContext, noise: AudioNode, out: AudioNode) => Knock> = {
-  // A steel drawer on its runners: a rumble that rolls for a third of a
-  // second, and the stop at the end of it.
-  drawer(ctx, noise, out) {
-    const run = new GainNode(ctx, { gain: 0 })
-    noise.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 480, Q: 1.1 })).connect(run)
-    run.connect(out)
-    const stop = new GainNode(ctx, { gain: 0 })
-    const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 700, Q: 2 })
-    osc(ctx, 'square', 118).connect(lp)
-    lp.connect(stop)
-    stop.connect(out)
-    return (t, force) => {
-      strike(run.gain, t, 0.09, 0.2, 0.2 + 0.5 * force)
-      strike(stop.gain, t + 0.28, 0.001, 0.06, 0.15 + 0.35 * force)
-    }
-  },
-  // One of RAG Lab's ten stood on: a small bell, each step a note higher up a
-  // pentatonic, so a staircase climbed is a run that arrives somewhere.
+  // One of RAG Lab's lanterns found: a small bell, up a pentatonic by its folder, so
+  // going from one shoal to the next is a phrase.
   cite(ctx, _noise, out) {
     const env = new GainNode(ctx, { gain: 0 })
     const tone = osc(ctx, 'sine', 523)

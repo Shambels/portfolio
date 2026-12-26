@@ -3866,6 +3866,15 @@ canvas {
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
+/* With a project open its panel is down the left, so it goes to the other side of that. */
+@media (min-width: 54.01rem) and (pointer: fine) {
+  .slalom.beside {
+    left: auto;
+    right: clamp(1.25rem, 5vw, 3rem);
+    translate: none;
+    max-width: calc(100vw - min(28rem, 46vw) - 2.2 * clamp(1.25rem, 5vw, 3rem));
+  }
+}
 .said {
   position: absolute;
   width: 1px;

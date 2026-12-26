@@ -169,11 +169,3 @@ export const INSTANCE_INK = (() => {
 })()
 /** Half as thick, for a hull that is all small parts on a small screen. */
 export const THIN_INK = inkAt(positionLocal, 0.0008)
-
-/** A material whose vertices the shader moves a long way — RAG Lab's drawers —
- *  with an outline that goes with them: sets the position on both. `Ink.tsx`
- *  reads the second off `userData`. */
-export function moveInked(mat: THREE.MeshStandardNodeMaterial, position: THREE.Node<'vec3'>): void {
-  mat.positionNode = position
-  mat.userData.ink = inkAt(position)
-}

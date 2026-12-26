@@ -202,8 +202,8 @@ export function overBerg(x: number, z: number): boolean {
 
 /**
  * The ground a man on foot stands on, in world Y: the isles', and the project
- * islands' wherever they stand higher — the plateau, the plinths, Pianow's keys
- * and RAG Lab's drawers, every deck the board rides. `ground()` alone was his
+ * islands' wherever they stand higher — the plateau, the plinths, Pianow's keys,
+ * every deck the board rides. `ground()` alone was his
  * floor while the isles were the only land he got off his board on.
  */
 export const footing = (x: number, z: number) => Math.max(ground(x, z), plateau(x, z))

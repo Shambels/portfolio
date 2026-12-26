@@ -10,6 +10,7 @@ import { Landmarks } from './Landmarks'
 import { Particles } from './Particles'
 import { Buzz, Sound } from './Sound'
 import { Spring } from './Spring'
+import { Lanterns } from './Lanterns'
 import { Life } from './Life'
 import { Cabin } from './Cabin'
 import { Glimmer } from './Glimmer'
@@ -177,6 +178,8 @@ export default function Scene({
       <group visible={!off('islands')}>
         <Wildlife />
       </group>
+      {/* RAG Lab: its documents, on the water. After `Ship`, whose place is the question. */}
+      <Lanterns />
       {/* The boat under sail, the lighthouse, the bell buoy, the pelicans. */}
       <Offing />
       {/* The big wave, out to the west. */}

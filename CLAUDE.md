@@ -69,7 +69,7 @@ one major behind. Noted here rather than done quietly.
 | `sudoku` | A hologram — digit rain that settles into the repository's own puzzle as you arrive, and a crop circle where the saucer went through | https://github.com/Shambels/sudoku |
 | `tablo` | The single-line diagram closed into a loop and stood up as a rail: land on it and grind, steer at the three forks, round and round through the board until you jump — every appliance on the way switching on as you pass | https://tablo-app.be — the repo is private, the store listings pending |
 | `pianow` | Two octaves of giant piano keys in a sunflower case: the key under the board goes down in the app's 50 ms and rings, coral while it sounds — across the front a C major scale, across the back every semitone | — the repo (`Shambels/pianow`) is private, not yet in the stores |
-| `rag-lab` | A filing cabinet fifteen metres wide: thirty drawers slide out when you arrive, twenty go home, and the ten left are the staircase to the lamp — another question, another staircase, and every fourth has no answer and no way up | https://github.com/Shambels/rag_lab |
+| `rag-lab` | Its 379 documents as paper lanterns on the water round the island, each near what it is about: ride among them and the thirty nearest light and ten hold a thread to you, stop and they come round and one opens, stop where there are none and it does not know | https://github.com/Shambels/rag_lab |
 
 Where each one sits in the world — `pos`, `size`, `radius`, `waypoint`, `order`
 — is English frontmatter, not a table anywhere in code.
@@ -268,18 +268,11 @@ Breaking one is allowed. Doing it without saying so is not.
   it is across the keyboard, read off `positionLocal.x` into a `uniformArray`.
   The sound is `piano()` in `Sound.tsx`, one string per key built with the
   rest and damped when the key comes up. `pianow.check.ts` holds it.
-- And no engine for RAG Lab's drawers (`src/rag.ts`). They are a floor with an
-  underneath, the only one here: three drawers of a column hang over each
-  other, so `ragDeck` gives him a drawer only if its top is within `REACH` of
-  where he is (`FOOT`, which `Ship` writes before anything reads a floor), and
-  `blocked` stops him at one he can neither get onto nor pass under — without
-  bouncing him, because what he does next is jump. `outAt` is the search: a
-  question is a number, and its staircase follows from it (`kept`). The
-  drawers are four materials over one `uniformArray` each way, by column and
-  row off `positionLocal`; they travel 2.2 m, so `moveInked` in `toon.ts`
-  gives them an outline that travels too. `WING`, the end panel, is there
-  because a jump at cruise is five columns long. `rag.check.ts` climbs every
-  staircase with the world's own gravity and jump.
+- And no engine for RAG Lab's lanterns (`src/field.ts`). Each has a place it belongs
+  (`documents.ts`) and is let go toward it: the board pushes the ones by it aside, and
+  the ten that are kept are drawn to a ring round whoever has stopped. What is near is
+  asked of where they belong and never of where they have drifted to. `field.check.ts`
+  asks it about the recall, and about nothing.
 - No i18n library. Typed string objects per locale in `src/i18n/`.
 - Canvas and models load via dynamic `import()`, never in the first-route chunk.
 - TypeScript strict, no `any`. A narrow cast at a library boundary is fine — see
@@ -351,7 +344,7 @@ Breaking one is allowed. Doing it without saying so is not.
 | The rider, `surfer.glb` | ~38k triangles, ~600 kB compressed — **a guideline, not a limit.** Its own row since the second pass, and loosened by Seb for the same reason it was raised: it is the one model that is looked at rather than walked past, so it is judged by how it reads at the size it is drawn and not by the number. Going over is a decision to write down, not a gate to fail. Meshopt is the lever if it has to come down. **Over since the third pass, on purpose:** 91k triangles and 964 kB (809 kB gz), all of the generator's mesh kept at Seb's choice of fidelity over size, and meshopt already pulled — `docs/STATUS.md`, "The rider, third pass". **1.09 MB (914 kB gz) since the fourth**, with seven motion-capture clips in it — "The rider, fourth pass". **1.10 MB since the anime repaint**: the generator's JPEG swapped for a 14-colour PNG (`tools/flatten.py`). **925 kB since the fifth**, with a 23-colour one painted by the script — "The rider, fifth pass" |
 | The board, `surfboard.glb` | 10k triangles, ~100 kB since the anime repaint — decimated from the generator's 95k; nobody looks at it for long |
 | The ship, `pirate_ship.glb` | 117k triangles, 1.05 MB since the anime repaint (1.15 MB before). **Over what a landmark may have, on purpose**, and the largest single thing in the world. Every triangle the generator sent, kept at Seb's choice; the 20 MB that left were two texture maps nothing here samples. `docs/STATUS.md`, "The boat is a ship" |
-| Whole world, compressed | ≤ 3 MB, loaded progressively — 2.67 MB of it spent (Tablo's rail +105 kB gz, Pianow's keys +13 kB gz, RAG Lab's cabinet +111 kB gz) |
+| Whole world, compressed | ≤ 3 MB, loaded progressively — 2.56 MB of it spent (Tablo's rail +105 kB gz, Pianow's keys +13 kB gz) |
 | LCP (4G) | < 2.0s |
 | Lighthouse, flat site | 100 / 100 / 100 / 100 |
 | Frame rate | 60fps on a 2022 mid-tier laptop, or cut the effect |
@@ -431,6 +424,10 @@ src/Studio.tsx          Arts by Sandra's plate, live: a palette that loads the
 src/Instant.tsx         Memojo's plate, live: the instant camera that fires
                         when its lens is pointed at, and prints that develop,
                         drop and sort themselves into albums — a 2D canvas
+src/field.ts            RAG Lab's island: its documents
+                        as lanterns and the search as where he is — pure, with
+                        `field.check.ts` beside it; `Lanterns.tsx` draws it, and
+                        `documents.ts` is written by `tools/lanterns.py`
 src/Drawer.tsx          RAG Lab's plate, live: a drawer searched for whichever of
                         four questions is pointed at — thirty folders up, ten
                         kept, the page out with its line highlighted, or "Je ne
@@ -477,10 +474,8 @@ src/Rack.tsx            Sqrubs' stage: the review — TRAINS, the anchors and th
                         two passes to 1,755, the rack's permutations, a position
                         entered tap by tap in French values, RETAINS. Draws with
                         `Tiles.tsx`'s own `drawTile` and `drawReadout`
-src/rag.ts              RAG Lab: the questions, the drawers as a floor and as a
-                        wall, the lamp, `layout()` for the model, and the
-                        plate's drawer and camera — pure, with `rag.check.ts`
-                        beside it
+src/rag.ts              RAG Lab's drawer, on its plate: the folders, the cards, the camera —
+                        pure, with `rag.check.ts` beside it
 src/Recall.tsx          RAG Lab's stage: the recall question, wrong at step 4 and
                         right at step 40, on the index's drawer. CSS only
 src/pianow.ts           Pianow: the keys, the floor they make, the press and
@@ -646,8 +641,8 @@ tools/tablo.py          the same, for Tablo's rail: the conductor on its posts,
                         from `layout()` in `src/tablo.ts`, which it runs in node
 tools/pianow.py         the same, for Pianow's keys and their case — built
                         from `layout()` in `src/pianow.ts`, run in node
-tools/rag.py            the same, for RAG Lab's cabinet — built from `layout()`
-                        in `src/rag.ts`, run in node
+tools/lanterns.py       not a landmark and not Blender — where RAG Lab's documents float, from
+                        the project's own repository, and its signature (scikit-learn)
 tools/rag_plate.py      not a landmark — RAG Lab's /work plate in Cycles: the
                         cabinet, the drawer's front and a folder, three layers
 tools/pianow_plate.py   not a landmark — Pianow's /work plate in Cycles, keys
@@ -1111,9 +1106,9 @@ until it is on the roll (`Score.tsx`). `docs/STATUS.md`, "A seventh project"
 and "Pianow's plate and stage".
 
 The world has an eighth project, east of Arts by Sandra. RAG Lab is two
-chatbots over a fictional company's data, and its island is the search itself,
-as a filing cabinet: arriving asks a question, and what is kept is the way up.
-Its `/work` plate is a drawer you put questions to (`Drawer.tsx`) and its stage
+chatbots over a fictional company's data, and its island is the search itself: the documents
+are lanterns on the water, placed by meaning, and wherever the visitor goes among them is
+the question. It was a filing cabinet until 25 December 2026. Its `/work` plate is a drawer you put questions to (`Drawer.tsx`) and its stage
 one of those questions over the project's forty steps (`Recall.tsx`). The
 repository is public, so the page is a case study. `docs/STATUS.md`, "An
 eighth project".

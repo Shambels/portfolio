@@ -10557,3 +10557,29 @@ world is drawn three times a frame there, five and a half million triangles at t
 goes down to 0.75 if it has to. If that is not enough, the levers in order are the reflection
 (`resolutionScale` in `Scenery.tsx`), the shaft's `STEPS`, the shadow map's `SIZE`. And the
 FR and NL of `detail`, `detailStandard`, `detailHigh`.
+
+## RAG Lab is a field of lanterns (25 December 2026)
+
+Seb wanted another idea for RAG Lab: the cabinet had to be explained. He tried this beside it
+and chose it. **A change to the committed look**: the cabinet, its thirty drawers and its
+staircase are gone from the world, with `rag.glb`, `tools/rag.py` and the floor with an
+underneath. The plate on `/work` and the case study's stage are still a drawer (`rag.ts`).
+
+- [x] **Its 379 documents are lanterns on the water** (`src/documents.ts`, written by
+      `tools/lanterns.py`), each near what it is about, a colour a folder. The 14 the search may
+      not see are not there. The places are worked out from the French lines the project wrote
+      about every part of every document, so a Dutch file is beside the French one on the same
+      thing. They are **not its own vectors**, which are not in the repository: 77% of each
+      one's ten nearest by meaning are among its thirty nearest on the water.
+- [x] **He is the question** (`src/field.ts`, pure, `field.check.ts`). The thirty nearest
+      light, the ten nearest hold a thread to him. Stopped, they come round him and the nearest
+      opens; its folder and name are in the page, as the slalom's time is (invariant 2). Ten come
+      in 70% of the field. In 26% there is nothing near enough: "Je ne sais pas".
+- [x] The big one on the island warms for an answer and goes red for none. The board parts them.
+- [x] Under reduced motion they light and open and do not move.
+- [x] What went with it: the logo on the maps, the constellation, the signature on the index
+      (all 379, and the recall asked on hover) and the world's description are lanterns.
+- [x] 620 kB less to download before the world opens.
+
+**Seb's:** the feel of the gathering (`STILL`, `OPENS`, `RING` in `field.ts`), the notes by ear,
+the frame rate, and the FR and NL of `worldDescription`.

@@ -15,7 +15,6 @@ import {
 } from './world'
 import { GRIND, LIT, RIDING, catchRail, startGrind, stepGrind, type Grind } from './tablo'
 import { HELD, keyAt, stepKeys } from './pianow'
-import { FOOT, blocked, stepRag } from './rag'
 import { glide, kick, shove, stepBerg } from './berg'
 import {
   BOARD, PROP_SETS, RIDER_MASS, inFront, inShot, stepProps, type Beam, type Board, type Terrain, type Zap,
@@ -241,8 +240,8 @@ const CRAFT_WATER = {
  */
 const JUMP = 5.2
 /**
- * A drop he falls rather than steps down, on a project island: a drawer's
- * edge, the plinth's. Less than this is a slope, and `follow` takes it.
+ * A drop he falls rather than steps down, on a project island: a
+ * plinth's edge, a key's. Less than this is a slope, and `follow` takes it.
  */
 const LEDGE = 0.12
 /**
@@ -308,17 +307,6 @@ const PIANOW_KEYS = PIANOW_L
 const KEY_ON = SIT + 0.15
 const KEY_HOVER = 1.1
 
-/** RAG Lab's island, as its drawers see it: the same again. A question is
- *  asked `RAG_ASK` before the radius, so he watches the search from the
- *  beach and the stairs are there when he is, and put away `RAG_LEAVE` past
- *  that, so a rider skirting the edge does not flick the drawers in and out. */
-const RAG_L = LANDMARKS.find((l) => l.landmark === 'rag')
-const RAG_AT = RAG_L
-  ? { cx: RAG_L.pos[0], cz: RAG_L.pos[2], r: RAG_L.radius, c: Math.cos(landmarkYaw(RAG_L)), s: Math.sin(landmarkYaw(RAG_L)) }
-  : null
-const RAG_ASK = 3.5
-const RAG_LEAVE = 3
-const _rag = { x: 0, z: 0, vx: 0, vz: 0 }
 /**
  * Seconds between one frame of the giant camera's and the next. A shutter is
  * an event and an event that can happen every frame is a level, so this is
@@ -885,8 +873,6 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
   // shore", "is it standing on the berg at all", and "is the boat against it".
   const iced = useRef(false)
   const onBerg = useRef(false)
-  /** Whether a question is being asked at RAG Lab's cabinet. */
-  const ragNear = useRef(false)
   const bump = useRef(false)
   const bergLoad = useRef(false)
   // Where the camera is round the hull, chasing `yaw` — see `CAM_SWING`. Its
@@ -1344,8 +1330,8 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
       // of it.
       if (walks && afoot > 0.5) {
         // On a project island the floor has edges, and he is reckoned from his
-        // soles plus a step: up a plinth, up a key, and onto a drawer only
-        // from the air.
+        // soles plus a step: up a plinth, up a key, and onto a ledge
+        // only from the air.
         const plat = plateau(wasX, wasZ) > ground(wasX, wasZ)
         const slid = scarp(wasX, wasZ, g.position.x, g.position.z, plat ? footing : ground,
           plat ? Math.max(0, groundY.current + hop.current - footing(wasX, wasZ)) + STEP : 0)
@@ -1429,24 +1415,6 @@ export function Ship({ hover = 0.9, enabled, model, slug, onNear }: {
           FLASH.ufo = true
           HITS.push({ kind: 'shutter', force: 1 })
         }
-      }
-      // RAG Lab's drawers: out of the way of them, where he cannot get onto
-      // them (`blocked`). Not a wall in the set above, because they move, and
-      // because what he does next is jump from where he was stopped.
-      if (RAG_AT && ragNear.current && (ufo || walks)) {
-        const { cx, cz, c, s: sn } = RAG_AT
-        const dx = b.x - cx
-        const dz = b.z - cz
-        _rag.x = dx * c - dz * sn
-        _rag.z = dx * sn + dz * c
-        _rag.vx = b.vx * c - b.vz * sn
-        _rag.vz = b.vx * sn + b.vz * c
-        const hit = blocked(_rag)
-        b.x = cx + _rag.x * c + _rag.z * sn
-        b.z = cz - _rag.x * sn + _rag.z * c
-        b.vx = _rag.vx * c + _rag.vz * sn
-        b.vz = -_rag.vx * sn + _rag.vz * c
-        if (hit > 1.5) HITS.push({ kind: 'metal', force: Math.min(hit / 12, 0.6) })
       }
       g.position.x = b.x
       g.position.z = b.z
@@ -1607,13 +1575,6 @@ const RISE = 10
     // shipped. Only ground higher than a plateau moves it, and the only ground
     // higher than a plateau is the isle — where it now buys the extra `CLEAR`
     // as well, read over the hull's rim and a little way ahead of it.
-    // How high he is over the plateau, which is what decides whether one of
-    // RAG Lab's drawers is under him or over him. Last frame's height, and
-    // written before anything below reads a floor.
-    // On foot it is his soles, not the hull's keel.
-    FOOT.y = model !== 'surfer' ? 1e9
-      : beached.current > 0.5 && !arcing.current ? groundY.current + hop.current - GROUND
-        : hull.current - GROUND - SIT
     let ride = 0
     let roll = 0
     let heel = 0
@@ -2221,19 +2182,6 @@ const RISE = 10
         HITS.push({ kind: 'key', note: struck,
           force: Math.min(0.35 + 0.45 * speed + (wasHeld < 0 ? 0.4 * RIDE.slam : 0), 1) })
       }
-    }
-    // RAG Lab's search: asked as he arrives, and the drawers slid, whichever
-    // craft he came in. Standing on one of the ten cites it.
-    if (RAG_AT) {
-      const { cx, cz, r, c, s: sn } = RAG_AT
-      const dx = g.position.x - cx
-      const dz = g.position.z - cz
-      ragNear.current = Math.hypot(dx, dz) < r + RAG_ASK + (ragNear.current ? RAG_LEAVE : 0) + (model === 'boat' ? r : 0)
-      const floor = plateau(g.position.x, g.position.z)
-      const on = floats
-        ? walks && (afoot < 0.5 || arcing.current ? hull.current - floor <= SIT + 0.02 : hop.current <= 0 && groundY.current - floor <= 0.05)
-        : SHIP.pos.y - floor <= KEY_HOVER
-      stepRag(dt, ragNear.current, dx * c - dz * sn, dx * sn + dz * c, on, HITS, REDUCED)
     }
     // What is under the saucer, and how far: the beam reaches it and the
     // glow lies on it. The sea there is level (the lane), so it is the higher

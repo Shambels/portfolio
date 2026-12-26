@@ -20,10 +20,6 @@ import { SHIP, SHIP_XZ } from './Ship'
 import { PANEL, PIERCE, SLOTS, crop, holes, pierce, table, throughPanel } from './sudoku'
 import { APPLIANCES, EDGES, FIXTURES, GANTRY, LIT, PARTS, RIDING, litAt } from './tablo'
 import { CASE, KEYS, PRESS, PRESSED, WHITE, glowAt } from './pianow'
-import {
-  CAB, COLS, COUNT, DRAWER, LABEL_LIT, LAMP, OUT, PITCH, ROWS, WING, cabTop, colX, topOf,
-} from './rag'
-import { moveInked } from './toon'
 import { habitat } from './habitat'
 import mineUrl from './models/mine.glb?url'
 import easelUrl from './models/easel.glb?url'
@@ -32,7 +28,6 @@ import memojoUrl from './models/memojo.glb?url'
 import sudokuUrl from './models/sudoku.glb?url'
 import tabloUrl from './models/tablo.glb?url'
 import pianowUrl from './models/pianow.glb?url'
-import ragUrl from './models/rag.glb?url'
 import { glow } from './straight'
 
 /**
@@ -847,64 +842,6 @@ function makePianow(hi: boolean): Record<string, THREE.Material> {
   return { panel_white: key('white', PIANOW.cream), panel_black: key('black', PIANOW.ink), panel_bed: body, panel_fallboard: body }
 }
 
-// --------------------------------------------------------------- RAG Lab
-// The cabinet (`src/rag.ts`, `tools/rag.py`). Thirty drawers on four
-// materials: which drawer a vertex is in is the column and the row it stands
-// in, so each reads how far out it is, and how lit, out of one array. A drawer
-// travels two metres, so its outline has to go with it (`moveInked`).
-
-const ragOut = uniformArray(new Array<number>(COUNT).fill(0), 'float' as const)
-const ragLit = uniformArray(new Array<number>(COUNT).fill(0), 'float' as const)
-const ragLamp = { on: uniform(0), no: uniform(0) }
-/** Office green, manila and brass; the light of the desk lamp on what the
- *  search kept, and red on what it may not open and on a question with no
- *  answer. */
-const RAG_LOOK = {
-  steel: '#3f7566', drawer: '#62ab92', old: '#35584f', paper: '#f2c673', brass: '#e2b04a',
-  label: '#f7f1e1', light: '#ffc45a', no: '#e5432f',
-}
-
-function makeRag(hi: boolean): Record<string, THREE.Material> {
-  const k = 0.12
-  const solid = (hex: string, glow = 0.12, roughness = 0.6) => {
-    const mat = new THREE.MeshStandardNodeMaterial({ color: shade(hex, hi, k), roughness })
-    // The sun is behind every landmark: a little of its own colour back out.
-    mat.emissive.set(hex)
-    mat.emissiveIntensity = glow
-    return mat
-  }
-  const col = clamp(floor(positionLocal.x.add((COLS * PITCH) / 2).div(PITCH)), 0, COLS - 1)
-  const low = col.mul(DRAWER.rise).add(topOf(0, 0) - DRAWER.h - 0.02)
-  const row = clamp(floor(positionLocal.y.sub(low).div(DRAWER.row)), 0, ROWS - 1)
-  const id = col.mul(ROWS).add(row).toInt()
-  const slid = vec3(positionLocal.x, positionLocal.y, positionLocal.z.add(ragOut.element(id).mul(DRAWER.out)))
-  const slides = (mat: THREE.MeshStandardNodeMaterial) => { moveInked(mat, slid); return mat }
-  const lit = ragLit.element(id)
-
-  const drawer = slides(solid(RAG_LOOK.drawer))
-  // The ten that are kept take the lamp's light, the more so once stood on.
-  drawer.colorNode = mix(tone(shade(RAG_LOOK.drawer, hi, k)), color(RAG_LOOK.light), lit.mul(0.6))
-  const label = slides(solid(RAG_LOOK.label, 0.15))
-  label.colorNode = mix(tone(shade(RAG_LOOK.label, hi, k)), color(RAG_LOOK.light), lit)
-  label.emissiveNode = color(RAG_LOOK.label).mul(0.15).add(color(RAG_LOOK.light).mul(lit.mul(1.8)))
-  const bulb = new THREE.MeshStandardNodeMaterial({ color: '#6b5a3a', roughness: 0.4 })
-  bulb.colorNode = mix(mix(color('#6b5a3a'), color(RAG_LOOK.light), ragLamp.on), color(RAG_LOOK.no), ragLamp.no)
-  bulb.emissiveNode = color(RAG_LOOK.light).mul(ragLamp.on.mul(3)).add(color(RAG_LOOK.no).mul(ragLamp.no.mul(2.4)))
-  const steel = solid(RAG_LOOK.steel)
-  // The shade takes the bulb's light, so it is seen on from behind him too.
-  const shadeMat = solid(RAG_LOOK.brass, 0, 0.4)
-  shadeMat.colorNode = mix(tone(shade(RAG_LOOK.brass, hi, k)), color(RAG_LOOK.no), ragLamp.no.mul(0.7))
-  shadeMat.emissiveNode = color(RAG_LOOK.brass).mul(0.2).add(color(RAG_LOOK.light).mul(ragLamp.on.mul(0.6)))
-    .add(color(RAG_LOOK.no).mul(ragLamp.no.mul(0.5)))
-  return {
-    frame_ragcase: steel, frame_ragwing: steel,
-    panel_ragdrawer: drawer, panel_ragpaper: slides(solid(RAG_LOOK.paper, 0.2)),
-    lamp_raglabel: label, frame_raghandle: slides(solid(RAG_LOOK.brass, 0.2, 0.4)),
-    panel_ragold: solid(RAG_LOOK.old), dark_ragseal: solid(RAG_LOOK.no, 0.15),
-    frame_raglamp: shadeMat, lamp_ragbulb: bulb,
-  }
-}
-
 function makeMats(hi: boolean) {
   const c = Object.fromEntries(
     Object.entries(PALETTE).map(([k, v]) => [k, shade(v, hi)]),
@@ -1089,8 +1026,6 @@ function makeMats(hi: boolean) {
       ...makeTablo(hi),
       // Pianow's keys and their case.
       ...makePianow(hi),
-      // RAG Lab's drawers, and the lamp at the top of them.
-      ...makeRag(hi),
       panel_canvases: canvas,
       panel_found: found,
       board_palette: palette,
@@ -1367,23 +1302,6 @@ function Keyboard(m: Mats) {
   )
 }
 
-// ------------------------------------------------------------- the cabinet
-// RAG Lab, shut: ten cabinets, the end panel, and the lamp's foot — what
-// stands there while the model is on the wire.
-
-function Cabinet(m: Mats) {
-  return (
-    <>
-      {Array.from({ length: COLS }, (_, c) => (
-        <mesh key={c} geometry={BOX} material={m.frame} position={[colX(c), cabTop(c) / 2, (CAB.back + CAB.face) / 2]}
-          scale={[PITCH - 0.02, cabTop(c), CAB.face - CAB.back]} />
-      ))}
-      <mesh geometry={BOX} material={m.frame} position={[(WING.x0 + WING.x1) / 2, WING.top / 2, (CAB.back + WING.z1) / 2]}
-        scale={[WING.x1 - WING.x0, WING.top, WING.z1 - CAB.back]} />
-    </>
-  )
-}
-
 // ----------------------------------------------------------------- the set
 
 /** Keyed by the `landmark` frontmatter field, not by slug: two projects may
@@ -1396,7 +1314,6 @@ const BUILD: Record<string, (m: Mats) => ReactNode> = {
   sudoku: Sudoku,
   tablo: Rail,
   keys: Keyboard,
-  rag: Cabinet,
 }
 
 /**
@@ -1418,7 +1335,6 @@ const MODEL: Record<string, string> = {
   sudoku: sudokuUrl,
   tablo: tabloUrl,
   keys: pianowUrl,
-  rag: ragUrl,
 }
 
 type Part = { geometry: THREE.BufferGeometry; name: string }
@@ -1698,13 +1614,6 @@ export function Landmarks({ near }: { near: string | null }) {
       keyPress[which].array[key.slot] = PRESSED[key.id]!
       keyGlow[which].array[key.slot] = glowAt(key.id, now)
     }
-    // RAG Lab's drawers and its lamp, moved by `Ship` through `stepRag`.
-    for (let i = 0; i < COUNT; i++) {
-      ragOut.array[i] = OUT[i]!
-      ragLit.array[i] = LABEL_LIT[i]!
-    }
-    ragLamp.on.value = LAMP.on
-    ragLamp.no.value = LAMP.no
     if (REDUCED) return
     const here = LANDMARKS.some((l) => l.slug === near && l.landmark === 'sudoku')
     holoReveal.value = THREE.MathUtils.clamp(
@@ -1739,6 +1648,8 @@ export function Landmarks({ near }: { near: string | null }) {
 
 /** One landmark: its blockout, its model, and what is bolted to it. */
 function One({ l, m }: { l: Landmark; m: Mats }) {
+  // RAG Lab's is not one thing on an island but four hundred round it (`Lanterns.tsx`).
+  if (!BUILD[l.landmark]) return null
   const url = MODEL[l.landmark]
   // The blockout is both the shape a landmark has before it is modelled
   // and what stands in its place while the model is on the wire — one

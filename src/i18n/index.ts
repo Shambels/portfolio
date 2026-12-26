@@ -36,7 +36,7 @@ const en = {
   worldPageTitle: 'Explore my work in 3D — Sebastien Pinchetti',
   workIntro: "What I've built. For most, what I chose, what I rejected and what it cost; where the code isn't public, what the thing does.",
   workDescription: "Apps and developer tools: private photo search, a piano tutor, electrical diagrams, a Scrabble analyser, a VS Code extension, a RAG chatbot and more.",
-  worldDescription: "Surf, sail or fly between islands in your browser. Each one is a project: an iceberg, a piano you ride on, a staircase of filing drawers.",
+  worldDescription: "Surf, sail or fly between islands in your browser. Each one is a project: an iceberg, a piano you ride on, a sea of paper lanterns.",
 
   readCaseStudy: 'Read the case study',
   // The two ways out of a case study opened from the world, and both of them
@@ -159,7 +159,7 @@ const fr: Strings = {
   worldPageTitle: 'Mes projets en 3D — Sebastien Pinchetti',
   workIntro: "Ce que j'ai construit. Pour chacun, les choix que j'ai faits et ce que ça a coûté ; quand le code n'est pas public, juste une description.",
   workDescription: "Des apps et des outils : recherche de photos privée, piano, schémas électriques, analyse de Scrabble, extension VS Code, chatbot RAG et d'autres.",
-  worldDescription: "Surfez, naviguez ou volez d'île en île dans votre navigateur. Chacune est un projet : un iceberg, un piano géant, un escalier de tiroirs.",
+  worldDescription: "Surfez, naviguez ou volez d'île en île dans votre navigateur. Chacune est un projet : un iceberg, un piano géant, une mer de lanternes.",
 
   readCaseStudy: "Lire l'étude de cas",
   closeStudy: "Fermer l'étude de cas",
@@ -241,7 +241,7 @@ const nl: Strings = {
   worldPageTitle: 'Mijn werk in 3D — Sebastien Pinchetti',
   workIntro: 'Wat ik gebouwd heb. Voor de meeste: wat ik koos, wat ik verwierp en wat het kostte; waar de code niet openbaar is, wat het doet.',
   workDescription: "Apps en developertools: privé foto's zoeken, piano leren, elektrische schema's, Scrabble-analyse, een VS Code-extensie, een RAG-chatbot en meer.",
-  worldDescription: "Surf, vaar of vlieg van eiland naar eiland in je browser. Elk eiland is een project: een ijsberg, een reuzenpiano, een trap van archiefladen.",
+  worldDescription: "Surf, vaar of vlieg van eiland naar eiland in je browser. Elk eiland is een project: een ijsberg, een reuzenpiano, een zee van lampionnen.",
 
   readCaseStudy: 'Lees de casestudy',
   closeStudy: 'Sluit de casestudy',
